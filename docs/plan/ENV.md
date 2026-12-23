@@ -12,8 +12,8 @@
 | Chromium | есть (Playwright предустановлен, `/opt/pw-browsers/chromium`) |
 | npm registry, expo.dev, docs.creem.io, developer.apple.com | доступны |
 | zakon.rada.gov.ua | 405 на HEAD/GET через прокси — проверяется аудитором отдельно |
-| GitHub `Klukvas/kid-passport` | репозитория нет или нет доступа → работа локально, без push и PR |
-| gh | токен недействителен; после появления репозитория — через подключение репозитория к сессии |
+| GitHub `Klukvas/kid-passport` | подключён к сессии, push работает (репозиторий публичный) |
+| gh | проверяется при создании PR |
 
 Следствия: нативное (биометрия, SecureStore, push, покупки, passkey, запрет скриншотов) — «не измерено»;
 вёрстка и навигация — Expo web на синтетике.

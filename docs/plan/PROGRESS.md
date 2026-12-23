@@ -1,6 +1,6 @@
 # Прогресс
 
-Ветка: `feat/initial-build` (локально, без remote).
+Ветка: `feat/initial-build`, remote `origin` = `Klukvas/kid-passport`, база `main`.
 
 | Пакет | Статус |
 |---|---|
