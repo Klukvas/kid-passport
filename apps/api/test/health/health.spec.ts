@@ -172,6 +172,7 @@ describe('withdrawal of HEALTH_DATA', () => {
       medications: 1,
       conditions: 1,
       visits: 1,
+      vaccinations: 0,
       bloodGroup: 0,
       notes: 1,
     });

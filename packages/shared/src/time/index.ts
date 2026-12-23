@@ -26,6 +26,8 @@ export function isTimeZone(value: string): boolean {
   try {
     // Temporal would also take a whole date-time string and read the zone out of it.
     new Intl.DateTimeFormat('en-US', { timeZone: value });
+    // Intl also knows legacy names such as PST that Temporal refuses, and all arithmetic is its.
+    Temporal.Instant.fromEpochMilliseconds(0).toZonedDateTimeISO(value);
     return true;
   } catch {
     return false;

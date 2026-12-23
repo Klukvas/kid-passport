@@ -31,6 +31,8 @@ export const ROW_LIMITS = {
   medications: 100,
   conditions: 100,
   visits: 2000,
+  /** Per child: calendar marks and own entries together. */
+  vaccineRecords: 500,
   /** Per child; revoked and expired links do not count. */
   activeEmergencyLinks: 20,
   /** Per family. */

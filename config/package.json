@@ -11,6 +11,10 @@
     "./web-prices": {
       "types": "./dist/web-prices.d.ts",
       "default": "./dist/web-prices.js"
+    },
+    "./calendars": {
+      "types": "./dist/calendars/index.d.ts",
+      "default": "./dist/calendars/index.js"
     }
   },
   "scripts": {
