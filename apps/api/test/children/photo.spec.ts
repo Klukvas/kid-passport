@@ -233,7 +233,8 @@ describe('failed uploads leave nothing behind', () => {
     remove.mockRestore();
     expect(await files(w.familyId)).toHaveLength(2);
     expect(await exists(old!.storageKey)).toBe(true);
-    await t.app.get(JobRunner).tick();
+    // One tick takes a few jobs, and other tests may have left some in front.
+    while ((await t.app.get(JobRunner).tick()) > 0);
     expect(await files(w.familyId)).toHaveLength(1);
     expect(await exists(old!.storageKey)).toBe(false);
   });

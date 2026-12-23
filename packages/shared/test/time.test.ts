@@ -38,7 +38,13 @@ describe('dates and ages', () => {
     expect(isLocalTime('24:00')).toBe(false);
     expect(isTimeZone('Europe/Kyiv')).toBe(true);
     expect(isTimeZone('Europe/Nowhere')).toBe(false);
+    expect(isTimeZone('UTC')).toBe(true);
     expect(isTimeZone('+02:00')).toBe(false);
+    expect(isTimeZone('2026-01-01T00:00[Europe/Kyiv]')).toBe(false);
+    for (const legacy of ['PST', 'CST', 'BST', 'JST']) {
+      // Whatever passes must also work in the arithmetic.
+      expect(isTimeZone(legacy)).toBe(false);
+    }
   });
 });
 

@@ -114,6 +114,10 @@ export class ChildrenService {
           input.calendarVariant === undefined ? row.calendarVariant : input.calendarVariant,
       });
       const { firstName, lastName, birthDate, sex, calendarCountry, calendarVariant } = input;
+      if (birthDate !== undefined && asDate(birthDate).getTime() !== row.birthDate.getTime()) {
+        // What was announced was for other dates: the right ones must be announced again.
+        await tx.reminderDeliveryDose.deleteMany({ where: { childId: row.id, familyId } });
+      }
       await tx.child.update({
         where: { id: row.id },
         data: {
