@@ -98,6 +98,33 @@ describe('environment', () => {
     }
   });
 
+  it('refuses proxy ranges that amount to trusting everyone', () => {
+    const report = (value: string) => problems(production({ TRUSTED_PROXIES: value }));
+    for (const value of [
+      '0.0.0.0/1',
+      '128.0.0.0/7',
+      '::/1',
+      '::/8',
+      '::/80',
+      '::ffff:0:0/96',
+      '::ffff:0.0.0.0/96',
+      '::ffff:0:0/97',
+      '10.0.0.1, ::ffff:128.0.0.0/103',
+    ]) {
+      expect(report(value), value).toContain('TRUSTED_PROXIES');
+    }
+    for (const value of [
+      '10.0.0.0/8',
+      '::ffff:10.0.0.0/104',
+      '::ffff:10.0.0.1',
+      'fc00::/7',
+      '2001:db8::/32',
+      '::1',
+    ]) {
+      expect(report(value), value).toBe('');
+    }
+  });
+
   it('refuses sample secrets, plain http and a missing RevenueCat HMAC without echoing values', () => {
     const report = problems(
       production({

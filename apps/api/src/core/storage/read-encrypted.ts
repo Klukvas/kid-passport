@@ -22,6 +22,11 @@ export async function readEncrypted(
   const plain = cipher.decryptFile(file.id, file.salt, source);
   // Until the first read nothing else listens to the source or closes it.
   source.once('error', (error) => plain.destroy(error));
-  plain.once('close', () => source.destroy());
+  // Not on 'close': that waits for the read in progress, which a stalled source never finishes.
+  const destroy = plain._destroy.bind(plain);
+  plain._destroy = (error, callback) => {
+    source.destroy();
+    destroy(error, callback);
+  };
   return plain;
 }

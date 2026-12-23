@@ -240,6 +240,38 @@ describe('jobs', () => {
     expect(job.lockedUntil!.getTime()).toBeGreaterThan(Date.now());
   });
 
+  it('starts nothing from a claim that returns after shutdown gave up waiting', async () => {
+    const id = await add();
+    const claim = runner.claim.bind(runner);
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let returned = false;
+    const spy = vi.spyOn(runner, 'claim').mockImplementationOnce(async (...args) => {
+      const claimed = await claim(...args);
+      await gate;
+      returned = true;
+      return claimed;
+    });
+    runner.start(3_600_000);
+    await vi.waitFor(async () => expect((await row(id)).lockToken).not.toBeNull());
+    runner.shutdownMs = 50;
+    await runner.beforeApplicationShutdown();
+    release();
+    await vi.waitFor(() => expect(returned).toBe(true));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    spy.mockRestore();
+    expect(handlers.calls).toBe(0);
+    expect((await row(id)).status).toBe('READY');
+  });
+
+  it('retries on time although a lease renewal arrives after the failure', async () => {
+    const id = await add();
+    const [job] = await runner.claim();
+    await runner.fail(job!, new Error('boom'));
+    expect(await runner.renew(job!)).toBe(false);
+    expect(await row(id)).toMatchObject({ status: 'READY', lockToken: null, lockedUntil: null });
+  });
+
   it('keeps instants across DST changes, whatever the session time zone', async () => {
     for (const [date, time, zone, expected] of [
       // Skipped by the spring change: moves forward.
