@@ -12,7 +12,7 @@ import { createApiClient } from './api/client';
 import { ApiError } from './api/errors';
 import { API_URL } from './config';
 import { reportError } from './monitoring/sentry';
-import { locked } from './lock/useAppLock';
+import { locked, lockUnknown, setLockEnabled } from './lock/useAppLock';
 import { database } from './native/database';
 import { files } from './native/files';
 import { randomHex } from './native/random';
@@ -49,6 +49,8 @@ export const familyCache = createFamilyCache({
     if (removed) queryClient.removeQueries({ queryKey });
     else void queryClient.resetQueries({ queryKey });
     void queryClient.invalidateQueries({ queryKey: ['me'] });
+    // Downloads are not filed by family, so all of them go.
+    void files.clearPrivate().catch(() => reportError('WIPE_FAILED'));
   },
 });
 
@@ -72,7 +74,15 @@ async function wipeDevice(): Promise<void> {
 async function endSession(): Promise<void> {
   // A later sign-in must not start behind the lock of the session that ended.
   locked.set(false);
-  await session.clear().catch(() => reportError('SESSION_CLEAR_FAILED'));
+  lockUnknown.set(false);
+  await session.clear().then(
+    () => files.markErase(false),
+    () => {
+      reportError('SESSION_CLEAR_FAILED');
+      // The session is still in the keychain: the next start has to finish the job.
+      return files.markErase(true);
+    },
+  );
   await wipeDevice();
   await hooks('signOut');
 }
@@ -110,7 +120,9 @@ export async function signIn(
   await wipeDevice();
   const { user, ...tokens } = response;
   await session.start(tokens, user);
+  await files.markErase(false);
   locked.set(false);
+  lockUnknown.set(false);
   // Not awaited: signing in must not wait for push or purchase services.
   void hooks('signIn', user.id);
 }
@@ -122,12 +134,21 @@ export async function signOut(): Promise<void> {
   if (tokens) void api.revokeSession(tokens).catch(() => undefined);
 }
 
+/** The way out when the keychain stays unreadable. Keys go as far as the keychain allows. */
+export async function eraseDevice(): Promise<void> {
+  await endSession().catch(() => reportError('WIPE_FAILED'));
+  await setLockEnabled(false).catch(() => undefined);
+}
+
 let stopPersisting: (() => void) | undefined;
 
 /** Runs before the first screen: expired caches are erased before anything can show them. */
 export async function bootstrap(): Promise<() => void> {
-  await session.load();
+  const due = await files.eraseDue().catch(() => false);
+  if (!due) await session.load();
   await familyCache.load().catch(() => reportError('CACHE_INDEX_UNREADABLE'));
+  // A sign out that the keychain refused: the old session is never read again.
+  if (due) await endSession();
   const { status } = session.state();
   if (status === 'signedOut') {
     await wipeDevice();

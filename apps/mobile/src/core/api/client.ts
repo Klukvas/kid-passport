@@ -306,10 +306,21 @@ export function createApiClient(options: ApiClientOptions) {
     return (await exchange(perform, true, schema)).data;
   }
 
-  async function download(path: string, rest: TransferOptions = {}): Promise<Download> {
+  /** `contentTypes`: what the caller can show, such as `application/pdf` or `image/*`. */
+  async function download(
+    path: string,
+    contentTypes: readonly string[],
+    rest: TransferOptions = {},
+  ): Promise<Download> {
     const perform = (token: string | undefined, generation: number) =>
       transfer(path, { ...rest, method: 'GET', token, binary: true }, generation);
     const { answer } = await exchange(perform, true, undefined);
+    // A captive portal answers 200 with a page of its own: that is not the file.
+    const type = answer.contentType?.split(';')[0]!.trim().toLowerCase() ?? '';
+    const accepted = contentTypes.some((expected) =>
+      expected.endsWith('/*') ? type.startsWith(expected.slice(0, -1)) : type === expected,
+    );
+    if (!accepted) throw new ApiError('BAD_RESPONSE', answer.status);
     return { data: answer.data as ArrayBuffer, contentType: answer.contentType };
   }
 

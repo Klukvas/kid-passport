@@ -6,6 +6,7 @@ interface Answer {
   status: number;
   text?: string;
   bytes?: ArrayBuffer;
+  type?: string;
 }
 
 class FakeXhr {
@@ -13,6 +14,7 @@ class FakeXhr {
   headers: Record<string, string> = {};
   upload: { onprogress?: (event: object) => void } = {};
   status = 0;
+  private type = 'application/pdf';
   responseText = '';
   response: unknown;
   responseType = '';
@@ -31,7 +33,7 @@ class FakeXhr {
     this.headers[name] = value;
   }
   getResponseHeader(name: string) {
-    return name === 'content-type' ? 'application/pdf' : null;
+    return name === 'content-type' ? this.type : null;
   }
   abort() {
     this.onabort();
@@ -45,6 +47,7 @@ class FakeXhr {
     this.upload.onprogress?.(event);
     this.onprogress(event);
     this.status = answer.status;
+    this.type = answer.type ?? this.type;
     this.responseText = answer.text ?? '';
     this.response = this.responseType === 'arraybuffer' ? answer.bytes : answer.text;
     this.onload();
@@ -110,17 +113,30 @@ it('downloads bytes and reads the error of a refused download', async () => {
       ? { status: 404, bytes: bytes('{"error":{"code":"NOT_FOUND","requestId":"r"}}') }
       : { status: 200, bytes: bytes('PDF') },
   );
-  const file = await client.download('/files/1');
+  const file = await client.download('/files/1', ['application/pdf']);
   expect(Buffer.from(file.data).toString()).toBe('PDF');
   expect(file.contentType).toBe('application/pdf');
-  await expect(client.download('/missing')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  await expect(client.download('/missing', ['application/pdf'])).rejects.toMatchObject({
+    code: 'NOT_FOUND',
+  });
+});
+
+it('refuses a download that is not of an expected type', async () => {
+  const client = setup(() => ({ status: 200, bytes: bytes('<html>'), type: 'text/html' }));
+  await expect(client.download('/files/1', ['application/pdf', 'image/*'])).rejects.toMatchObject({
+    code: 'BAD_RESPONSE',
+  });
+  const image = setup(() => ({ status: 200, bytes: bytes('x'), type: 'Image/JPEG; q=1' }));
+  await expect(image.download('/files/1', ['image/*'])).resolves.toBeDefined();
 });
 
 it('gives up a transfer that stalls, and one that is aborted', async () => {
   const client = setup(() => null);
-  await expect(client.download('/files/1')).rejects.toMatchObject({ code: 'NETWORK' });
+  await expect(client.download('/files/1', ['application/pdf'])).rejects.toMatchObject({
+    code: 'NETWORK',
+  });
   const controller = new AbortController();
-  const pending = client.download('/files/1', { signal: controller.signal });
+  const pending = client.download('/files/1', ['application/pdf'], { signal: controller.signal });
   controller.abort();
   await expect(pending).rejects.toMatchObject({ code: 'NETWORK' });
 });

@@ -5,6 +5,8 @@ import { isCacheable, isCacheExpired, type FamilyRecord } from './expiry';
 const INDEX_KEY = 'kp.families';
 /** Every family that may still have a key or a file, so that a damaged index hides none. */
 const KNOWN_KEY = 'kp.families.known';
+/** Families whose data must be erased before anything of theirs is read or written again. */
+const PENDING_KEY = 'kp.families.erase';
 const keyName = (familyId: string) => `kp.dbkey.${familyId}`;
 const fileName = (familyId: string) => `kp-${familyId}.db`;
 const FILE_PATTERN = /^kp-(.+)\.db$/;
@@ -34,6 +36,9 @@ export function createFamilyCache(options: FamilyCacheOptions) {
   let index: FamilyIndex = {};
   let known = new Set<string>();
   const erasures = new Map<string, number>();
+  const pending = new Set<string>();
+  /** Expired families already erased: the next contact with the server lifts the mark. */
+  const swept = new Set<string>();
   let queue: Promise<unknown> = Promise.resolve();
 
   // Every change runs in turn: a late write must not recreate what a wipe has just removed.
@@ -45,6 +50,10 @@ export function createFamilyCache(options: FamilyCacheOptions) {
 
   const saveIndex = () => store.set(INDEX_KEY, JSON.stringify(index));
   const saveKnown = () => store.set(KNOWN_KEY, JSON.stringify([...known]));
+  const savePending = () =>
+    pending.size > 0
+      ? store.set(PENDING_KEY, JSON.stringify([...pending]))
+      : store.delete(PENDING_KEY);
 
   /** Changes when the family's role or version does, or its data is dropped. */
   function stamp(familyId: string): string {
@@ -67,14 +76,30 @@ export function createFamilyCache(options: FamilyCacheOptions) {
       options.onEraseFailed?.();
       return;
     }
+    pending.delete(familyId);
     if (!index[familyId]) known.delete(familyId);
   }
 
   /** Memory first, then the disk; a failure for one family does not spare the others. */
   async function eraseAll(familyIds: readonly string[], removed: boolean): Promise<void> {
-    for (const familyId of familyIds) drop(familyId, removed);
+    for (const familyId of familyIds) {
+      drop(familyId, removed);
+      pending.add(familyId);
+    }
+    // Noted down first, so that an erase cut short or refused is finished by a later start.
+    await savePending().catch(() => options.onEraseFailed?.());
     for (const familyId of familyIds) await erase(familyId);
     await saveKnown().catch(() => options.onEraseFailed?.());
+    await savePending().catch(() => options.onEraseFailed?.());
+  }
+
+  /** False while an earlier erase of this family still cannot be finished. */
+  async function cleared(familyId: string): Promise<boolean> {
+    if (!pending.has(familyId)) return true;
+    await erase(familyId);
+    if (pending.has(familyId)) return false;
+    await savePending().catch(() => options.onEraseFailed?.());
+    return true;
   }
 
   async function open(familyId: string): Promise<CacheDatabase | null> {
@@ -120,17 +145,21 @@ export function createFamilyCache(options: FamilyCacheOptions) {
       serial(async () => {
         index = await readList<FamilyIndex>(INDEX_KEY, {});
         known = new Set([...(await readList<string[]>(KNOWN_KEY, [])), ...Object.keys(index)]);
+        for (const familyId of await readList<string[]>(PENDING_KEY, [])) pending.add(familyId);
+        for (const familyId of [...pending]) await cleared(familyId);
       }),
 
     /** Erases the data of relatives and nannies whose offline time is over. */
     sweep: () =>
       serial(async () => {
         const stale = Object.entries(index)
-          .filter(([, record]) => isCacheExpired(record, options.now()))
+          .filter(([id, record]) => !swept.has(id) && isCacheExpired(record, options.now()))
           .map(([familyId]) => familyId);
+        for (const familyId of stale) swept.add(familyId);
         // Also what an earlier attempt could not erase.
         const orphans = [...known].filter((familyId) => !index[familyId]);
-        if (stale.length + orphans.length > 0) await eraseAll([...stale, ...orphans], false);
+        if (stale.length + orphans.length + pending.size > 0)
+          await eraseAll([...new Set([...stale, ...orphans, ...pending])], false);
       }),
 
     /** Applies a valid access header. Never call it for a missing one. */
@@ -155,6 +184,7 @@ export function createFamilyCache(options: FamilyCacheOptions) {
             ...(same && before.expiresAt !== undefined ? { expiresAt: before.expiresAt } : {}),
           };
           known.add(familyId);
+          swept.delete(familyId);
         }
         const removed = Object.keys(index).filter((familyId) => !next[familyId]);
         index = next;
@@ -175,16 +205,27 @@ export function createFamilyCache(options: FamilyCacheOptions) {
 
     read: (familyId: string) =>
       serial(async () => {
-        if (!usable(familyId)) return null;
-        return (await open(familyId))?.read() ?? null;
+        if (!(await cleared(familyId)) || !usable(familyId)) return null;
+        const raw = await (await open(familyId))?.read();
+        if (!raw) return null;
+        const { version, role } = index[familyId]!;
+        try {
+          // Data stored under another version or role must not be shown under this one.
+          const blob = JSON.parse(raw) as { version?: unknown; role?: unknown; value?: unknown };
+          const matches = blob.version === version && blob.role === role;
+          return matches && typeof blob.value === 'string' ? blob.value : null;
+        } catch {
+          return null;
+        }
       }),
 
     /** `takenAt`: the `stamp` at the time the value was taken from memory. */
     write: (familyId: string, value: string, takenAt?: string) =>
       serial(async () => {
-        if (!usable(familyId)) return;
+        if (!(await cleared(familyId)) || !usable(familyId)) return;
         if (takenAt !== undefined && takenAt !== stamp(familyId)) return;
-        await (await open(familyId))?.write(value);
+        const { version, role } = index[familyId]!;
+        await (await open(familyId))?.write(JSON.stringify({ version, role, value }));
       }),
 
     wipeAll: () =>
@@ -199,6 +240,7 @@ export function createFamilyCache(options: FamilyCacheOptions) {
         await eraseAll(all, true);
         await store.delete(INDEX_KEY);
         if (known.size === 0) await store.delete(KNOWN_KEY);
+        swept.clear();
       }),
   };
 }

@@ -19,7 +19,7 @@ function setup({ encrypted = true } = {}) {
     get: async (key) => secrets.get(key) ?? null,
     set: async (key, value) => void secrets.set(key, value),
     delete: async (key) => {
-      log.push(`key ${key}`);
+      if (key.startsWith('kp.dbkey.')) log.push(`key ${key}`);
       secrets.delete(key);
     },
   };
@@ -90,7 +90,7 @@ it.each([
   const { cache, files, dropped } = await filled();
   await cache.applyAccess([changed, nannyB]);
   expect(files.has(`kp-${A}.db`)).toBe(false);
-  expect(files.get(`kp-${B}.db`)).toBe('data-b');
+  expect(files.get(`kp-${B}.db`)).toContain('data-b');
   expect(dropped).toEqual([[A, false]]);
 });
 

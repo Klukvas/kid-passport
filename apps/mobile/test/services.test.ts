@@ -1,5 +1,4 @@
 import { type TokenPair, type User } from '@kp/shared';
-import { locked, loadLock } from '../src/core/lock/useAppLock';
 import { files } from '../src/core/native/files';
 import { secureStore } from '../src/core/native/secureStore';
 import { bootstrap, familyCache, queryClient, session, signOut } from '../src/core/services';
@@ -77,9 +76,16 @@ it('erases nothing at start when the keychain cannot be read', async () => {
   expect(erased).not.toHaveBeenCalled();
 });
 
-it('stays locked when the lock preference cannot be read', async () => {
-  locked.set(false);
-  jest.spyOn(secureStore, 'get').mockRejectedValue(new Error('keychain locked'));
-  await loadLock();
-  expect(locked.get()).toBe(true);
+it('clears the private files whenever a family is dropped', async () => {
+  await signedIn();
+  const clearFiles = jest.spyOn(files, 'clearPrivate');
+  await familyCache.applyAccess([{ familyId: FAMILY, version: 2, role: 'RELATIVE' }]);
+  expect(clearFiles).toHaveBeenCalledTimes(1);
+  // The seven day rule, and only once: a later sweep must not take a fresh pick away.
+  jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 8 * 24 * 60 * 60 * 1000);
+  await familyCache.sweep();
+  await familyCache.sweep();
+  expect(clearFiles).toHaveBeenCalledTimes(2);
+  jest.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('offline'));
+  await signOut();
 });

@@ -43,11 +43,14 @@ p {
   flex-wrap: wrap;
   gap: var(--space-4);
 }
-.header a {
+.header a,
+.target {
   display: inline-flex;
   align-items: center;
   min-height: var(--target);
   min-width: var(--target);
+}
+.header a {
   font-weight: 600;
 }
 .brand {
@@ -126,6 +129,42 @@ p {
   background: var(--line);
   color: var(--ink-muted);
   cursor: default;
+}
+/* Busy is not unavailable: the button keeps its colour and shows progress. */
+.form[aria-busy='true'] .button[type='submit'],
+.button[aria-busy='true'] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+.form[aria-busy='true'] .button[type='submit'] {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.button.secondary[aria-busy='true'] {
+  background: var(--surface);
+  color: var(--ink);
+}
+.form[aria-busy='true'] .button[type='submit']::before,
+.button[aria-busy='true']::before {
+  content: '';
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: turn 0.8s linear infinite;
+}
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .button::before {
+    animation: none !important;
+  }
 }
 .error {
   color: var(--danger);

@@ -2,6 +2,7 @@ import { Check, TriangleAlert, X } from 'lucide-react-native';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, StyleSheet, View } from 'react-native';
 import { useText } from '../core/i18n/useText';
+import { covered, locked } from '../core/lock/useAppLock';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { motion, radii, spacing, touch, useReducedMotion, useTheme } from '../core/theme';
 import { AppText } from './AppText';
@@ -84,9 +85,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [opacity] = useState(() => new Animated.Value(0));
   const reduced = useReducedMotion();
+  const isLocked = locked.use();
+  const isCovered = covered.use();
+  // What a toast says is as private as the screen; its time runs only while it can be read.
+  const hidden = isLocked || isCovered;
 
   useEffect(() => {
-    if (!toast) return;
+    if (!toast || hidden) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let cancelled = false;
     opacity.setValue(0);
@@ -105,12 +110,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [toast, opacity, reduced]);
+  }, [toast, hidden, opacity, reduced]);
 
   return (
     <ToastContext.Provider value={setToast}>
       {children}
-      {toast ? (
+      {toast && !hidden ? (
         // Above the tab bar.
         <Animated.View style={[styles.host, { bottom: insets.bottom + 80, opacity }]}>
           <Toast {...toast} onDismiss={() => setToast(null)} />

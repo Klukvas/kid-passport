@@ -21,7 +21,9 @@ export default async function NotFound() {
       <main className="page">
         <h1>{t('screens.notFound')}</h1>
         <p>
-          <Link href={`/${locale}`}>{t('tabs.home')}</Link>
+          <Link className="target" href={`/${locale}`}>
+            {t('tabs.home')}
+          </Link>
         </p>
       </main>
     </>

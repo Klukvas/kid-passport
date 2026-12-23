@@ -4,23 +4,27 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { TriangleAlert } from 'lucide-react-native';
 import { ActivityIndicator, AppState, Platform, StyleSheet, View } from 'react-native';
 import { useText } from '../src/core/i18n/useText';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { loadLanguage } from '../src/core/i18n';
-import { loadLock, locked as appLocked, useAppLock } from '../src/core/lock/useAppLock';
+import {
+  loadLock,
+  locked as appLocked,
+  lockUnknown,
+  useAppLock,
+} from '../src/core/lock/useAppLock';
 import { initMonitoring } from '../src/core/monitoring/sentry';
 import { watchNetwork } from '../src/core/network/online';
 import { bootstrap, familyCache, queryClient } from '../src/core/services';
 import { useSession } from '../src/core/session/useSession';
-import { loadTheme, spacing, textScaleOverride, useTheme } from '../src/core/theme';
+import { loadTheme, textScaleOverride, useTheme } from '../src/core/theme';
 import { registerSessionHook } from '../src/core/session/hooks';
 import { slotsFor } from '../src/core/slots/registry';
-import { EmptyState } from '../src/ui/EmptyState';
 import { fontAssets } from '../src/ui/fonts';
 import { LockScreen, PrivacyCover } from '../src/ui/LockScreen';
 import { ToastProvider } from '../src/ui/Toast';
+import { UnreadableScreen } from '../src/ui/UnreadableScreen';
 
 /** `?textScale=2` on test builds of the web app, which has no system font size. */
 function applyTestParameters(): void {
@@ -103,27 +107,18 @@ export default function RootLayout() {
 
 function App() {
   const { colors } = useTheme();
-  const { t, i18n } = useText();
+  const { i18n } = useText();
   const { status } = useSession();
   const signedIn = status === 'signedIn';
   const { covered, locked } = useAppLock();
   const hidden = signedIn && locked;
+  const unknown = lockUnknown.use();
 
   useEffect(() => {
     if (Platform.OS === 'web') document.documentElement.lang = i18n.language;
   }, [i18n.language]);
 
-  if (status === 'unavailable') {
-    return (
-      <View style={[styles.center, styles.padded, { backgroundColor: colors.bg }]}>
-        <EmptyState
-          icon={TriangleAlert}
-          title={t('states.loadFailed')}
-          action={{ label: t('actions.retry'), onPress: () => void bootstrap() }}
-        />
-      </View>
-    );
-  }
+  if (status === 'unavailable' || (signedIn && unknown)) return <UnreadableScreen />;
 
   return (
     <View style={[styles.fill, { backgroundColor: colors.bg }]}>
@@ -158,5 +153,4 @@ function App() {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  padded: { alignItems: 'stretch', padding: spacing[5] },
 });

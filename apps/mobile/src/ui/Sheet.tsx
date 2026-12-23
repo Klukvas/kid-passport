@@ -32,10 +32,12 @@ export function Sheet({ visible, onClose, title, text, children }: SheetProps) {
   const reduced = useReducedMotion();
   const [offset] = useState(() => new Animated.Value(0));
   const [opacity] = useState(() => new Animated.Value(1));
-  // A native modal would otherwise stay on top of the lock and the privacy cover.
+  // A native modal would otherwise stay on top of the lock and the privacy cover. Under the cover
+  // it is only hidden from sight: iOS raises it for a permission prompt, and closing the sheet
+  // then would lose what the user was doing.
   const isLocked = locked.use();
   const isCovered = covered.use();
-  const shown = visible && !isLocked && !isCovered;
+  const shown = visible && !isLocked;
   const web = Platform.OS === 'web';
 
   useEffect(() => {
@@ -70,7 +72,11 @@ export function Sheet({ visible, onClose, title, text, children }: SheetProps) {
       onRequestClose={onClose}
       {...(web ? { 'aria-label': title } : {})}
     >
-      <Animated.View style={[styles.root, { opacity }]}>
+      <Animated.View
+        style={[styles.root, { opacity }, isCovered && styles.covered]}
+        aria-hidden={isCovered}
+        importantForAccessibility={isCovered ? 'no-hide-descendants' : 'auto'}
+      >
         <Pressable
           role="button"
           aria-label={t('actions.close')}
@@ -107,6 +113,7 @@ export function Sheet({ visible, onClose, title, text, children }: SheetProps) {
 }
 
 const styles = StyleSheet.create({
+  covered: { opacity: 0 },
   root: { flex: 1, justifyContent: 'flex-end', alignItems: 'center' },
   // The same dark scrim in both themes.
   scrim: { backgroundColor: palette.light.ink, opacity: 0.45 },

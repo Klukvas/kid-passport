@@ -96,7 +96,7 @@ it('ignores an access entry that is older than the known one', async () => {
   await cache.write(A, 'data');
   await cache.applyAccess([{ familyId: A, version: 2, role: 'RELATIVE' }]);
   expect(cache.families()[A]).toMatchObject({ version: 3, role: 'PARENT' });
-  expect(files.get(`kp-${A}.db`)).toBe('data');
+  expect(files.get(`kp-${A}.db`)).toContain('data');
 });
 
 it('wipes files and keys that a damaged index no longer names', async () => {

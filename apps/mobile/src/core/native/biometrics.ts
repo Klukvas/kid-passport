@@ -7,6 +7,11 @@ export const biometrics = {
       (await LocalAuthentication.isEnrolledAsync())
     );
   },
+  /** False when the device has neither a passcode nor a biometric. */
+  async hasDeviceSecurity(): Promise<boolean> {
+    const level = await LocalAuthentication.getEnrolledLevelAsync();
+    return level !== LocalAuthentication.SecurityLevel.NONE;
+  },
   async authenticate(promptMessage: string, cancelLabel: string): Promise<boolean> {
     const result = await LocalAuthentication.authenticateAsync({ promptMessage, cancelLabel });
     return result.success;
