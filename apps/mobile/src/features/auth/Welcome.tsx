@@ -42,6 +42,7 @@ export function Welcome() {
       overline={brand.name}
       title={t('auth:welcomeTitle')}
       large
+      centered
       footer={<Button label={t('auth:start')} onPress={() => router.push('/email')} />}
     >
       <AppText color="inkMuted">{t('auth:welcomeText')}</AppText>

@@ -12,9 +12,12 @@ import { createApiClient } from './api/client';
 import { ApiError } from './api/errors';
 import { API_URL } from './config';
 import { reportError } from './monitoring/sentry';
+import { locked } from './lock/useAppLock';
 import { database } from './native/database';
+import { files } from './native/files';
 import { randomHex } from './native/random';
 import { secureStore } from './native/secureStore';
+import { runSessionHooks, type SessionHook } from './session/hooks';
 import { createSessionStore } from './session/store';
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -38,24 +41,40 @@ export const familyCache = createFamilyCache({
   randomKey: () => randomHex(32),
   now: () => Date.now(),
   onUnencrypted: () => reportError('CACHE_NOT_ENCRYPTED'),
+  onEraseFailed: () => reportError('CACHE_ERASE_FAILED'),
   onDrop(familyId, removed) {
     const queryKey = ['family', familyId];
-    // Not awaited: this runs inside the cache queue that the refetch will need.
-    void queryClient.cancelQueries({ queryKey }).then(() => {
-      if (removed) queryClient.removeQueries({ queryKey });
-      else void queryClient.resetQueries({ queryKey });
-      void queryClient.invalidateQueries({ queryKey: ['me'] });
-    });
+    // Memory goes at once. Nothing is awaited: a refetch needs the cache queue we are in.
+    void queryClient.cancelQueries({ queryKey });
+    if (removed) queryClient.removeQueries({ queryKey });
+    else void queryClient.resetQueries({ queryKey });
+    void queryClient.invalidateQueries({ queryKey: ['me'] });
   },
 });
 
 export const session = createSessionStore(secureStore);
 
+const hooks = (event: keyof SessionHook, userId = '') =>
+  runSessionHooks(event, userId, () => reportError('SESSION_HOOK_FAILED'));
+
+/** Everything of the account that is on this device. */
+async function wipeDevice(): Promise<void> {
+  queryClient.clear();
+  const results = await Promise.allSettled([
+    familyCache.wipeAll(),
+    files.clearPrivate(),
+    hooks('wipe'),
+  ]);
+  if (results.some((result) => result.status === 'rejected')) reportError('WIPE_FAILED');
+}
+
 /** Order matters: the session goes first so that nothing in flight can write again. */
 async function endSession(): Promise<void> {
-  await session.clear();
-  await familyCache.wipeAll();
-  queryClient.clear();
+  // A later sign-in must not start behind the lock of the session that ended.
+  locked.set(false);
+  await session.clear().catch(() => reportError('SESSION_CLEAR_FAILED'));
+  await wipeDevice();
+  await hooks('signOut');
 }
 
 async function onAccess(entries: AccessFingerprint[]): Promise<void> {
@@ -88,30 +107,37 @@ export async function signIn(
   response: z.output<typeof mobileSessionResponseSchema>,
 ): Promise<void> {
   // Nothing of a previous account may be visible to the next one.
-  await familyCache.wipeAll();
-  queryClient.clear();
+  await wipeDevice();
   const { user, ...tokens } = response;
   await session.start(tokens, user);
+  locked.set(false);
+  // Not awaited: signing in must not wait for push or purchase services.
+  void hooks('signIn', user.id);
 }
 
 export async function signOut(): Promise<void> {
-  try {
-    await api.request('/auth/logout', { method: 'POST' });
-  } catch {
-    // Signing out works offline too; the server session expires by itself.
-  }
+  const tokens = session.tokens();
   await endSession();
+  // Signing out does not wait for the server; without a network the session expires there.
+  if (tokens) void api.revokeSession(tokens).catch(() => undefined);
 }
+
+let stopPersisting: (() => void) | undefined;
 
 /** Runs before the first screen: expired caches are erased before anything can show them. */
 export async function bootstrap(): Promise<() => void> {
   await session.load();
-  await familyCache.load();
-  if (session.state().status !== 'signedIn') {
-    await familyCache.wipeAll();
-  } else {
+  await familyCache.load().catch(() => reportError('CACHE_INDEX_UNREADABLE'));
+  const { status } = session.state();
+  if (status === 'signedOut') {
+    await wipeDevice();
+  } else if (status === 'signedIn') {
     await familyCache.sweep();
     await restoreQueries(queryClient, familyCache);
+    void hooks('signIn', session.state().user?.id);
   }
-  return persistQueries(queryClient, familyCache);
+  // With an unreadable keychain nothing is shown and nothing is erased.
+  stopPersisting?.();
+  stopPersisting = persistQueries(queryClient, familyCache);
+  return stopPersisting;
 }

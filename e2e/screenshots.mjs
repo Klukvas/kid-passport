@@ -71,6 +71,12 @@ for (const variant of VARIANTS) {
   await page.getByRole('button', { name: 'Почати' }).waitFor();
   await shoot(run, `welcome-${tag}`);
   await page.getByRole('button', { name: 'Почати' }).click();
+  if (variant.scale > 1) {
+    await page.getByLabel('Електронна пошта').fill('oksana');
+    await page.getByRole('button', { name: 'Отримати код' }).click();
+    await page.getByRole('alert').waitFor();
+    await shoot(run, `email-error-${tag}`);
+  }
   await page.getByLabel('Електронна пошта').fill('oksana@example.com');
   await shoot(run, `email-${tag}`);
   await page.getByRole('button', { name: 'Отримати код' }).click();
@@ -79,6 +85,20 @@ for (const variant of VARIANTS) {
   await page.getByLabel('Код із листа').fill('123456');
   await page.getByRole('button', { name: 'Налаштування' }).waitFor();
   await shoot(run, `home-${tag}`);
+  // In-app navigation: the web build keeps the session in memory only.
+  await page.getByRole('button', { name: 'Налаштування' }).click();
+  for (const [row, name] of [
+    ['Мова', 'language'],
+    ['Блокування застосунку', 'lock'],
+    ['Нагадування', 'stub'],
+  ]) {
+    await page.getByRole('button', { name: row, exact: true }).click();
+    await page.waitForTimeout(500);
+    await shoot(run, `${name}-${tag}`);
+    await page.getByRole('button', { name: 'Назад' }).first().click();
+    // The history step has to finish before the next full load.
+    await page.getByRole('heading', { name: 'Налаштування' }).waitFor();
+  }
   for (const section of GALLERY) {
     await go(`/gallery?section=${section}`);
     await page.getByRole('heading', { name: section }).waitFor();

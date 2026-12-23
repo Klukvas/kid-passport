@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router';
 import { BookOpen, Settings } from 'lucide-react-native';
 import { useText } from '../../src/core/i18n/useText';
-import { useCurrentFamily } from '../../src/core/session/useFamily';
+import { brand } from '@kp/config';
+import { useCurrentFamily, useFamilyName } from '../../src/core/session/useFamily';
 import { slotsFor } from '../../src/core/slots/registry';
 import { EmptyState } from '../../src/ui/EmptyState';
 import { IconButton } from '../../src/ui/IconButton';
@@ -11,11 +12,12 @@ export default function HomeScreen() {
   const { t } = useText();
   const router = useRouter();
   const family = useCurrentFamily();
+  const name = useFamilyName(family?.familyId);
   const slots = slotsFor('home');
 
   return (
     <Screen
-      title={t('screens.family')}
+      title={name ?? brand.name}
       bottomInset={false}
       headerAction={
         <IconButton

@@ -1,0 +1,16 @@
+# Mobile app
+
+## Extension points
+
+Feature packages use these instead of editing shared files.
+
+| Need                                                                          | Where                                                                                                                                                                                                                              |
+| ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Content on home, calendar, child, onboarding, settings or the document picker | `slots` in the feature's `src/features/<name>/slots.tsx`                                                                                                                                                                           |
+| Act on sign-in, sign-out or wipe (push token, local notifications, purchases) | `session: [{ id, order, hook }]` in the same `slots`. `signIn` also runs on start with a restored session; `signOut` runs after the local wipe, without valid tokens. A hook that throws or takes over 5 s is reported and skipped |
+| A new top-level signed-in route                                               | a file in `app/(app)/`; `app/(app)/audit.tsx` is `/audit`                                                                                                                                                                          |
+| Send a file                                                                   | `api.upload(path, { body, contentType, schema, signal, onProgress })`; `FormData` for multipart                                                                                                                                    |
+| Fetch a file                                                                  | `api.download(path, { signal, onProgress })` gives bytes and the content type. Transfers use the same sign-in, refresh and revocation path as `api.request`, with an idle timeout instead of a total one                           |
+| Keep a file for sharing or viewing                                            | `files.savePrivate(name, bytes)`, `files.deletePrivate(uri)`; not encrypted, erased with every wipe                                                                                                                                |
+| Notification taps and single cancellation                                     | `notifications.onTap(listener)`, `notifications.cancel(id)`; `scheduleLocal` takes `data`                                                                                                                                          |
+| Screen tests that import `services.ts`                                        | nothing to do: `test/setup.ts` replaces native modules and Sentry                                                                                                                                                                  |

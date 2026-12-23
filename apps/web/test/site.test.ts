@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { negotiateLocale, switchLocale } from '../lib/locale';
 import { securityHeaders } from '../lib/security';
+import { config } from '../proxy';
 import { themeCss } from '../lib/theme';
 import { translator } from '../lib/i18n';
 
@@ -33,4 +34,11 @@ it('sends a strict policy without inline allowances in production', () => {
 it('takes the colours from the shared tokens', () => {
   expect(themeCss).toContain('--on-primary:');
   expect(themeCss).toContain('prefers-color-scheme:dark');
+});
+
+it('leaves /.well-known alone, without a language redirect', () => {
+  const [matcher = ''] = config.matcher;
+  const pattern = new RegExp(`^${matcher}$`);
+  expect(pattern.test('/.well-known/apple-app-site-association')).toBe(false);
+  expect(pattern.test('/help')).toBe(true);
 });

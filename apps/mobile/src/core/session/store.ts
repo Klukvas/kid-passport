@@ -7,7 +7,8 @@ const KEY = 'kp.session';
 const storedSchema = z.object({ tokens: tokenPairSchema, user: userSchema });
 
 export interface SessionState {
-  status: 'loading' | 'signedOut' | 'signedIn';
+  /** `unavailable`: the keychain could not be read, which says nothing about the session. */
+  status: 'loading' | 'signedOut' | 'signedIn' | 'unavailable';
   user: User | null;
 }
 
@@ -22,15 +23,24 @@ export function createSessionStore(store: KeyValueStore) {
     listeners.forEach((listener) => listener());
   }
 
+  // One store operation at a time: a slow write must not finish after a later delete.
+  let queue: Promise<unknown> = Promise.resolve();
+  function serial<T>(task: () => Promise<T>): Promise<T> {
+    const run = queue.then(task, task);
+    queue = run.catch(() => undefined);
+    return run;
+  }
   const persist = (pair: TokenPair, user: User) =>
-    store.set(KEY, JSON.stringify({ tokens: pair, user }));
+    serial(() => store.set(KEY, JSON.stringify({ tokens: pair, user })));
 
   const api: ApiSession = {
     generation: () => generation,
     tokens: () => tokens,
     async saveTokens(pair) {
-      tokens = pair;
+      const current = generation;
+      // Stored before use: a token that is used but lost would end the session.
       if (state.user) await persist(pair, state.user);
+      if (current === generation) tokens = pair;
     },
   };
 
@@ -42,9 +52,15 @@ export function createSessionStore(store: KeyValueStore) {
       return () => void listeners.delete(listener);
     },
     async load(): Promise<void> {
+      let raw: string | null;
+      try {
+        raw = await store.get(KEY);
+      } catch {
+        publish({ status: 'unavailable', user: null });
+        return;
+      }
       let stored: z.infer<typeof storedSchema> | null;
       try {
-        const raw = await store.get(KEY);
         stored = raw ? storedSchema.parse(JSON.parse(raw)) : null;
       } catch {
         stored = null;
@@ -56,8 +72,11 @@ export function createSessionStore(store: KeyValueStore) {
     },
     async start(pair: TokenPair, user: User): Promise<void> {
       generation += 1;
-      tokens = pair;
+      const current = generation;
+      tokens = null;
       await persist(pair, user);
+      if (current !== generation) return;
+      tokens = pair;
       publish({ status: 'signedIn', user });
     },
     async clear(): Promise<void> {
@@ -65,7 +84,7 @@ export function createSessionStore(store: KeyValueStore) {
       generation += 1;
       tokens = null;
       publish({ status: 'signedOut', user: null });
-      await store.delete(KEY);
+      await serial(() => store.delete(KEY));
     },
   };
 }

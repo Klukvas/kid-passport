@@ -10,6 +10,9 @@ import { PhotoWindow } from './PhotoWindow';
 import { Skeleton } from './Skeleton';
 import { Touchable } from './Touchable';
 
+/** Lower than for titles: a 19 letter surname has to fit a cover on a 375 pt phone. */
+const NAME_CAP = 1.4;
+
 export interface CoverBadge {
   label: string;
   /** Allergies and other things to notice. */
@@ -40,7 +43,7 @@ export function ChildCoverCard({
 }: ChildCoverProps) {
   const { colors, scheme, stacked } = useTheme();
   const { t } = useText();
-  const tone = coverTone(position);
+  const tone = coverTone(position, scheme);
   const label = [name, age, ...badges.map((badge) => badge.label)];
   if (readOnly) label.push(t('states.readOnly'));
 
@@ -62,7 +65,7 @@ export function ChildCoverCard({
         <View style={stacked ? styles.column : styles.row}>
           <PhotoWindow name={name} photoUri={photoUri} />
           <View style={stacked ? styles.stretch : styles.grow}>
-            <AppText variant="heading" color={tone.ink}>
+            <AppText variant="heading" color={tone.ink} maxFontSizeMultiplier={NAME_CAP}>
               {name}
             </AppText>
             <AppText variant="label" color={tone.ink}>
@@ -124,7 +127,7 @@ export function ChildDataPage({
   fields: readonly { label: string; value: string }[];
 }) {
   const { colors, scheme, stacked } = useTheme();
-  const tone = coverTone(position);
+  const tone = coverTone(position, scheme);
   return (
     <View style={[styles.page, { backgroundColor: colors.surface }, shadow(2, scheme)]}>
       <View
@@ -135,7 +138,12 @@ export function ChildDataPage({
         ]}
       >
         <PhotoWindow name={name} photoUri={photoUri} large />
-        <Heading variant="heading" color={tone.ink} style={stacked ? styles.stretch : styles.grow}>
+        <Heading
+          variant="heading"
+          color={tone.ink}
+          maxFontSizeMultiplier={NAME_CAP}
+          style={stacked ? styles.stretch : styles.grow}
+        >
           {name}
         </Heading>
       </View>

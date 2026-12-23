@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { AccessibilityInfo, Animated, StyleSheet, View } from 'react-native';
 import { useText } from '../core/i18n/useText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { motion, radii, spacing, touch, useTheme } from '../core/theme';
+import { motion, radii, spacing, touch, useReducedMotion, useTheme } from '../core/theme';
 import { AppText } from './AppText';
 import { shadow } from './elevation';
 import { Touchable } from './Touchable';
@@ -56,6 +56,7 @@ export function Toast({
             onDismiss();
             action.onPress();
           }}
+          focusColor={colors[text]}
           style={styles.action}
         >
           <AppText variant="bodyStrong" color={text}>
@@ -68,6 +69,7 @@ export function Toast({
           role="button"
           aria-label={t('actions.close')}
           onPress={onDismiss}
+          focusColor={colors[text]}
           style={styles.action}
         >
           <X size={20} color={colors[text]} aria-hidden />
@@ -81,6 +83,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [opacity] = useState(() => new Animated.Value(0));
+  const reduced = useReducedMotion();
 
   useEffect(() => {
     if (!toast) return;
@@ -89,7 +92,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     opacity.setValue(0);
     Animated.timing(opacity, {
       toValue: 1,
-      duration: motion.duration.base,
+      duration: reduced ? motion.duration.instant : motion.duration.base,
       useNativeDriver: false,
     }).start();
     if (toast.tone !== 'error') {
@@ -102,7 +105,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [toast, opacity]);
+  }, [toast, opacity, reduced]);
 
   return (
     <ToastContext.Provider value={setToast}>

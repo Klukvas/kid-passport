@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import { biometrics } from '../native/biometrics';
 import { screenCapture } from '../native/screenCapture';
@@ -10,10 +10,16 @@ const KEY = 'kp.lock';
 
 export const lockEnabled = createValue(false);
 export const locked = createValue(false);
+/** True while the app is not in front: its content is hidden from the app switcher. */
+export const covered = createValue(false);
 
 /** Locks at start when enabled. */
 export async function loadLock(): Promise<void> {
-  const enabled = (await secureStore.get(KEY)) === '1';
+  // When the preference cannot be read the app stays locked; signing out is still offered.
+  const enabled = await secureStore.get(KEY).then(
+    (value) => value === '1',
+    () => true,
+  );
   lockEnabled.set(enabled);
   locked.set(enabled);
 }
@@ -29,13 +35,12 @@ export async function unlock(prompt: string, cancelLabel: string): Promise<void>
 
 /** Watches the app state; `covered` hides the content in the app switcher. */
 export function useAppLock() {
-  const [covered, setCovered] = useState(false);
   const hiddenAt = useRef<number | null>(null);
 
   useEffect(() => {
     void screenCapture.protectAppSwitcher();
     const listener = AppState.addEventListener('change', (state) => {
-      setCovered(state !== 'active');
+      covered.set(state !== 'active');
       if (state === 'background') hiddenAt.current ??= Date.now();
       if (state === 'active') {
         if (shouldLock(lockEnabled.get(), hiddenAt.current, Date.now())) locked.set(true);
@@ -45,5 +50,5 @@ export function useAppLock() {
     return () => listener.remove();
   }, []);
 
-  return { covered, locked: locked.use() };
+  return { covered: covered.use(), locked: locked.use() };
 }

@@ -25,14 +25,19 @@ export function Languages({ locale }: { locale: Locale }) {
   );
 }
 
-export function Header({ locale }: { locale: Locale }) {
+export function Header({ locale, signedIn }: { locale: Locale; signedIn: boolean }) {
+  const { auth, common } = resources[locale];
   return (
     <header className="header">
       <Link className="brand" href={`/${locale}`}>
         {brand.name}
       </Link>
       <Languages locale={locale} />
-      <Link href={`/${locale}/sign-in`}>{resources[locale].auth.signIn}</Link>
+      {signedIn ? (
+        <Link href={`/${locale}/account`}>{common.screens.account}</Link>
+      ) : (
+        <Link href={`/${locale}/sign-in`}>{auth.signIn}</Link>
+      )}
     </header>
   );
 }

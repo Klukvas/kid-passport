@@ -56,7 +56,13 @@ export function TabBar({ items }: { items: readonly TabItem[] }) {
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', borderTopWidth: 1, paddingTop: spacing[2] },
+  bar: {
+    flexDirection: 'row',
+    gap: spacing[2],
+    paddingHorizontal: spacing[1],
+    borderTopWidth: 1,
+    paddingTop: spacing[2],
+  },
   tab: { flex: 1, minHeight: 52, alignItems: 'center', gap: 2 },
   pill: {
     width: 52,

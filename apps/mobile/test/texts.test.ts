@@ -85,5 +85,7 @@ it('has every route of the plan', () => {
       'passkeys',
     ].map((s) => `settings/${s}`),
   ];
-  for (const route of routes) expect(files).toContain(`app/${route}.tsx`);
+  // Top-level signed-in routes may live in the protected (app) group.
+  const addresses = files.map((file) => file.replace('/(app)/', '/'));
+  for (const route of routes) expect(addresses).toContain(`app/${route}.tsx`);
 });

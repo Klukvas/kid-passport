@@ -13,6 +13,7 @@ export const auth = {
   signingIn: 'Входимо',
   resendCode: 'Надіслати код ще раз',
   changeEmail: 'Змінити пошту',
+  signingOut: 'Виходимо…',
   signOut: 'Вийти',
   mail: {
     subject: 'Код для входу в {{brand}}',

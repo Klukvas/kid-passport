@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { type LucideIcon } from 'lucide-react-native';
 import { useText } from '../core/i18n/useText';
 import { EmptyState } from './EmptyState';
@@ -9,9 +10,15 @@ export function Scaffold({
   ...props
 }: Pick<ScreenProps, 'title' | 'overline' | 'back' | 'bottomInset'> & { icon: LucideIcon }) {
   const { t } = useText();
+  const router = useRouter();
+  const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
   return (
     <Screen {...props}>
-      <EmptyState icon={icon} title={t('states.notReady')} />
+      <EmptyState
+        icon={icon}
+        title={t('states.notReady')}
+        {...(props.back ? { action: { label: t('actions.back'), onPress: leave } } : {})}
+      />
     </Screen>
   );
 }

@@ -1,8 +1,8 @@
-import { ChevronRight, Lock, type LucideIcon } from 'lucide-react-native';
+import { Check, ChevronRight, Lock, type LucideIcon } from 'lucide-react-native';
 import { Children, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { radii, spacing, useTheme } from '../core/theme';
-import { AppText } from './AppText';
+import { AppText, TITLE_CAP } from './AppText';
 import { shadow } from './elevation';
 import { Touchable } from './Touchable';
 
@@ -16,6 +16,8 @@ export interface ListRowProps {
   /** Without it the row is informational and not a button. */
   onPress?: () => void;
   trailing?: ReactNode;
+  /** Set for a choice in a picker: the row is then a radio button. */
+  selected?: boolean;
 }
 
 export function ListRow({
@@ -26,7 +28,9 @@ export function ListRow({
   lockedReason,
   onPress,
   trailing,
+  selected,
 }: ListRowProps) {
+  const choice = selected !== undefined;
   const { colors } = useTheme();
   const Icon = lockedReason ? Lock : icon;
   const note = lockedReason ?? subtitle;
@@ -47,7 +51,9 @@ export function ListRow({
         </View>
       ) : null}
       <View style={styles.text}>
-        <AppText variant="bodyStrong">{title}</AppText>
+        <AppText variant="bodyStrong" maxFontSizeMultiplier={TITLE_CAP}>
+          {title}
+        </AppText>
         {note ? (
           <AppText variant="caption" color="inkMuted">
             {note}
@@ -55,7 +61,8 @@ export function ListRow({
         ) : null}
       </View>
       {trailing}
-      {onPress && !lockedReason ? (
+      {selected ? <Check size={20} color={colors.primary} aria-hidden /> : null}
+      {onPress && !lockedReason && !choice ? (
         <ChevronRight size={20} color={colors.inkMuted} aria-hidden />
       ) : null}
     </>
@@ -64,7 +71,8 @@ export function ListRow({
   if (!onPress || lockedReason) return <View style={styles.row}>{content}</View>;
   return (
     <Touchable
-      role="button"
+      role={choice ? 'radio' : 'button'}
+      {...(choice ? { 'aria-checked': selected } : {})}
       aria-label={note ? `${title}, ${note}` : title}
       onPress={onPress}
       style={(pressed) => [styles.row, pressed ? { backgroundColor: colors.surfaceAlt } : null]}
@@ -74,10 +82,20 @@ export function ListRow({
   );
 }
 
-export function ListGroup({ children }: { children: ReactNode }) {
+export function ListGroup({
+  children,
+  choiceLabel,
+}: {
+  children: ReactNode;
+  /** Names the group of radio rows. */
+  choiceLabel?: string;
+}) {
   const { colors, scheme } = useTheme();
   return (
-    <View style={[styles.group, { backgroundColor: colors.surface }, shadow(1, scheme)]}>
+    <View
+      {...(choiceLabel ? { role: 'radiogroup' as const, 'aria-label': choiceLabel } : {})}
+      style={[styles.group, { backgroundColor: colors.surface }, shadow(1, scheme)]}
+    >
       {Children.toArray(children).map((child, index) => (
         <View
           key={index}

@@ -29,15 +29,24 @@ export function Checkbox({ label, description, checked, onChange, disabled }: Ch
         style={[
           styles.box,
           {
-            borderColor: checked ? colors.primary : colors.lineStrong,
-            backgroundColor: checked ? colors.primary : colors.surface,
+            borderColor: checked && !disabled ? colors.primary : colors.lineStrong,
+            backgroundColor: disabled
+              ? colors.surfaceAlt
+              : checked
+                ? colors.primary
+                : colors.surface,
+            borderStyle: disabled ? 'dashed' : 'solid',
           },
         ]}
       >
-        {checked ? <Check size={18} color={colors.onPrimary} aria-hidden /> : null}
+        {checked ? (
+          <Check size={18} color={disabled ? colors.inkMuted : colors.onPrimary} aria-hidden />
+        ) : null}
       </View>
       <View style={styles.text}>
-        <AppText variant="label">{label}</AppText>
+        <AppText variant="label" color={disabled ? 'inkMuted' : 'ink'}>
+          {label}
+        </AppText>
         {description ? (
           <AppText variant="caption" color="inkMuted">
             {description}

@@ -16,6 +16,8 @@ export const common = {
     confirm: 'Potwierdź',
   },
   states: {
+    offlineAction: 'Brak połączenia. Połącz się z internetem i spróbuj ponownie.',
+    lockUnavailable: 'Aby włączyć blokadę, ustaw na urządzeniu kod dostępu lub biometrię.',
     notReady: 'Na razie nic tu nie ma.',
     offlineRead: 'Brak połączenia. Pokazujemy dane zapisane na urządzeniu.',
     loadFailed: 'Nie udało się wczytać.',

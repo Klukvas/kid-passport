@@ -1,4 +1,4 @@
-import { type ColorRole } from '@kp/shared';
+import { type ColorRole, type ColorScheme } from '@kp/shared';
 
 export interface CoverTone {
   face: ColorRole;
@@ -16,5 +16,10 @@ export const COVER_TONES: readonly CoverTone[] = [
   { face: 'primarySoft', ink: 'onPrimarySoft', spine: 'primary' },
 ];
 
-export const coverTone = (position: number): CoverTone =>
-  COVER_TONES[position % COVER_TONES.length] ?? (COVER_TONES[0] as CoverTone);
+/** `ink` is light in the dark theme, and a cover has to stay a cover. */
+const DARK_INK_COVER: CoverTone = { face: 'surfaceAlt', ink: 'ink', spine: 'accent' };
+
+export function coverTone(position: number, scheme: ColorScheme = 'light'): CoverTone {
+  const tone = COVER_TONES[position % COVER_TONES.length] ?? (COVER_TONES[0] as CoverTone);
+  return scheme === 'dark' && tone.face === 'ink' ? DARK_INK_COVER : tone;
+}

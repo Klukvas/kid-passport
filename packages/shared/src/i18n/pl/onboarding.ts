@@ -6,7 +6,7 @@ export const onboarding = {
   noAllergies: 'Brak znanych alergii',
   vaccinationsTitle: 'Wykonane szczepienia',
   vaccinationsHint: 'Zaznacz, co już wykonano.',
-  doctorsTitle: 'Wasi lekarze',
+  doctorsTitle: 'Twoi lekarze',
   inviteTitle: 'Zaproś bliskich',
   inviteHint: 'Każdy zobaczy tylko to, na co pozwala jego rola.',
   step: 'Krok {{current}} z {{total}}',

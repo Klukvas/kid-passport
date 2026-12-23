@@ -150,7 +150,7 @@ function Feedback() {
       </View>
       <Toast message={t('states.saved')} onDismiss={noop} />
       <Toast
-        message={t('states.offline')}
+        message={t('states.offlineAction')}
         tone="error"
         action={{ label: t('actions.retry'), onPress: noop }}
         onDismiss={noop}

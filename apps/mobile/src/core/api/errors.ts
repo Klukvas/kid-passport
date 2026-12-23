@@ -24,7 +24,7 @@ export const isWrongCode = (error: unknown) =>
 /** The dictionary key (with namespace) for anything a request can throw. */
 export function errorMessageKey(error: unknown) {
   if (error instanceof ApiError) {
-    if (error.code === 'NETWORK') return 'common:states.offline' as const;
+    if (error.code === 'NETWORK') return 'common:states.offlineAction' as const;
     const code = ERROR_CODES.find((known) => known === error.code);
     if (code) return `errors:${code}` as const;
   }

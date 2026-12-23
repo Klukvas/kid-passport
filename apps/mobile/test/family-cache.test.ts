@@ -35,6 +35,7 @@ function setup({ encrypted = true } = {}) {
       log.push(`file ${name}`);
       files.delete(name);
     },
+    list: async () => [...files.keys()],
   };
   let keys = 0;
   const create = () =>
@@ -54,6 +55,8 @@ const nannyB = { familyId: B, version: 1, role: 'NANNY' } as const;
 async function filled() {
   const context = setup();
   await context.cache.applyAccess([parentA, nannyB]);
+  // Without a known end a nanny's data is not stored; this one has none.
+  await context.cache.setExpiry([{ familyId: B, expiresAt: null }]);
   await context.cache.write(A, 'data-a');
   await context.cache.write(B, 'data-b');
   context.log.length = 0;

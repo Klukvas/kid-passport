@@ -53,7 +53,7 @@ export const isWrongCode = (error: unknown) =>
 
 export function errorKey(error: unknown) {
   const code = error instanceof ApiError ? error.code : null;
-  if (code === 'NETWORK') return 'common:states.offline' as const;
+  if (code === 'NETWORK') return 'common:states.offlineAction' as const;
   const known = ERROR_CODES.find((item) => item === code);
   return known ? (`errors:${known}` as const) : ('errors:unknown' as const);
 }

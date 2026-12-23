@@ -16,6 +16,8 @@ export const common = {
     confirm: 'Confirm',
   },
   states: {
+    offlineAction: 'No connection. Connect to the internet and try again.',
+    lockUnavailable: 'To turn the lock on, set up a passcode or biometrics on this device.',
     notReady: 'Nothing here yet.',
     offlineRead: 'No connection. Showing what is saved on this device.',
     loadFailed: 'Could not load.',

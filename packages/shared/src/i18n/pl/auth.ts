@@ -13,6 +13,7 @@ export const auth = {
   signingIn: 'Logowanie',
   resendCode: 'Wyślij kod ponownie',
   changeEmail: 'Zmień adres',
+  signingOut: 'Wylogowywanie…',
   signOut: 'Wyloguj się',
   mail: {
     subject: 'Kod logowania do {{brand}}',

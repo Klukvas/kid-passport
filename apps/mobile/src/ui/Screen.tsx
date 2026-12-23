@@ -1,22 +1,25 @@
 import { useRouter } from 'expo-router';
 import { ChevronLeft, TriangleAlert, WifiOff } from 'lucide-react-native';
-import { type ReactNode } from 'react';
+import { useCallback, useRef, type ComponentRef, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
   StyleSheet,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { useText } from '../core/i18n/useText';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { errorMessageKey } from '../core/api/errors';
 import { useOnline } from '../core/network/online';
+import { useSession } from '../core/session/useSession';
 import { radii, spacing, useTheme } from '../core/theme';
 import { AppText, Heading } from './AppText';
 import { EmptyState } from './EmptyState';
 import { IconButton } from './IconButton';
+import { RevealContext, type ViewRef } from './reveal';
 import { Skeleton } from './Skeleton';
 
 export interface ScreenProps {
@@ -34,13 +37,18 @@ export interface ScreenProps {
   /** False inside the tab layout, which owns the bottom inset. */
   bottomInset?: boolean;
   large?: boolean;
+  /** Centres the content in the free height. */
+  centered?: boolean;
   children?: ReactNode;
 }
 
 export function OfflineNotice() {
   const { colors } = useTheme();
   const { t } = useText();
-  if (useOnline()) return null;
+  const online = useOnline();
+  // Saved data exists only for someone who is signed in.
+  const signedIn = useSession().status === 'signedIn';
+  if (online || !signedIn) return null;
   return (
     <View role="status" style={[styles.offline, { backgroundColor: colors.accentSoft }]}>
       <WifiOff size={20} color={colors.onAccentSoft} aria-hidden />
@@ -63,12 +71,36 @@ export function Screen({
   footer,
   bottomInset = true,
   large,
+  centered = false,
   children,
 }: ScreenProps) {
-  const { colors } = useTheme();
+  const { colors, stacked } = useTheme();
   const { t } = useText();
   const router = useRouter();
   const edges: Edge[] = bottomInset ? ['top', 'left', 'right', 'bottom'] : ['top', 'left', 'right'];
+
+  const tablet = useWindowDimensions().width >= TABLET;
+  // A pinned footer would cover the fields and errors of large text; on a tablet it would drift
+  // far from what it belongs to.
+  const inline = stacked || tablet;
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const column = useRef<ViewRef>(null);
+
+  const reveal = useCallback((view: ViewRef) => {
+    if (Platform.OS === 'web') {
+      (view as unknown as Element).scrollIntoView?.({ block: 'nearest' });
+    } else if (column.current) {
+      view.measureLayout?.(column.current, (_x, y) =>
+        scroll.current?.scrollTo({ y: Math.max(0, y - spacing[6]) }),
+      );
+    }
+  }, []);
+
+  const bottom = footer ? (
+    <View testID="screen-footer" style={inline ? styles.inlineFooter : styles.footer}>
+      <View style={styles.footerColumn}>{footer}</View>
+    </View>
+  ) : null;
 
   return (
     <SafeAreaView edges={edges} style={[styles.grow, { backgroundColor: colors.bg }]}>
@@ -76,8 +108,15 @@ export function Screen({
         style={styles.grow}
         {...(Platform.OS === 'ios' ? { behavior: 'padding' as const } : {})}
       >
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
-          <View style={styles.column}>
+        <ScrollView
+          ref={scroll}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={[
+            styles.scroll,
+            centered || (tablet && footer) ? styles.centered : null,
+          ]}
+        >
+          <View ref={column} style={[styles.column, centered ? styles.spaced : null]}>
             {back ? (
               <View style={styles.back}>
                 <IconButton
@@ -114,19 +153,18 @@ export function Screen({
                 <Skeleton height={60} />
               </View>
             ) : (
-              children
+              <RevealContext.Provider value={reveal}>{children}</RevealContext.Provider>
             )}
           </View>
+          {inline ? bottom : null}
         </ScrollView>
-        {footer ? (
-          <View style={styles.footer}>
-            <View style={styles.footerColumn}>{footer}</View>
-          </View>
-        ) : null}
+        {inline ? null : bottom}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
+
+const TABLET = 600;
 
 const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
@@ -148,6 +186,9 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
   },
   skeletons: { gap: spacing[3] },
+  centered: { justifyContent: 'center' },
+  spaced: { paddingTop: spacing[8] },
+  inlineFooter: { paddingTop: spacing[4] },
   footer: { paddingHorizontal: spacing[5], paddingBottom: spacing[3] },
   footerColumn: { width: '100%', maxWidth: 560, alignSelf: 'center', gap: spacing[2] },
 });

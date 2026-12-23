@@ -1,6 +1,6 @@
 import { KeyRound } from 'lucide-react-native';
-import { useText } from '../src/core/i18n/useText';
-import { Scaffold } from '../src/ui/Scaffold';
+import { useText } from '../../src/core/i18n/useText';
+import { Scaffold } from '../../src/ui/Scaffold';
 
 export default function OwnershipScreen() {
   const { t } = useText();

@@ -11,4 +11,5 @@ export const database: DatabaseDriver = {
     };
   },
   remove: async (name) => void files.delete(name),
+  list: async () => [...files.keys()],
 };

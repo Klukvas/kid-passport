@@ -144,7 +144,52 @@ it('rejects a response that does not match the shared schema', async () => {
 
 it('maps errors to dictionary keys', () => {
   expect(errorMessageKey(new ApiError('PLAN_LIMIT', 402))).toBe('errors:PLAN_LIMIT');
-  expect(errorMessageKey(new ApiError('NETWORK', 0))).toBe('common:states.offline');
+  expect(errorMessageKey(new ApiError('NETWORK', 0))).toBe('common:states.offlineAction');
   expect(errorMessageKey(new ApiError('BAD_RESPONSE', 200))).toBe('errors:unknown');
   expect(errorMessageKey(new Error('x'))).toBe('errors:unknown');
+});
+
+/** A fetch that answers nothing until it is aborted, like a connection that has stalled. */
+const stalled = (signal?: AbortSignal) =>
+  new Promise<Response>((_resolve, reject) =>
+    signal?.addEventListener('abort', () => reject(new Error('aborted'))),
+  );
+
+it.each(['/v1/me', '/v1/auth/refresh'])(
+  'gives up on %s after the timeout',
+  async (hanging) => {
+    const client = createApiClient({
+      baseUrl: '',
+      timeoutMs: 20,
+      fetch: (async (url: string, init: RequestInit) =>
+        url === hanging
+          ? stalled(init.signal ?? undefined)
+          : failure(401, 'ACCESS_TOKEN_EXPIRED')) as unknown as typeof fetch,
+      session: { generation: () => 0, tokens: () => pair(1), saveTokens: async () => {} },
+      onRevoked: async () => {},
+      onAccess: async () => {},
+    });
+    await expect(client.request('/me', { schema })).rejects.toMatchObject({ code: 'NETWORK' });
+  },
+  1000,
+);
+
+it('takes a page of HTML for a failed write, not a done one', async () => {
+  const context = setup(() => reply(200, '<html>portal</html>'));
+  await expect(context.client.request('/me/devices', { method: 'PUT' })).rejects.toMatchObject({
+    code: 'BAD_RESPONSE',
+  });
+});
+
+it('drops an answer that arrives after the session has ended', async () => {
+  let release: (value: Response) => void = () => {};
+  const context = setup((url) =>
+    url === '/v1/slow'
+      ? new Promise<Response>((resolve) => (release = resolve))
+      : failure(401, 'SESSION_REVOKED'),
+  );
+  const slow = context.client.request('/slow', { schema });
+  await expect(context.client.request('/me', { schema })).rejects.toBeInstanceOf(ApiError);
+  release(reply(200, { ok: true }));
+  await expect(slow).rejects.toMatchObject({ code: 'UNAUTHENTICATED' });
 });

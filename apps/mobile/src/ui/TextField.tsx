@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { radii, spacing, touch, useTheme, textScaleOverride } from '../core/theme';
 import { AppText, textStyle } from './AppText';
+import { useReveal } from './reveal';
 
 export interface TextFieldProps extends Omit<TextInputProps, 'editable'> {
   label: string;
@@ -34,6 +35,7 @@ export function TextField({
   const { colors } = useTheme();
   const override = textScaleOverride.use();
   const [focused, setFocused] = useState(false);
+  const field = useReveal(error);
 
   useEffect(() => {
     // Android and web announce the live region below; iOS has none.
@@ -46,7 +48,7 @@ export function TextField({
   const inputText = { ...textStyle('body', override), lineHeight: undefined };
 
   return (
-    <View style={styles.field}>
+    <View ref={field} style={styles.field}>
       <AppText variant="label" aria-hidden>
         {label}
       </AppText>

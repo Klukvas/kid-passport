@@ -6,12 +6,13 @@ import { mailedCode, otherCode, secondDevice, uniqueEmail } from '../support/api
 import { mockAuthApi } from '../support/mockApi.mjs';
 
 interface Probe {
-  kpTest: { cachedFamilies(): string[]; cachedQueries(): number };
+  kpTest: { cachedFamilies(): string[]; cachedQueries(): number; lock(): void };
 }
 
 const welcome = (page: Page) => page.getByRole('button', { name: 'Почати' });
 const codeInput = (page: Page) => page.getByLabel('Код із листа');
-const signedIn = (page: Page) => page.getByRole('heading', { name: 'Сім’я' });
+// Home is titled with the family's name, or the brand while there is none.
+const signedIn = (page: Page) => page.getByRole('heading', { level: 1, name: brand.name });
 
 async function askForCode(page: Page, email: string) {
   await page.goto('/');
@@ -65,6 +66,24 @@ test('erases the cache when another device ends the session', async ({ page }) =
   await expect(welcome(page)).toBeVisible();
   await expect.poll(cached).toEqual([]);
   expect(await page.evaluate(() => (window as unknown as Probe).kpTest.cachedQueries())).toBe(0);
+});
+
+test('keeps the keyboard inside the lock screen', async ({ page }) => {
+  const email = uniqueEmail();
+  await askForCode(page, email);
+  await codeInput(page).fill(await mailedCode(email));
+  await expect(signedIn(page)).toBeVisible();
+  await page.evaluate(() => (window as unknown as Probe).kpTest.lock());
+
+  const unlock = page.getByRole('button', { name: 'Розблокувати' });
+  await expect(unlock).toBeFocused();
+  const inside = new Set<string>();
+  for (let press = 0; press < 6; press += 1) {
+    await page.keyboard.press(press < 4 ? 'Tab' : 'Shift+Tab');
+    inside.add(await page.evaluate(() => document.activeElement?.textContent ?? ''));
+  }
+  // Nothing of the screen behind, such as its settings button or tabs, ever had the focus.
+  for (const text of inside) expect(['Розблокувати', 'Вийти']).toContain(text);
 });
 
 test('keeps signed-in screens closed to visitors', async ({ page }) => {

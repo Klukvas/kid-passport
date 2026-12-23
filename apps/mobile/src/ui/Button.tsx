@@ -1,7 +1,9 @@
 import { type ColorRole } from '@kp/shared';
 import { type LucideIcon } from 'lucide-react-native';
+import { type Ref } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { radii, spacing, touch, useTheme } from '../core/theme';
+import { type ViewRef } from './reveal';
 import { AppText } from './AppText';
 import { Touchable } from './Touchable';
 
@@ -24,6 +26,7 @@ export interface ButtonProps {
   loading?: boolean;
   /** A progress verb shown while loading. */
   loadingLabel?: string;
+  ref?: Ref<ViewRef>;
 }
 
 export function Button({
@@ -34,6 +37,7 @@ export function Button({
   disabled = false,
   loading = false,
   loadingLabel,
+  ref,
 }: ButtonProps) {
   const { colors } = useTheme();
   const look = LOOK[variant];
@@ -44,6 +48,7 @@ export function Button({
 
   return (
     <Touchable
+      {...(ref ? { ref } : {})}
       role="button"
       aria-label={shown}
       aria-disabled={disabled || loading}

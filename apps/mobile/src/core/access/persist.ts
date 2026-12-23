@@ -38,11 +38,13 @@ export async function restoreQueries(client: QueryClient, cache: FamilyCache): P
 
 export async function saveQueries(client: QueryClient, cache: FamilyCache): Promise<void> {
   for (const familyId of Object.keys(cache.families())) {
+    // Taken together with the data: a role that changes meanwhile rejects the write.
+    const stamp = cache.stamp(familyId);
     const state = dehydrate(client, {
       shouldDehydrateQuery: (query) => isPersistable(query, familyId),
       shouldDehydrateMutation: () => false,
     });
-    await cache.write(familyId, JSON.stringify(state));
+    await cache.write(familyId, JSON.stringify(state), stamp);
   }
 }
 

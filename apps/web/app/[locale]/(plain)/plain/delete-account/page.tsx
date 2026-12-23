@@ -1,6 +1,9 @@
+import { titled } from '../../../../../lib/metadata';
 import { translator } from '../../../../../lib/i18n';
 import { type Locale } from '../../../../../lib/locale';
 import { Placeholder } from '../../../../../lib/Placeholder';
+
+export const generateMetadata = titled('screens.deleteAccount');
 
 export default async function DeleteAccountPage({
   params,

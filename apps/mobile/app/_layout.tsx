@@ -4,16 +4,20 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
+import { TriangleAlert } from 'lucide-react-native';
 import { ActivityIndicator, AppState, Platform, StyleSheet, View } from 'react-native';
 import { useText } from '../src/core/i18n/useText';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { loadLanguage } from '../src/core/i18n';
-import { loadLock, useAppLock } from '../src/core/lock/useAppLock';
+import { loadLock, locked as appLocked, useAppLock } from '../src/core/lock/useAppLock';
 import { initMonitoring } from '../src/core/monitoring/sentry';
 import { watchNetwork } from '../src/core/network/online';
 import { bootstrap, familyCache, queryClient } from '../src/core/services';
 import { useSession } from '../src/core/session/useSession';
-import { loadTheme, textScaleOverride, useTheme } from '../src/core/theme';
+import { loadTheme, spacing, textScaleOverride, useTheme } from '../src/core/theme';
+import { registerSessionHook } from '../src/core/session/hooks';
+import { slotsFor } from '../src/core/slots/registry';
+import { EmptyState } from '../src/ui/EmptyState';
 import { fontAssets } from '../src/ui/fonts';
 import { LockScreen, PrivacyCover } from '../src/ui/LockScreen';
 import { ToastProvider } from '../src/ui/Toast';
@@ -32,6 +36,7 @@ function exposeTestProbe(): void {
     kpTest: {
       cachedFamilies: () => Object.keys(familyCache.families()),
       cachedQueries: () => queryClient.getQueryCache().getAll().length,
+      lock: () => appLocked.set(true),
     },
   });
 }
@@ -49,10 +54,14 @@ function start(): Promise<unknown> {
     watchNetwork();
     // A broken preference must not keep anyone out of the app.
     await Promise.allSettled([loadLanguage(), loadTheme(), loadLock()]);
+    for (const { id, hook } of slotsFor('session')) registerSessionHook(id, hook);
     await bootstrap();
   })();
   return started;
 }
+
+// Home, not the first folder by name, is where "/" leads and what lies under a deep link.
+export const unstable_settings = { initialRouteName: '(tabs)' };
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts(fontAssets);
@@ -94,14 +103,27 @@ export default function RootLayout() {
 
 function App() {
   const { colors } = useTheme();
-  const { i18n } = useText();
-  const signedIn = useSession().status === 'signedIn';
+  const { t, i18n } = useText();
+  const { status } = useSession();
+  const signedIn = status === 'signedIn';
   const { covered, locked } = useAppLock();
   const hidden = signedIn && locked;
 
   useEffect(() => {
     if (Platform.OS === 'web') document.documentElement.lang = i18n.language;
   }, [i18n.language]);
+
+  if (status === 'unavailable') {
+    return (
+      <View style={[styles.center, styles.padded, { backgroundColor: colors.bg }]}>
+        <EmptyState
+          icon={TriangleAlert}
+          title={t('states.loadFailed')}
+          action={{ label: t('actions.retry'), onPress: () => void bootstrap() }}
+        />
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.fill, { backgroundColor: colors.bg }]}>
@@ -113,12 +135,12 @@ function App() {
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
           <Stack.Protected guard={signedIn}>
             <Stack.Screen name="(tabs)" />
+            {/* New top-level routes go into this folder and need no line here. */}
+            <Stack.Screen name="(app)" />
             <Stack.Screen name="(onboarding)" />
             <Stack.Screen name="child" />
             <Stack.Screen name="members" />
             <Stack.Screen name="settings" />
-            <Stack.Screen name="audit" />
-            <Stack.Screen name="ownership" />
           </Stack.Protected>
           <Stack.Protected guard={!signedIn}>
             <Stack.Screen name="(auth)" />
@@ -136,4 +158,5 @@ function App() {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  padded: { alignItems: 'stretch', padding: spacing[5] },
 });

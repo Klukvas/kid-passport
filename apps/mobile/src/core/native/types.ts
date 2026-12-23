@@ -15,4 +15,6 @@ export interface DatabaseDriver {
   open(name: string, keyHex: string): Promise<CacheDatabase | null>;
   /** Closes and deletes; a missing database is not an error. */
   remove(name: string): Promise<void>;
+  /** Names of the database files that exist. */
+  list(): Promise<string[]>;
 }

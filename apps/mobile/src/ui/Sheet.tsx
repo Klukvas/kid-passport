@@ -4,12 +4,14 @@ import {
   Animated,
   Modal,
   PanResponder,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   View,
 } from 'react-native';
 import { useText } from '../core/i18n/useText';
+import { covered, locked } from '../core/lock/useAppLock';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { motion, radii, spacing, useReducedMotion, useTheme } from '../core/theme';
 import { AppText, Heading } from './AppText';
@@ -29,16 +31,24 @@ export function Sheet({ visible, onClose, title, text, children }: SheetProps) {
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
   const [offset] = useState(() => new Animated.Value(0));
+  const [opacity] = useState(() => new Animated.Value(1));
+  // A native modal would otherwise stay on top of the lock and the privacy cover.
+  const isLocked = locked.use();
+  const isCovered = covered.use();
+  const shown = visible && !isLocked && !isCovered;
+  const web = Platform.OS === 'web';
 
   useEffect(() => {
-    if (!visible) return;
+    if (!shown) return;
+    // With reduced motion the sheet only fades, briefly.
     offset.setValue(reduced ? 0 : 240);
-    Animated.timing(offset, {
-      toValue: 0,
+    opacity.setValue(reduced ? 0 : 1);
+    Animated.timing(reduced ? opacity : offset, {
+      toValue: reduced ? 1 : 0,
       duration: reduced ? motion.duration.instant : motion.duration.base,
       useNativeDriver: false,
     }).start();
-  }, [visible, reduced, offset]);
+  }, [shown, reduced, offset, opacity]);
 
   // Swiping the grabber down closes the sheet.
   const [pan] = useState(() =>
@@ -52,8 +62,15 @@ export function Sheet({ visible, onClose, title, text, children }: SheetProps) {
 
   return (
     // The modal traps focus, closes on Escape or hardware back and gives focus back.
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.root}>
+    // On the web the modal itself is the dialog and takes the name.
+    <Modal
+      visible={shown}
+      transparent
+      animationType={reduced ? 'none' : 'fade'}
+      onRequestClose={onClose}
+      {...(web ? { 'aria-label': title } : {})}
+    >
+      <Animated.View style={[styles.root, { opacity }]}>
         <Pressable
           role="button"
           aria-label={t('actions.close')}
@@ -61,9 +78,7 @@ export function Sheet({ visible, onClose, title, text, children }: SheetProps) {
           style={[StyleSheet.absoluteFill, styles.scrim]}
         />
         <Animated.View
-          role="dialog"
-          aria-modal
-          aria-label={title}
+          {...(web ? {} : { role: 'dialog' as const, 'aria-modal': true, 'aria-label': title })}
           style={[
             styles.sheet,
             {
@@ -86,7 +101,7 @@ export function Sheet({ visible, onClose, title, text, children }: SheetProps) {
             {children}
           </ScrollView>
         </Animated.View>
-      </View>
+      </Animated.View>
     </Modal>
   );
 }

@@ -42,6 +42,8 @@ export default defineConfig({
     },
     {
       command: `pnpm --filter web exec next start -p ${PORTS.site}`,
+      // Server components ask the API themselves.
+      env: { API_INTERNAL_URL: api },
       url: `${site}/uk`,
       reuseExistingServer: false,
     },

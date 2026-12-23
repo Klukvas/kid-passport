@@ -41,10 +41,20 @@ test('signs in with a cookie session and signs out with the CSRF token', async (
   await askForCode(page, email);
   const code = await mailedCode(email);
   await enterCode(page, otherCode(code));
-  await expect(page.getByRole('alert').filter({ hasText: 'Код не підходить' })).toBeVisible();
+  const alert = page.getByRole('alert').filter({ hasText: 'Код не підходить' });
+  await expect(alert).toBeVisible();
+  // The message belongs to the field, and the focus is back on it.
+  const field = page.getByLabel('Код із листа');
+  await expect(field).toHaveAccessibleDescription(/Код не підходить/);
+  await expect(field).toBeFocused();
   await enterCode(page, code);
   await expect(page).toHaveURL(/\/uk\/account$/);
   expect(await sessionCookie(page)).toMatchObject({ httpOnly: true, secure: true, path: '/' });
+
+  await expect(page).toHaveTitle(/^Кабінет — /);
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Кабінет' })).toBeVisible();
+  await page.goto('/uk/sign-in');
+  await expect(page).toHaveURL(/\/uk\/account$/);
 
   const logout = page.waitForRequest('**/api/auth/logout');
   await page.getByRole('button', { name: 'Вийти' }).click();
@@ -80,4 +90,44 @@ test('refuses a foreign origin and a missing CSRF token', async ({ page }) => {
   expect(forged.status()).toBe(403);
   // Both were refused, so the session still works.
   expect((await page.request.get('/api/auth/csrf')).status()).toBe(200);
+});
+
+test('offers a retry and a way out when the account page cannot load', async ({ page }) => {
+  const email = uniqueEmail();
+  await askForCode(page, email);
+  await enterCode(page, await mailedCode(email));
+  await expect(page).toHaveURL(/\/uk\/account$/);
+
+  // Mocked: the API cannot be made to fail on demand.
+  await page.route('**/api/auth/csrf', (route) => route.fulfill({ status: 500, body: '' }));
+  await page.reload();
+  const retry = page.getByRole('button', { name: 'Спробувати ще раз' });
+  await expect(retry).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Вийти' })).toBeVisible();
+  await page.unroute('**/api/auth/csrf');
+  await retry.click();
+  await expect(retry).toBeHidden();
+  await page.getByRole('button', { name: 'Вийти' }).click();
+  await expect(page).toHaveURL(/\/uk\/sign-in$/);
+});
+
+test('answers an unknown address in the language of the path', async ({ page }) => {
+  const violations: string[] = [];
+  page.on('console', (message) => {
+    if (message.text().includes('Content Security Policy')) violations.push(message.text());
+  });
+  const response = await page.goto('/pl/nie/ma/takiej');
+  expect(response?.status()).toBe(404);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'pl');
+  await expect(page).toHaveTitle(/^Nie znaleziono strony/);
+  await expect(page.getByRole('banner')).toBeVisible();
+  await page.getByRole('main').getByRole('link').click();
+  await expect(page).toHaveURL(/\/pl$/);
+  expect(violations).toEqual([]);
+});
+
+test('leaves well-known addresses without a language redirect', async ({ request }) => {
+  const response = await request.get('/.well-known/missing', { maxRedirects: 0 });
+  expect(response.status()).not.toBeGreaterThanOrEqual(500);
+  expect(response.headers().location).toBeUndefined();
 });

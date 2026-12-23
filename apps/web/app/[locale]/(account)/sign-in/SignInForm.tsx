@@ -6,8 +6,7 @@ import {
   verifyCodeSchema,
   webSessionResponseSchema,
 } from '@kp/shared';
-import { useRouter } from 'next/navigation';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, errorKey, isWrongCode } from '../../../../lib/api';
 import { translator } from '../../../../lib/i18n';
 import { type Locale } from '../../../../lib/locale';
@@ -22,7 +21,7 @@ interface Challenge {
 
 export function SignInForm({ locale }: { locale: Locale }) {
   const t = translator(locale);
-  const router = useRouter();
+  const input = useRef<HTMLInputElement>(null);
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [challenge, setChallenge] = useState<Challenge | null>(null);
@@ -35,6 +34,11 @@ export function SignInForm({ locale }: { locale: Locale }) {
     const timer = setTimeout(() => setWait(wait - 1), 1000);
     return () => clearTimeout(timer);
   }, [wait]);
+
+  // The button was disabled while busy, so the focus has to be put back where the mistake is.
+  useEffect(() => {
+    if (error && !busy) input.current?.focus();
+  }, [error, busy]);
 
   async function run(task: () => Promise<void>) {
     setBusy(true);
@@ -85,7 +89,8 @@ export function SignInForm({ locale }: { locale: Locale }) {
         },
         schema: webSessionResponseSchema,
       });
-      router.push(`/${locale}/account`);
+      // A full load, so that the header and other server parts see the session.
+      window.location.assign(`/${locale}/account`);
     });
   }
 
@@ -96,13 +101,15 @@ export function SignInForm({ locale }: { locale: Locale }) {
         {challenge ? t('auth:codeSentTo', { email: challenge.email }) : t('auth:emailHint')}
       </p>
       {challenge?.codeLength === 12 ? <p>{t('auth:codeLong', { length: 12 })}</p> : null}
-      <form className="form" onSubmit={submit} noValidate>
+      <form className="form" onSubmit={submit} noValidate aria-busy={busy}>
         {challenge ? (
           <>
             <label htmlFor="code">{t('auth:codeLabel')}</label>
             <input
               key="code"
               id="code"
+              ref={input}
+              aria-describedby={error ? 'form-error' : undefined}
               className="input"
               value={code}
               onChange={(e) => setCode(e.target.value)}
@@ -118,6 +125,8 @@ export function SignInForm({ locale }: { locale: Locale }) {
             <input
               key="email"
               id="email"
+              ref={input}
+              aria-describedby={error ? 'form-error' : undefined}
               className="input"
               type="email"
               value={email}
@@ -128,12 +137,14 @@ export function SignInForm({ locale }: { locale: Locale }) {
           </>
         )}
         {error ? (
-          <p className="error" role="alert">
+          <p className="error" role="alert" id="form-error">
             {error}
           </p>
         ) : null}
         <button className="button" type="submit" disabled={busy}>
-          {challenge ? t('auth:signIn') : t('auth:sendCode')}
+          {busy
+            ? t(challenge ? 'auth:signingIn' : 'auth:sendingCode')
+            : t(challenge ? 'auth:signIn' : 'auth:sendCode')}
         </button>
       </form>
       {challenge ? (
