@@ -18,6 +18,7 @@ export const ERROR_STATUS = {
   RATE_LIMITED: 429,
   INTERNAL: 500,
   PROVIDER_UNAVAILABLE: 502,
+  UNAVAILABLE: 503,
 } as const;
 
 export type ErrorCode = keyof typeof ERROR_STATUS;
@@ -28,6 +29,7 @@ export const FIELD_ERROR_CODES = [
   'invalid',
   'too_short',
   'too_long',
+  'limit_reached',
   'invalid_email',
   'invalid_code',
   'invalid_date',

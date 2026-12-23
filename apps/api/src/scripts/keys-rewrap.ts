@@ -6,7 +6,12 @@ import { PrismaService } from '../core/prisma/prisma.service.js';
 
 loadRootDotenv();
 const env = loadEnv(process.env);
-const prisma = new PrismaService(env);
+// Re-wrapping walks every family key; it may wait longer than a request.
+const prisma = new PrismaService({
+  ...env,
+  DB_LOCK_TIMEOUT_MS: 30_000,
+  DB_STATEMENT_TIMEOUT_MS: 120_000,
+});
 const crypto = new FamilyCryptoService(prisma, env);
 try {
   await crypto.checkMasterKeys();

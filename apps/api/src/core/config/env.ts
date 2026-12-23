@@ -8,6 +8,9 @@ const flag = z.enum(['true', 'false', '1', '0']).optional();
 const provider = <const T extends [string, ...string[]]>(...choices: T) =>
   z.enum(choices).optional();
 
+/** Never zero: for Postgres and the pool that means "no limit". */
+const wholeNumber = (min: number) => z.coerce.number().int().min(min).max(600_000);
+
 const rawSchema = z.object({
   // Required on purpose: a forgotten NODE_ENV must not turn production into development.
   NODE_ENV: z.enum(['development', 'test', 'production']),
@@ -15,6 +18,15 @@ const rawSchema = z.object({
   WORKER_ENABLED: flag,
   TRUSTED_PROXIES: optional,
   DATABASE_URL: z.string(),
+  // Pools and timeouts of one API process; `PrismaService` says what they are for.
+  DB_POOL_MAX: wholeNumber(1).default(10),
+  DB_POOL_ACQUIRE_TIMEOUT_MS: wholeNumber(100).default(5000),
+  DB_LOCK_TIMEOUT_MS: wholeNumber(100).default(3000),
+  DB_STATEMENT_TIMEOUT_MS: wholeNumber(100).default(10_000),
+  // At least 4: the accounting of the page may hold three, one is left for the card.
+  DB_PUBLIC_POOL_MAX: wholeNumber(4).default(4),
+  DB_PUBLIC_ACQUIRE_TIMEOUT_MS: wholeNumber(100).default(2000),
+  DB_PUBLIC_TIMEOUT_MS: wholeNumber(100).default(2000),
   MASTER_KEYS: z.string(),
   MASTER_KEY_ACTIVE: z.string(),
   APP_HMAC_KEY: z.string(),

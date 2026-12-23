@@ -391,7 +391,7 @@ model Family {
   /// Child that stays writable on the free plan; null means the first created one.
   activeChildId        String?      @db.Uuid
   activeChildChangedAt DateTime?    @db.Timestamptz(3)
-  /// Sum of StoredFile.plainSize for documents; changed only under a row lock on this family.
+  /// Sum of StoredFile.plainSize for documents and child photos; changed only under a row lock on this family.
   storageBytes         BigInt       @default(0)
   deletionRequestedAt  DateTime?    @db.Timestamptz(3)
   createdAt            DateTime     @default(now()) @db.Timestamptz(3)
@@ -566,9 +566,12 @@ model Child {
   /// Health data: needs HEALTH_DATA consent.
   bloodGroupEnc       Bytes?
   bloodConsentUserId  String?          @db.Uuid
+  /// When the value was last set: a deferred erasure removes only what existed at the withdrawal.
+  bloodGroupSetAt     DateTime?        @db.Timestamptz(3)
   /// Parents only.
   notesEnc            Bytes?
   notesConsentUserId  String?          @db.Uuid
+  notesSetAt          DateTime?        @db.Timestamptz(3)
   photoFileId         String?          @db.Uuid
   calendarCountry     CalendarCountry?
   /// Null = the version valid today for the country; set only to pin a child to an older scheme.

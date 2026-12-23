@@ -10,6 +10,7 @@ import {
   type updateFamilySchema,
 } from '@kp/shared';
 import { type z } from 'zod';
+import { PlanService } from '../../core/authz/plan.service.js';
 import { FamilyCryptoService, type FamilyCipher } from '../../core/crypto/family-crypto.service.js';
 import { ApiError } from '../../core/http/errors.js';
 import { toFieldErrors } from '../../core/http/field-errors.js';
@@ -20,6 +21,7 @@ import {
   type Membership,
 } from '../../generated/prisma/client.js';
 import { ReviewAccount } from '../auth/review-account.js';
+import { currentMember } from './write-checks.js';
 
 /** A repeat of the same request within this time is a double submission. */
 const DOUBLE_SUBMIT_MS = 10 * 60_000;
@@ -49,6 +51,7 @@ export class FamiliesService {
     private readonly prisma: PrismaService,
     private readonly crypto: FamilyCryptoService,
     private readonly review: ReviewAccount,
+    private readonly plans: PlanService,
   ) {}
 
   /** The family, its owner, its data key and the first child, all or nothing. */
@@ -85,10 +88,13 @@ export class FamiliesService {
   async update(
     familyId: string,
     membership: Viewer & { id: string },
+    userId: string,
     input: z.output<typeof updateFamilySchema>,
   ): Promise<Family> {
     const cipher = await this.crypto.forFamily(familyId);
     const family = await this.prisma.$transaction(async (tx) => {
+      await this.plans.lockFamily(tx, familyId);
+      await currentMember(tx, familyId, userId, 'family.write');
       if (input.displayName !== undefined) {
         await tx.membership.update({
           where: { id: membership.id },

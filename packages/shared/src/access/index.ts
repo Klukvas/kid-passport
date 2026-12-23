@@ -22,6 +22,23 @@ export interface PlanLimits {
 }
 
 /**
+ * Caps on the rows that one child or one family may hold, so that lists stay usable and a
+ * mistake or an abuse cannot grow them without end. The key is the field of the refusal.
+ */
+export const ROW_LIMITS = {
+  /** Per child. */
+  allergies: 100,
+  medications: 100,
+  conditions: 100,
+  visits: 2000,
+  /** Per child; revoked and expired links do not count. */
+  activeEmergencyLinks: 20,
+  /** Per family. */
+  doctors: 200,
+  emergencyContacts: 50,
+} as const;
+
+/**
  * What a mutating route declares. `ANY`: every plan; `RW`: the child must be writable;
  * `FAM`: the family plan is needed. Routes that need both declare `['FAM', 'RW']`.
  */

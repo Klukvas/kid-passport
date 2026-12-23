@@ -250,6 +250,7 @@ async function seedFamily(
         ...(kid.bloodGroup && {
           bloodGroupEnc: seal('children', 'bloodGroupEnc', childId, kid.bloodGroup),
           bloodConsentUserId: owner,
+          bloodGroupSetAt: new Date(),
         }),
         // Explicit order: the first child is the writable one on the free plan.
         createdAt: new Date(Date.now() - (spec.children.length - index) * 1000),
