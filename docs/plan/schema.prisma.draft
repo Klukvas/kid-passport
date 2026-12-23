@@ -7,7 +7,8 @@
 //   AAD = "kp|v1|<familyId>|<table>|<column>|<rowId>". Never select them outside FamilyCryptoService.
 // - Every family-owned row carries familyId. Child-owned rows reference (childId, familyId), so the
 //   database itself rejects a row that mixes two families.
-// - "consentUserId" on health rows is the last writer whose consent covers the row (PLAN 2.6).
+// - "consentUserId" is the creator whose consent covers the row. Edits never change it; only the end of a
+//   membership reassigns it (PLAN 2.6). Single-value fields on Child keep their last setter.
 // - @db.Date is a calendar date without a time zone; "HH:mm" strings are local wall-clock times.
 // - Rules Prisma cannot express are listed at the end of the file and go to the first migration as SQL.
 
@@ -55,6 +56,7 @@ enum ChildStatus {
   ACTIVE
   ARCHIVED
   DELETION_PENDING
+  PURGING
 }
 
 enum TransferStatus {
@@ -122,14 +124,21 @@ enum ReminderKind {
   VISIT
   VACCINATION
   CHECKUP
-  ACTIVITY
 }
 
 enum DeliveryStatus {
   SENDING
   SENT
+  /// The push service definitely refused the message: retry is allowed.
   FAILED
+  /// Timeout after the request was sent: never retried.
+  UNKNOWN
   SKIPPED
+}
+
+enum ReminderStage {
+  START
+  END
 }
 
 enum BillingProvider {
@@ -171,6 +180,7 @@ enum JobStatus {
 enum AuditAction {
   SECTION_VIEWED
   DOCUMENT_DOWNLOADED
+  DOCUMENT_PARSED
   EXPORT_REQUESTED
   EXPORT_DOWNLOADED
   MEMBER_INVITED
@@ -190,6 +200,7 @@ enum AuditAction {
   CONSENT_WITHDRAWN
   CHILD_DELETED
   CHILD_RESTORED
+  CHILD_ARCHIVED
   FAMILY_DELETION_REQUESTED
   FAMILY_DELETION_CANCELED
 }
@@ -206,20 +217,22 @@ model User {
   /// Local time for date-based reminders.
   reminderTime        String    @default("09:00")
   marketingOptInAt    DateTime? @db.Timestamptz(3)
-  /// Family that receives an App Store purchase of this user (RevenueCat App User ID = User.id).
-  storeFamilyId       String?   @db.Uuid
   deletionRequestedAt DateTime? @db.Timestamptz(3)
+  /// Set by a conditional UPDATE when the purge starts; the account can no longer be restored.
+  purgingAt           DateTime? @db.Timestamptz(3)
   createdAt           DateTime  @default(now()) @db.Timestamptz(3)
   updatedAt           DateTime  @updatedAt @db.Timestamptz(3)
 
-  sessions       Session[]
-  devices        Device[]
-  passkeys       PasskeyCredential[]
-  memberships    Membership[]
-  consents       Consent[]
-  notices        Notice[]
-  downloadTokens DownloadToken[]
-  deliveries     ReminderDelivery[]
+  sessions          Session[]
+  devices           Device[]
+  passkeys          PasskeyCredential[]
+  passkeyChallenges PasskeyChallenge[]
+  memberships       Membership[]
+  consents          Consent[]
+  notices           Notice[]
+  downloadTokens    DownloadToken[]
+  deliveries        ReminderDelivery[]
+  billingIntents    BillingIntent[]
 
   @@index([deletionRequestedAt])
   @@map("users")
@@ -230,6 +243,8 @@ model LoginChallenge {
   email      String
   /// HMAC-SHA256(appHmacKey, "login-code|challengeId|email|code").
   codeHash   Bytes
+  /// 6 normally, 12 while the e-mail is under attack (LoginThrottle.longCodesUntil).
+  codeLength Int       @default(6)
   attempts   Int       @default(0)
   expiresAt  DateTime  @db.Timestamptz(3)
   consumedAt DateTime? @db.Timestamptz(3)
@@ -238,6 +253,52 @@ model LoginChallenge {
   @@index([email, createdAt])
   @@index([expiresAt])
   @@map("login_challenges")
+}
+
+/// Failed codes per e-mail, kept for unknown e-mails too. Never blocks login: it only makes codes longer.
+model LoginThrottle {
+  /// HMAC of the e-mail.
+  emailKey       Bytes     @id
+  windowStart    DateTime  @db.Timestamptz(3)
+  failedCount    Int       @default(0)
+  /// Until this moment new codes have 12 digits and 6-digit challenges are rejected.
+  longCodesUntil DateTime? @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@index([updatedAt])
+  @@map("login_throttles")
+}
+
+/// Behind the "passkey" flag (off by default).
+model PasskeyCredential {
+  id           String    @id @db.Uuid
+  userId       String    @db.Uuid
+  credentialId Bytes     @unique
+  publicKey    Bytes
+  counter      BigInt    @default(0)
+  transports   String[]
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  lastUsedAt   DateTime? @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("passkey_credentials")
+}
+
+/// One-time WebAuthn challenge, 5 minutes. userId is null when signing in: the account is not known yet.
+model PasskeyChallenge {
+  id         String    @id @db.Uuid
+  userId     String?   @db.Uuid
+  challenge  Bytes     @unique
+  expiresAt  DateTime  @db.Timestamptz(3)
+  consumedAt DateTime? @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@map("passkey_challenges")
 }
 
 model Session {
@@ -266,20 +327,25 @@ model Session {
 }
 
 /// Every issued refresh token is kept until the session ends, so reuse is detectable.
+/// A lost response is repaired by issuing another successor; the unconfirmed one is superseded.
 model RefreshToken {
-  id         String    @id @db.Uuid
-  sessionId  String    @db.Uuid
-  tokenHash  Bytes     @unique
-  /// Previous token in the rotation chain.
-  parentId   String?   @unique @db.Uuid
-  usedAt     DateTime? @db.Timestamptz(3)
-  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  id           String    @id @db.Uuid
+  sessionId    String    @db.Uuid
+  tokenHash    Bytes     @unique
+  /// Previous token in the rotation chain. Not unique: see supersededAt.
+  parentId     String?   @db.Uuid
+  usedAt       DateTime? @db.Timestamptz(3)
+  /// First use of this token or of the access token issued with it.
+  confirmedAt  DateTime? @db.Timestamptz(3)
+  supersededAt DateTime? @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
 
-  session Session       @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  parent  RefreshToken? @relation("Rotation", fields: [parentId], references: [id], onDelete: Cascade)
-  next    RefreshToken? @relation("Rotation")
+  session    Session        @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  parent     RefreshToken?  @relation("Rotation", fields: [parentId], references: [id], onDelete: Cascade)
+  successors RefreshToken[] @relation("Rotation")
 
   @@index([sessionId])
+  @@index([parentId])
   @@map("refresh_tokens")
 }
 
@@ -299,23 +365,6 @@ model Device {
   @@index([userId])
   @@index([sessionId])
   @@map("devices")
-}
-
-/// Behind the passkey flag (off by default).
-model PasskeyCredential {
-  id           String    @id @db.Uuid
-  userId       String    @db.Uuid
-  credentialId Bytes     @unique
-  publicKey    Bytes
-  counter      BigInt    @default(0)
-  transports   String[]
-  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
-  lastUsedAt   DateTime? @db.Timestamptz(3)
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId])
-  @@map("passkey_credentials")
 }
 
 /// Fixed-window counters. The key is an HMAC, so addresses and e-mails are not stored.
@@ -362,6 +411,7 @@ model Family {
   exports            ExportRequest[]
   notices            Notice[]
   deliveries         ReminderDelivery[]
+  billingIntents     BillingIntent[]
 
   @@index([status, deletionRequestedAt])
   @@map("families")
@@ -369,11 +419,11 @@ model Family {
 
 /// Deleting this row makes all family ciphertext unreadable (crypto-shredding).
 model FamilyKey {
-  familyId    String   @id @db.Uuid
+  familyId    String    @id @db.Uuid
   masterKeyId String
   /// AES-256-GCM(masterKey, dek), AAD "kp|dek|v1|<familyId>|<masterKeyId>".
   wrappedDek  Bytes
-  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
   rewrappedAt DateTime? @db.Timestamptz(3)
 
   family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
@@ -518,7 +568,7 @@ model Child {
   /// Parents only.
   notesEnc            Bytes?
   notesConsentUserId  String?          @db.Uuid
-  photoFileId         String?          @unique @db.Uuid
+  photoFileId         String?          @db.Uuid
   calendarCountry     CalendarCountry?
   /// Null = the version valid today for the country; set only to pin a child to an older scheme.
   calendarVersion     String?
@@ -533,8 +583,8 @@ model Child {
   createdAt           DateTime         @default(now()) @db.Timestamptz(3)
   updatedAt           DateTime         @updatedAt @db.Timestamptz(3)
 
-  family            Family            @relation(fields: [familyId], references: [id], onDelete: Cascade)
-  photo             StoredFile?       @relation("ChildPhoto", fields: [photoFileId], references: [id], onDelete: SetNull)
+  family            Family                 @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  photo             StoredFile?            @relation("ChildPhoto", fields: [photoFileId, familyId], references: [id, familyId], onDelete: NoAction)
   allergies         Allergy[]
   medications       Medication[]
   conditions        HealthCondition[]
@@ -546,8 +596,10 @@ model Child {
   activities        Activity[]
   emergencyLinks    EmergencyLink[]
   emergencyContacts EmergencyContact[]
+  reminderDoses     ReminderDeliveryDose[]
 
   @@unique([id, familyId])
+  @@unique([photoFileId, familyId])
   @@index([familyId, status])
   @@index([birthDate])
   @@index([status, deletionRequestedAt])
@@ -595,20 +647,20 @@ model Doctor {
 }
 
 model Visit {
-  id               String   @id @db.Uuid
-  familyId         String   @db.Uuid
-  childId          String   @db.Uuid
-  doctorId         String?  @db.Uuid
+  id               String    @id @db.Uuid
+  familyId         String    @db.Uuid
+  childId          String    @db.Uuid
+  doctorId         String?   @db.Uuid
   /// May be in the future: then it is a planned visit and has a reminder.
-  visitOn          DateTime @db.Date
+  visitOn          DateTime  @db.Date
   visitTime        String?
   reasonEnc        Bytes?
   prescriptionsEnc Bytes?
   nextVisitOn      DateTime? @db.Date
   nextVisitTime    String?
-  consentUserId    String   @db.Uuid
-  createdAt        DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt        DateTime @updatedAt @db.Timestamptz(3)
+  consentUserId    String    @db.Uuid
+  createdAt        DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @db.Timestamptz(3)
 
   child     Child           @relation(fields: [childId, familyId], references: [id, familyId], onDelete: Cascade)
   doctor    Doctor?         @relation(fields: [doctorId, familyId], references: [id, familyId], onDelete: NoAction)
@@ -725,7 +777,8 @@ model VaccineRecord {
   /// Null = added by hand.
   doseKey       String?
   customNameEnc Bytes?
-  doneOn        DateTime     @db.Date
+  /// Null = done, date not given.
+  doneOn        DateTime?    @db.Date
   noteEnc       Bytes?
   documentId    String?      @db.Uuid
   consentUserId String       @db.Uuid
@@ -760,20 +813,40 @@ model ReminderDelivery {
   familyId     String         @db.Uuid
   userId       String         @db.Uuid
   kind         ReminderKind
-  /// "<entity>:<id>:<local date>:<lead>", without personal data.
+  /// "<entity>:<id>:<local date>:<lead>"; vaccinations are grouped: "vaccines:<childId>:<window date>:<stage>".
   occurrence   String
   scheduledFor DateTime       @db.Timestamptz(3)
   status       DeliveryStatus @default(SENDING)
+  attempts     Int            @default(0)
   ticketId     String?
   createdAt    DateTime       @default(now()) @db.Timestamptz(3)
 
-  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  family Family                 @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  user   User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  doses  ReminderDeliveryDose[]
 
   @@unique([userId, occurrence])
   @@index([familyId])
   @@index([createdAt])
   @@map("reminder_deliveries")
+}
+
+/// Doses covered by a grouped notification. Answers "was this person told about this dose?", so
+/// deliveries that have doses are kept while the child exists.
+model ReminderDeliveryDose {
+  userId     String        @db.Uuid
+  childId    String        @db.Uuid
+  familyId   String        @db.Uuid
+  doseKey    String
+  stage      ReminderStage
+  deliveryId String        @db.Uuid
+
+  delivery ReminderDelivery @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+  child    Child            @relation(fields: [childId, familyId], references: [id, familyId], onDelete: Cascade)
+
+  @@id([userId, childId, doseKey, stage])
+  @@index([deliveryId])
+  @@map("reminder_delivery_doses")
 }
 
 /// In-app inbox for service events (child deleted, ownership requested, ...). Text comes from the dictionary.
@@ -784,6 +857,8 @@ model Notice {
   kind      String
   /// Ids and dates only.
   params    Json?
+  /// "<entity>:<id>:<step>:<userId>": a repeated job cannot create a second notice.
+  dedupeKey String    @unique
   readAt    DateTime? @db.Timestamptz(3)
   createdAt DateTime  @default(now()) @db.Timestamptz(3)
 
@@ -935,21 +1010,19 @@ model GiftReservation {
 }
 
 model Activity {
-  id              String   @id @db.Uuid
-  familyId        String   @db.Uuid
-  childId         String   @db.Uuid
-  titleEnc        Bytes
-  addressEnc      Bytes?
-  coachNameEnc    Bytes?
-  coachPhoneEnc   Bytes?
+  id            String   @id @db.Uuid
+  familyId      String   @db.Uuid
+  childId       String   @db.Uuid
+  titleEnc      Bytes
+  addressEnc    Bytes?
+  coachNameEnc  Bytes?
+  coachPhoneEnc Bytes?
   /// ISO weekday: 1 = Monday ... 7 = Sunday.
-  weekday         Int
-  startTime       String
-  endTime         String?
-  /// Zone of the place; the recipient's zone is used for delivery.
-  timezone        String
-  createdAt       DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt       DateTime @updatedAt @db.Timestamptz(3)
+  weekday       Int
+  startTime     String
+  endTime       String?
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
 
   child Child @relation(fields: [childId, familyId], references: [id, familyId], onDelete: Cascade)
 
@@ -961,6 +1034,8 @@ model Activity {
 // ---------------------------------------------------------------- package 6: billing
 
 /// Immutable input of the subscription fold. Payload is reduced to an allow-list of fields.
+/// Besides provider events it holds our own: "reconcile" (state read from the provider API) and
+/// "local.bind" {familyId}. No foreign keys: rows outlive the family with pseudonymised references.
 model BillingEvent {
   id                     String          @id @db.Uuid
   provider               BillingProvider
@@ -987,7 +1062,27 @@ model BillingEvent {
   @@map("billing_events")
 }
 
-/// Projection of BillingEvent; can be rebuilt at any time.
+/// Started purchase: tells which family a payment belongs to and what to reconcile.
+model BillingIntent {
+  id                 String          @id @db.Uuid
+  familyId           String          @db.Uuid
+  userId             String          @db.Uuid
+  provider           BillingProvider
+  externalCheckoutId String?
+  createdAt          DateTime        @default(now()) @db.Timestamptz(3)
+  resolvedAt         DateTime?       @db.Timestamptz(3)
+
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, externalCheckoutId])
+  @@index([userId, provider, createdAt])
+  @@index([resolvedAt, createdAt])
+  @@map("billing_intents")
+}
+
+/// Projection of BillingEvent; can be rebuilt at any time. One row per family the subscription was bound
+/// to: after a rebinding the old family keeps its paid period and the new one starts with the next.
 model Subscription {
   id                     String             @id @db.Uuid
   familyId               String             @db.Uuid
@@ -1007,7 +1102,7 @@ model Subscription {
 
   family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
 
-  @@unique([provider, externalSubscriptionId])
+  @@unique([provider, externalSubscriptionId, familyId])
   @@index([familyId])
   @@index([status, currentPeriodEnd])
   @@map("subscriptions")
@@ -1037,13 +1132,14 @@ model ExportRequest {
   status      ExportStatus @default(QUEUED)
   /// Null = the whole family.
   childId     String?      @db.Uuid
-  fileId      String?      @unique @db.Uuid
+  fileId      String?      @db.Uuid
   expiresAt   DateTime?    @db.Timestamptz(3)
   createdAt   DateTime     @default(now()) @db.Timestamptz(3)
 
   family Family      @relation(fields: [familyId], references: [id], onDelete: Cascade)
-  file   StoredFile? @relation(fields: [fileId], references: [id], onDelete: SetNull)
+  file   StoredFile? @relation(fields: [fileId, familyId], references: [id, familyId], onDelete: NoAction)
 
+  @@unique([fileId, familyId])
   @@index([familyId, createdAt])
   @@index([requestedBy])
   @@index([status, expiresAt])
@@ -1060,6 +1156,25 @@ model DeletionTombstone {
   @@map("deletion_tombstones")
 }
 
+/// Provider subscription that must be canceled because its family is being deleted. Created at the deletion
+/// request and independent of the family: retried until confirmed, even after the purge. Then deleted.
+model ExternalCancellation {
+  id                     String          @id @db.Uuid
+  provider               BillingProvider
+  externalSubscriptionId String
+  /// Family id, the same as DeletionTombstone.entityId after the purge. No foreign key on purpose.
+  entityId               String          @db.Uuid
+  attempts               Int             @default(0)
+  lastAttemptAt          DateTime?       @db.Timestamptz(3)
+  confirmedAt            DateTime?       @db.Timestamptz(3)
+  createdAt              DateTime        @default(now()) @db.Timestamptz(3)
+
+  @@unique([provider, externalSubscriptionId])
+  @@index([entityId])
+  @@index([confirmedAt, lastAttemptAt])
+  @@map("external_cancellations")
+}
+
 // ---------------------------------------------------------------- package 0: jobs
 
 /// Claimed with FOR UPDATE SKIP LOCKED. Handlers are idempotent; delivery is at least once.
@@ -1073,6 +1188,8 @@ model Job {
   runAt       DateTime  @db.Timestamptz(3)
   attempts    Int       @default(0)
   lockedUntil DateTime? @db.Timestamptz(3)
+  /// New on every claim. Lease renewal and completion require it.
+  lockToken   String?   @db.Uuid
   lastError   String?
   createdAt   DateTime  @default(now()) @db.Timestamptz(3)
   finishedAt  DateTime? @db.Timestamptz(3)
@@ -1096,5 +1213,7 @@ model Job {
 //    audit_purge_expired()        deletes rows older than 1 year (the interval is inside the function);
 //    audit_purge_family(uuid)     requires families.status = 'PURGING'.
 //    The production application role has only SELECT and INSERT on audit_log, plus EXECUTE on both.
-// 10. FOREIGN KEY families ("activeChildId", id) -> children (id, "familyId") is not declared: the service
-//     validates it, and a stale id falls back to the first child.
+// 10. UNIQUE INDEX refresh_tokens_one_live_successor ON refresh_tokens ("parentId") WHERE "supersededAt" IS NULL.
+// 11. families."activeChildId" has no foreign key: the service validates it, and a stale id or a child that is
+//     not ACTIVE falls back to the first ACTIVE child.
+// 12. CHECK ("codeLength" IN (6, 12)) on login_challenges.
