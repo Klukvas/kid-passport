@@ -1,0 +1,14 @@
+pnpm-lock.yaml
+docs/
+design/
+legal/
+CLAUDE.md
+node_modules/
+**/dist/
+**/.next/
+**/.expo/
+**/coverage/
+.data/
+**/next-env.d.ts
+**/expo-env.d.ts
+**/src/generated/

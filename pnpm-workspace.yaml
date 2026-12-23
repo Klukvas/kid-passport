@@ -1,0 +1,25 @@
+packages:
+  - apps/*
+  - packages/*
+  - config
+
+# Metro and Expo autolinking expect a flat node_modules.
+nodeLinker: hoisted
+
+onlyBuiltDependencies:
+  - '@prisma/engines'
+  - esbuild
+  - prisma
+  - sharp
+  - unrs-resolver
+
+# A second copy of React breaks hooks at runtime; Expo 58 pins 19.3.0.
+overrides:
+  react: 19.3.0
+  react-dom: 19.3.0
+  '@types/react': 19.3.4
+
+# Native file watching and the Sentry upload CLI are not needed to build or test.
+ignoredBuiltDependencies:
+  - '@parcel/watcher'
+  - '@sentry/cli'

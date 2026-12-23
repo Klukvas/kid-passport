@@ -1,0 +1,17 @@
+export const settings = {
+  title: 'Налаштування',
+  language: 'Мова',
+  systemLanguage: 'Як на пристрої',
+  appLock: 'Блокування застосунку',
+  appLockHint: 'Відбиток пальця або розпізнавання обличчя під час відкриття.',
+  unlock: 'Розблокувати',
+  unlockPrompt: 'Підтвердьте, що це ви',
+  consents: 'Згоди',
+  sessions: 'Активні пристрої',
+  thisDevice: 'Цей пристрій',
+  endSession: 'Завершити сеанс',
+  notices: 'Повідомлення',
+  noNotices: 'Нових повідомлень немає.',
+  support: 'Підтримка: {{email}}',
+  version: 'Версія {{version}}',
+} as const;
