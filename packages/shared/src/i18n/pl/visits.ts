@@ -40,4 +40,6 @@ export const visits = {
   timeFormat: 'GG:MM',
   nextTime: 'Godzina następnej wizyty',
   clearNext: 'Usuń następną wizytę',
+  timeInvalid: 'Wpisz godzinę od 00:00 do 23:59, np. 9:30.',
+  clearTime: 'Usuń godzinę',
 } as const;

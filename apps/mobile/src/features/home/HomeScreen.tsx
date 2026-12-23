@@ -1,8 +1,8 @@
 import { brand } from '@kp/config';
 import { useQueries } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { BookOpen, Plus, Settings } from 'lucide-react-native';
-import { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useText } from '../../core/i18n/useText';
 import { useSession } from '../../core/session/useSession';
 import { useFamilyName } from '../../core/session/useFamily';
@@ -23,9 +23,7 @@ import { cardQuery } from '../emergency/data';
 import { allergiesQuery } from '../health/data';
 import { takeResume } from '../onboarding/progress';
 import { upcomingQuery, type Upcoming } from '../visits/data';
-
-/** The saved card is refreshed now and then, not on every visit home: each read is logged. */
-const CARD_FRESH_MS = 60 * 60 * 1000;
+import { CARD_FRESH_MS, reread } from './reread';
 
 export function HomeScreen() {
   const { t } = useText();
@@ -42,6 +40,21 @@ export function HomeScreen() {
     );
   }, [userId, router]);
 
+  const familyId = family?.familyId;
+  useFocusEffect(
+    useCallback(() => {
+      if (familyId) void reread(familyId, false).catch(() => undefined);
+    }, [familyId]),
+  );
+  const [refreshing, setRefreshing] = useState(false);
+  const pull = () => {
+    if (!familyId) return void query.refetch();
+    setRefreshing(true);
+    void reread(familyId, true)
+      .catch(() => undefined)
+      .finally(() => setRefreshing(false));
+  };
+
   const add = {
     label: t('children:add'),
     onPress: () => router.push(family ? '/add-child' : '/(onboarding)/child'),
@@ -51,6 +64,8 @@ export function HomeScreen() {
     <Screen
       title={name ?? brand.name}
       bottomInset={false}
+      onRefresh={pull}
+      refreshing={refreshing}
       headerAction={
         <IconButton
           label={t('settings:title')}
@@ -64,12 +79,17 @@ export function HomeScreen() {
       ) : family ? (
         <Children familyId={family.familyId} parent={family.role === 'PARENT'} add={add} />
       ) : (
-        <EmptyState
-          icon={BookOpen}
-          title={t('children:emptyTitle')}
-          text={t('children:emptyText')}
-          action={add}
-        />
+        <>
+          <EmptyState
+            icon={BookOpen}
+            title={t('children:emptyTitle')}
+            text={t('children:emptyText')}
+            action={add}
+          />
+          {slotsFor('homeEmpty').map(({ id, Component }) => (
+            <Component key={id} />
+          ))}
+        </>
       )}
       {family
         ? slotsFor('home').map(({ id, Component }) => (

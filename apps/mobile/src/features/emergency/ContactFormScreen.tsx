@@ -8,7 +8,7 @@ import { Segmented } from '../../ui/Segmented';
 import { TextField } from '../../ui/TextField';
 import { useToast } from '../../ui/Toast';
 import { useChildren, useFamily } from '../child/data';
-import { useFieldErrors, useSubmit } from '../child/forms';
+import { useFieldErrors, useKept, useSubmit } from '../child/forms';
 import { ConfirmSheet, FormError, Gate, NoAccess, Note, SelectField } from '../child/ui';
 import { deleteContact, refreshCards, saveContact, useContacts } from './data';
 
@@ -32,7 +32,7 @@ export function ContactFormScreen({
   const { family, query } = useFamily();
   const parent = family?.role === 'PARENT';
   const contacts = useContacts(family?.familyId ?? '', parent && Boolean(itemId));
-  const found = contacts.data?.find((contact) => contact.id === itemId);
+  const found = useKept(contacts.data?.find((contact) => contact.id === itemId));
   const title = t(itemId ? 'emergency:editContact' : 'emergency:addContact');
 
   if (family && !parent) {

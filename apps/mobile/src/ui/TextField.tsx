@@ -82,6 +82,7 @@ export function TextField({
           }}
           style={[
             styles.input,
+            props.multiline ? styles.multiline : null,
             inputText,
             { color: disabled ? colors.inkMuted : colors.ink },
             style,
@@ -120,4 +121,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing[2],
     ...(Platform.OS === 'web' ? { outlineStyle: 'none' as 'solid' } : null),
   },
+  // Grows with what is written, at any text size; native inputs do so by themselves.
+  multiline: Platform.OS === 'web' ? ({ fieldSizing: 'content' } as object) : {},
 });

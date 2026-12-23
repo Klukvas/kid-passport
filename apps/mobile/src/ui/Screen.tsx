@@ -5,6 +5,7 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   useWindowDimensions,
@@ -39,6 +40,9 @@ export interface ScreenProps {
   large?: boolean;
   /** Centres the content in the free height. */
   centered?: boolean;
+  /** Pull to refresh. */
+  onRefresh?: () => void;
+  refreshing?: boolean;
   children?: ReactNode;
 }
 
@@ -72,6 +76,8 @@ export function Screen({
   bottomInset = true,
   large,
   centered = false,
+  onRefresh,
+  refreshing = false,
   children,
 }: ScreenProps) {
   const { colors, stacked } = useTheme();
@@ -111,6 +117,17 @@ export function Screen({
         <ScrollView
           ref={scroll}
           keyboardShouldPersistTaps="handled"
+          {...(onRefresh
+            ? {
+                refreshControl: (
+                  <RefreshControl
+                    refreshing={refreshing}
+                    onRefresh={onRefresh}
+                    tintColor={colors.primary}
+                  />
+                ),
+              }
+            : {})}
           contentContainerStyle={[styles.scroll, centered ? styles.centered : null]}
         >
           <View

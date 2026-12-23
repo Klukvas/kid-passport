@@ -75,14 +75,14 @@ async function endSession(): Promise<void> {
   // A later sign-in must not start behind the lock of the session that ended.
   locked.set(false);
   lockUnknown.set(false);
-  await session.clear().then(
-    () => files.markErase(false),
-    () => {
-      reportError('SESSION_CLEAR_FAILED');
-      // The session is still in the keychain: the next start has to finish the job.
-      return files.markErase(true);
-    },
+  const cleared = await session.clear().then(
+    () => true,
+    () => false,
   );
+  if (!cleared) reportError('SESSION_CLEAR_FAILED');
+  // A session still in the keychain is noted down for the next start to finish the job. A note
+  // that cannot be written must not keep the data on the device now.
+  await files.markErase(!cleared).catch(() => reportError('ERASE_MARK_FAILED'));
   await wipeDevice();
   await hooks('signOut');
 }

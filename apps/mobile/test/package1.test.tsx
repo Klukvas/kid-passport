@@ -25,6 +25,8 @@ import {
 } from '../src/features/onboarding/progress';
 import { protectWhileLockIsOn } from '../src/features/settings/screenProtection';
 import { upcomingOf } from '../src/features/visits/data';
+import { parseTime } from '../src/features/visits/time';
+import { reread } from '../src/features/home/reread';
 
 const mockRouter = {
   push: jest.fn(),
@@ -34,6 +36,8 @@ const mockRouter = {
   canGoBack: () => true,
 };
 jest.mock('expo-router', () => ({
+  useFocusEffect: (effect: () => void) =>
+    jest.requireActual<typeof import('react')>('react').useEffect(effect, [effect]),
   useRouter: () => mockRouter,
   Redirect: () => null,
 }));
@@ -52,6 +56,7 @@ const server = {
   version: 1,
   down: false,
   consented: true,
+  allergen: 'Арахіс',
   calls: [] as string[],
 };
 
@@ -116,7 +121,7 @@ function answer(method: string, path: string): [number, unknown] {
       id: ITEM,
       position: 0,
       updatedAt: NOW,
-      allergen: 'Арахіс',
+      allergen: server.allergen,
       reaction: null,
       action: 'дзвонити 103',
     };
@@ -225,6 +230,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   Object.assign(server, { role: 'PARENT', version: 1, down: false, consented: true, calls: [] });
+  server.allergen = 'Арахіс';
   jest.clearAllMocks();
   forgetResume();
   onlineManager.setOnline(true);
@@ -437,4 +443,46 @@ it('forbids screenshots on Android while the app lock is on', () => {
   lockEnabled.set(true);
   expect(prevent).toHaveBeenCalledTimes(1);
   lockEnabled.set(false);
+});
+
+describe('home reading again', () => {
+  const reads = () => server.calls.map((call) => call.split('/').pop());
+
+  it('asks nothing while the data is fresh, and everything but the cards on a pull', async () => {
+    await show(<HomeScreen />);
+    await screen.findByText(/Алергія: Арахіс/);
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    server.calls = [];
+    await act(() => reread(FAMILY, false));
+    expect(server.calls).toEqual([]);
+    await act(() => reread(FAMILY, true));
+    expect(reads()).toEqual(expect.arrayContaining(['children', 'allergies', 'visits']));
+    // Nothing on the card changed, so no view of it is logged.
+    expect(reads()).not.toContain('emergency-card');
+  });
+
+  it('reads on return what is older than half a minute, and the card only if it changed', async () => {
+    await show(<HomeScreen />);
+    await screen.findByText(/Алергія: Арахіс/);
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    const later = jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 40_000);
+    server.calls = [];
+    await act(() => reread(FAMILY, false));
+    expect(reads()).toContain('allergies');
+    expect(reads()).not.toContain('emergency-card');
+    server.allergen = 'Мед';
+    later.mockReturnValue(Date.now() + 80_000);
+    await act(() => reread(FAMILY, false));
+    expect(reads()).toContain('emergency-card');
+    later.mockRestore();
+  });
+});
+
+it('reads a time however it is typed, and nothing that is not a time', () => {
+  for (const typed of ['930', '0930', '9:30', '09.30', '9 30', ' 9-30 ']) {
+    expect(parseTime(typed)).toBe('09:30');
+  }
+  for (const typed of ['', '9', '2460', '24:00', '12:60', 'noon', '12:3']) {
+    expect(parseTime(typed)).toBeNull();
+  }
 });

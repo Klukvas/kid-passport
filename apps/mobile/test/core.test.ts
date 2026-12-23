@@ -29,7 +29,7 @@ it('keeps the sections of the child card in order', () => {
     'health',
     'visits',
   ]);
-  for (const point of ['home', 'settings', 'documentPicker'] as const) {
+  for (const point of ['home', 'homeEmpty', 'settings', 'documentPicker'] as const) {
     expect(slotsFor(point)).toEqual([]);
   }
 });

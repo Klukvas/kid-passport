@@ -40,4 +40,6 @@ export const visits = {
   timeFormat: 'HH:MM',
   nextTime: 'Time of the next visit',
   clearNext: 'Remove the next visit',
+  timeInvalid: 'Enter a time from 00:00 to 23:59, for example 9:30.',
+  clearTime: 'Remove the time',
 } as const;

@@ -1,5 +1,5 @@
 import { dehydrate, hydrate, type Query, type QueryClient } from '@tanstack/react-query';
-import { ApiError } from '../api/errors';
+import { ApiError, type ApiErrorCode } from '../api/errors';
 import { type FamilyCache } from './familyCache';
 
 /**
@@ -14,6 +14,15 @@ export const CACHED_RESOURCES = [
   'upcoming',
 ] as const;
 
+/** Failures that say nothing about the data or the right to see it. */
+const TRANSIENT: readonly ApiErrorCode[] = [
+  'NETWORK',
+  'BAD_RESPONSE',
+  'INTERNAL',
+  'UNAVAILABLE',
+  'RATE_LIMITED',
+];
+
 export const familyKey = (familyId: string, ...rest: unknown[]) => ['family', familyId, ...rest];
 
 export function isPersistable(query: Pick<Query, 'queryKey' | 'state'>, familyId: string): boolean {
@@ -22,9 +31,7 @@ export function isPersistable(query: Pick<Query, 'queryKey' | 'state'>, familyId
   const { status, data, error } = query.state;
   const kept =
     status === 'success' ||
-    (data !== undefined &&
-      error instanceof ApiError &&
-      (error.code === 'NETWORK' || error.code === 'BAD_RESPONSE' || error.code === 'INTERNAL'));
+    (data !== undefined && error instanceof ApiError && TRANSIENT.includes(error.code));
   return (
     kept &&
     scope === 'family' &&

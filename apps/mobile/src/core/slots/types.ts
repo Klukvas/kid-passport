@@ -27,5 +27,7 @@ export interface FeatureSlots {
   child?: Slot<ChildContext>[];
   onboarding?: (Slot<ChildContext> & { step: OnboardingStep })[];
   settings?: Slot<object>[];
+  /** Under the empty home of somebody without a family yet. */
+  homeEmpty?: Slot<object>[];
   documentPicker?: Slot<FamilyContext & { onPick: (documentId: string) => void }>[];
 }

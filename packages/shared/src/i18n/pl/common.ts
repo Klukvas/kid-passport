@@ -90,7 +90,7 @@ export const common = {
     done: 'Wykonane',
     stamp: 'Wykonane: {{name}}, {{date}}',
     showCode: 'Pokaż ten kod',
-    validUntil: 'Ważne do',
+    validUntil: 'Ważny do',
     opensLabel: 'Otwarcia',
     choose: 'Wybierz',
     required: 'wymagane',

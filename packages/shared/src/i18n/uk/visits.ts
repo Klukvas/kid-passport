@@ -40,4 +40,6 @@ export const visits = {
   timeFormat: 'ГГ:ХХ',
   nextTime: 'Час наступного візиту',
   clearNext: 'Прибрати наступний візит',
+  timeInvalid: 'Введіть час від 00:00 до 23:59, наприклад 9:30.',
+  clearTime: 'Прибрати час',
 } as const;

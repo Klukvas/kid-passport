@@ -130,6 +130,7 @@ test('onboards with consent, records a visit, keeps the card offline and shares 
   const year = new Date().getFullYear() + 1;
   await pickDate(page, 'Наступний візит', `${year}-01-21`);
   await button(page, 'Зберегти').click();
+  await expect(page).toHaveURL(/\/visits$/);
   await expect(page.getByText('Плановий огляд')).toBeVisible();
   await back(page);
   await back(page);

@@ -30,7 +30,9 @@ export function usePhoto(familyId: string | undefined, childId: string, hasPhoto
   const query = useQuery({
     queryKey: familyKey(familyId ?? '', 'photo', childId),
     queryFn: async () => {
-      const { data, contentType } = await api.download(`${childPath(familyId!, childId)}/photo`);
+      const { data, contentType } = await api.download(`${childPath(familyId!, childId)}/photo`, [
+        'image/*',
+      ]);
       return `data:${contentType ?? 'image/jpeg'};base64,${base64(data)}`;
     },
     enabled: Boolean(familyId) && hasPhoto,

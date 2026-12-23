@@ -5,7 +5,7 @@ import { Button } from '../../ui/Button';
 import { Screen } from '../../ui/Screen';
 import { useToast } from '../../ui/Toast';
 import { useFamily } from '../child/data';
-import { useFieldErrors, useSubmit } from '../child/forms';
+import { useFieldErrors, useKept, useSubmit } from '../child/forms';
 import { ConfirmSheet, FormError, Gate, NoAccess, Note } from '../child/ui';
 import {
   deleteDoctor,
@@ -24,7 +24,7 @@ export function DoctorFormScreen({ itemId }: { itemId?: string | undefined }) {
   const { family, query } = useFamily();
   const parent = family?.role === 'PARENT';
   const doctors = useDoctors(family?.familyId ?? '', parent && Boolean(itemId));
-  const found = doctors.data?.find((doctor) => doctor.id === itemId);
+  const found = useKept(doctors.data?.find((doctor) => doctor.id === itemId));
   const title = t(itemId ? 'visits:doctors.edit' : 'visits:doctors.add');
 
   if (family && !parent) {

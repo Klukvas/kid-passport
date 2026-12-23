@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Droplet, NotebookPen, Pill, Sparkles } from 'lucide-react-native';
+import { ClipboardPlus, Droplet, NotebookPen, Pill } from 'lucide-react-native';
 import { useText } from '../../core/i18n/useText';
 import { Button } from '../../ui/Button';
 import { ListGroup, ListRow } from '../../ui/ListRow';
@@ -67,7 +67,7 @@ export function HealthScreen({ childId }: { childId: string }) {
                   {conditions.data.map((item) => (
                     <ListRow
                       key={item.id}
-                      icon={Sparkles}
+                      icon={ClipboardPlus}
                       title={item.text}
                       {...(writable ? { onPress: () => open('conditions', item.id) } : {})}
                     />

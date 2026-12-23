@@ -156,10 +156,17 @@ export function createFamilyCache(options: FamilyCacheOptions) {
           .filter(([id, record]) => !swept.has(id) && isCacheExpired(record, options.now()))
           .map(([familyId]) => familyId);
         for (const familyId of stale) swept.add(familyId);
-        // Also what an earlier attempt could not erase.
+        if (stale.length > 0) await eraseAll(stale, false);
+        // What an earlier attempt could not erase is tried again on disk only: its memory was
+        // dropped then, and what is there now was fetched since.
         const orphans = [...known].filter((familyId) => !index[familyId]);
-        if (stale.length + orphans.length + pending.size > 0)
-          await eraseAll([...new Set([...stale, ...orphans, ...pending])], false);
+        const left = [...new Set([...orphans, ...pending])].filter((id) => !stale.includes(id));
+        if (left.length === 0) return;
+        for (const familyId of left) pending.add(familyId);
+        await savePending().catch(() => options.onEraseFailed?.());
+        for (const familyId of left) await erase(familyId);
+        await saveKnown().catch(() => options.onEraseFailed?.());
+        await savePending().catch(() => options.onEraseFailed?.());
       }),
 
     /** Applies a valid access header. Never call it for a missing one. */

@@ -9,7 +9,7 @@ import { Screen } from '../../ui/Screen';
 import { TextField } from '../../ui/TextField';
 import { useToast } from '../../ui/Toast';
 import { isDetail, useChild, useFamily } from '../child/data';
-import { useFieldErrors, useSubmit } from '../child/forms';
+import { useFieldErrors, useKept, useSubmit } from '../child/forms';
 import { bloodGroupLabel } from '../child/format';
 import { ConfirmSheet, FormError, Gate, NoAccess, Note, SelectField } from '../child/ui';
 import { consentsKey, useConsentGate } from './consent';
@@ -43,10 +43,11 @@ export function RecordScreen(target: RecordTarget) {
   const source = isList(kind) && itemId ? items[kind] : list;
   const title = t(`health:${kind}.${itemId ? 'edit' : 'add'}`);
 
-  const item =
+  const item = useKept(
     isList(kind) && itemId
       ? (items[kind].data?.find((found) => found.id === itemId) as unknown as Values | undefined)
-      : undefined;
+      : undefined,
+  );
   const detail = child && isDetail(child) ? child : undefined;
   const initial: Values | null = !detail
     ? null

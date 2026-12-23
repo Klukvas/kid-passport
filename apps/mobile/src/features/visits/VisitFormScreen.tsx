@@ -10,11 +10,13 @@ import { Screen } from '../../ui/Screen';
 import { TextField } from '../../ui/TextField';
 import { useToast } from '../../ui/Toast';
 import { deviceToday, useChild, useFamily } from '../child/data';
-import { useFieldErrors, useSubmit } from '../child/forms';
+import { useFieldErrors, useKept, useSubmit } from '../child/forms';
 import { ConfirmSheet, FormError, Gate, NoAccess, Note, SelectField } from '../child/ui';
 import { useDoctors } from '../doctors/data';
 import { consentsKey, useConsentGate } from '../health/consent';
 import { deleteVisit, saveVisit, useVisits } from './data';
+import { parseTime } from './time';
+import { TimeField } from './TimeField';
 
 const NONE = 'NONE';
 const FIELDS = [
@@ -39,12 +41,15 @@ const valuesOf = (visit: Visit | undefined): Values => ({
   nextVisitTime: visit?.nextVisitTime ?? '',
 });
 
+/** What cannot be read as a time is kept as typed, for the form to refuse. */
+const timeOf = (typed: string) => parseTime(typed) ?? (typed.trim() || null);
+
 export const visitBody = (values: Values) => ({
   ...values,
-  visitTime: values.visitTime.trim() || null,
+  visitTime: timeOf(values.visitTime),
   doctorId: values.doctorId === NONE ? null : values.doctorId,
   nextVisitOn: values.nextVisitOn || null,
-  nextVisitTime: values.nextVisitTime.trim() || null,
+  nextVisitTime: timeOf(values.nextVisitTime),
 });
 
 export function VisitFormScreen({
@@ -61,7 +66,7 @@ export function VisitFormScreen({
   const { child } = useChild(family?.familyId, childId);
   const visits = useVisits(id, childId, parent && Boolean(itemId));
   const doctors = useDoctors(id, parent);
-  const found = visits.data?.find((visit) => visit.id === itemId);
+  const found = useKept(visits.data?.find((visit) => visit.id === itemId));
   const title = t(itemId ? 'visits:edit' : 'visits:add');
 
   if (family && !parent) {
@@ -172,13 +177,11 @@ function Form({
         onChange={(value) => set('visitOn', value)}
         error={errors.fieldError('visitOn')}
       />
-      <TextField
+      <TimeField
         label={t('visits:timeOptional')}
-        placeholder={t('visits:timeFormat')}
         value={values.visitTime}
-        onChangeText={(value) => set('visitTime', value)}
-        error={errors.fieldError('visitTime')}
-        inputMode="numeric"
+        onChange={(value) => set('visitTime', value)}
+        invalid={Boolean(errors.fieldError('visitTime'))}
       />
       <SelectField
         label={t('visits:doctor')}
@@ -220,13 +223,11 @@ function Form({
       />
       {values.nextVisitOn ? (
         <>
-          <TextField
+          <TimeField
             label={t('visits:nextTime')}
-            placeholder={t('visits:timeFormat')}
             value={values.nextVisitTime}
-            onChangeText={(value) => set('nextVisitTime', value)}
-            error={errors.fieldError('nextVisitTime')}
-            inputMode="numeric"
+            onChange={(value) => set('nextVisitTime', value)}
+            invalid={Boolean(errors.fieldError('nextVisitTime'))}
           />
           <Button
             label={t('visits:clearNext')}

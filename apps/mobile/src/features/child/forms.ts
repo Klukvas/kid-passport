@@ -14,8 +14,6 @@ export function useSubmit<V = void, R = unknown>(
   const busy = useRef(false);
   const mutation = useMutation({
     mutationFn: run,
-    ...(onSuccess ? { onSuccess } : {}),
-    ...(onError ? { onError } : {}),
     onSettled: () => {
       busy.current = false;
     },
@@ -27,14 +25,19 @@ export function useSubmit<V = void, R = unknown>(
     submit(value: V) {
       if (busy.current) return;
       busy.current = true;
-      mutation.mutate(value);
+      // Given here, they are dropped if the person has left the screen meanwhile: a late
+      // answer must not close whatever they are looking at by then.
+      mutation.mutate(value, {
+        ...(onSuccess ? { onSuccess } : {}),
+        ...(onError ? { onError } : {}),
+      });
     },
   };
 }
 
 /** The server refuses a row above the limit of a list with this field code. */
 export const isRowLimit = (error: unknown) =>
-  error instanceof ApiError && error.fields.some((field) => (field.code as string) === 'too_many');
+  error instanceof ApiError && error.fields.some((field) => field.code === 'limit_reached');
 
 /** Field errors of a form: what the shared schema refuses, then what the server refused. */
 export function useFieldErrors(serverError: unknown) {
@@ -44,7 +47,7 @@ export function useFieldErrors(serverError: unknown) {
 
   const fieldError = (name: string): string | null => {
     const code = local[name] ?? server.find((field) => field.path.split('.').pop() === name)?.code;
-    if (!code || code === 'too_many') return null;
+    if (!code || code === 'limit_reached') return null;
     return t(`errors:fields.${code as 'invalid'}`);
   };
 
@@ -74,4 +77,11 @@ export function useFieldErrors(serverError: unknown) {
       );
     },
   };
+}
+
+/** The last row a form was opened on: deleting it must not blank the screen before it closes. */
+export function useKept<T>(row: T | undefined): T | undefined {
+  const [kept, setKept] = useState(row);
+  if (row !== undefined && row !== kept) setKept(row);
+  return row ?? kept;
 }
