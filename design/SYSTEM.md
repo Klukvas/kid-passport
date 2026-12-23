@@ -9,7 +9,7 @@ Source of truth for values: `tokens/direction-1.json`. Visual reference: `direct
 | Colour | Use semantic roles only. `primary` actions and covers; `accent` allergy and attention marks and the booklet spine; `stamp` second cover colour and stamps; `danger` emergency and destructive actions. `line` is decorative, `lineStrong` is the boundary of controls. Never signal state by colour alone: pair it with text or an icon. |
 | Contrast | AA in both themes, see `directions/contrast.md`. Add new pairs to `contrast.cjs`. |
 | Type | Onest (`fonts/onest/*.ttf`, OFL), loaded per weight with `expo-font`. Roles: `display` 32/38 800, `title` 24/30 700, `heading` 19/25 700, `body` 16/23 400, `bodyStrong` 600, `label` 14/19 600, `caption` 13/18 500, `meta` 11/14 700 uppercase, +1.2 tracking. `meta` is only for short overlines, never for sentences or anything containing digits read as words. |
-| Dynamic type | Scale with the system setting. No fixed heights on text containers (`minHeight` only). Cap `display` at 1.4x and `meta` at 1.6x; everything else is uncapped. At 1.3x and above, two-column grids (data page, visibility list, stamps) become one column. |
+| Dynamic type | Scale with the system setting. No fixed heights on text containers (`minHeight` only). Cap `display` at 1.4x, names on covers and data pages at 1.4x, and `title`, `meta` and list row titles at 1.6x so that long words do not break in the middle; everything else is uncapped. At 1.3x and above, two-column grids (data page, visibility list, stamps) become one column. |
 | Spacing | 4 pt scale. Screen gutter 20, gap between blocks 12-16, card padding 14-16. |
 | Radii | `xs` 6, `sm` 10 inputs, `md` 14 buttons and rows, `lg` 20 data pages and sheets, `pill` badges. A booklet cover uses `sm` on the spine side and `lg` on the open side. |
 | Elevation | 1 rows and lists, 2 covers and data pages, 3 toasts and overlays. In dark theme separate surfaces by colour; do not rely on shadow. |
@@ -17,6 +17,8 @@ Source of truth for values: `tokens/direction-1.json`. Visual reference: `direct
 | Icons | Lucide only, 2 px stroke, 20 or 22 pt (`directions/src/icons/`, ISC licence). No emoji. |
 | Targets | Minimum 44x44 pt; main controls 52 pt high. Small text links get hit slop to 44. |
 | Forbidden | Gradients, blur or glass surfaces, stock or generated photos of people. |
+
+With large text (1.3x and above) the screen footer scrolls with the content, and a new field error is scrolled into view. From 600 pt width the column and the footer stay together.
 
 Long names (25+ characters) wrap to two or three lines; never truncate a child's name with an ellipsis, and never place it in a single-line navigation title.
 
@@ -41,7 +43,7 @@ Consent checkbox: unchecked by default, 24 pt box inside a 44 pt target, the who
 
 ### Child card
 Two forms.
-- Cover (family home): accent spine 14 pt, `primary` or `stamp` face, "child passport" overline, arched photo window 64x76, name in `heading`, age, perforation, badge row (wraps). The whole card is one button; its accessibility label joins name, age and badges.
+- Cover (family home): accent spine 14 pt, `primary` or `stamp` face (further siblings get other tones; the `ink` tone is replaced by `surfaceAlt` in the dark theme), "child passport" overline, arched photo window 64x76, name in `heading`, age, perforation, badge row (wraps). The whole card is one button; its accessibility label joins name, age and badges.
 - Data page (child screen): `primary` band with window 84x102 and name, 6 pt `accent` rule, 2x2 grid of label and value.
 States: default; pressed; no photo (drawn placeholder or monogram); read-only after a plan ends (badge "read only", no edit affordance); loading skeleton with the same geometry.
 

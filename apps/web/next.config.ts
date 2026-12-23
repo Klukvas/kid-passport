@@ -6,6 +6,7 @@ const api = process.env.API_INTERNAL_URL || 'http://127.0.0.1:3001';
 
 const config: NextConfig = {
   output: 'standalone',
+  poweredByHeader: false,
   outputFileTracingRoot: join(import.meta.dirname, '../..'),
   async rewrites() {
     return [

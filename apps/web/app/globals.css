@@ -1,0 +1,171 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-onest), system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.45;
+  overflow-wrap: break-word;
+}
+a {
+  color: var(--primary);
+}
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+p {
+  margin: 0;
+}
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 1104px;
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-5);
+}
+.header nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+.header a,
+.target {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  min-width: var(--target);
+}
+.header a {
+  font-weight: 600;
+}
+.brand {
+  gap: var(--space-2);
+  color: var(--ink);
+  font-weight: 800;
+  text-decoration: none;
+}
+.brand::before {
+  content: '';
+  width: 16px;
+  height: 28px;
+  border-left: 5px solid var(--accent);
+  border-radius: var(--radius-xs) var(--radius-sm) var(--radius-sm) var(--radius-xs);
+  background: var(--primary);
+}
+[aria-current='true'] {
+  text-decoration: none;
+  color: var(--ink);
+}
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-5) var(--space-12);
+}
+.lines {
+  white-space: pre-line;
+}
+
+.muted {
+  color: var(--ink-muted);
+}
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.form label {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.input {
+  min-height: var(--control);
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.input[aria-invalid='true'] {
+  border: 2px solid var(--danger);
+}
+.button {
+  min-height: var(--control);
+  padding: var(--space-3) var(--space-5);
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-md);
+  background: var(--primary);
+  color: var(--on-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.button.secondary {
+  border-color: var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+}
+.button:disabled {
+  background: var(--line);
+  color: var(--ink-muted);
+  cursor: default;
+}
+/* Busy is not unavailable: the button keeps its colour and shows progress. */
+.form[aria-busy='true'] .button[type='submit'],
+.button[aria-busy='true'] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+.form[aria-busy='true'] .button[type='submit'] {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.button.secondary[aria-busy='true'] {
+  background: var(--surface);
+  color: var(--ink);
+}
+.form[aria-busy='true'] .button[type='submit']::before,
+.button[aria-busy='true']::before {
+  content: '';
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: turn 0.8s linear infinite;
+}
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .button::before {
+    animation: none !important;
+  }
+}
+.error {
+  color: var(--danger);
+}
