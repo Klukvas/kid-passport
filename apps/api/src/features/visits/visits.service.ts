@@ -57,16 +57,22 @@ export class VisitsService {
     return view(row, await this.crypto.forFamily(familyId));
   }
 
+  /**
+   * With an `id` chosen by the caller, a repeated call returns the visit of the first one instead
+   * of creating another: the family lock orders the two.
+   */
   async create(
     scope: ChildScope,
     userId: string,
     input: z.output<typeof createVisitSchema>,
+    id: string = randomUUID(),
   ): Promise<Visit> {
     const cipher = await this.crypto.forFamily(scope.familyId);
-    const id = randomUUID();
     const row = await this.prisma.$transaction(async (tx) => {
       await this.lock(tx, scope.familyId, userId);
       await this.consents.assertGranted(tx, scope.familyId, userId, 'HEALTH_DATA');
+      const existing = await tx.visit.findFirst({ where: { id, ...scope }, include });
+      if (existing) return existing;
       assertRoom('visits', await tx.visit.count({ where: { ...scope } }));
       await this.checkReferences(tx, scope, input, null);
       return tx.visit.create({

@@ -1,2 +1,47 @@
-// Filled by package 3.
-export const documents = {} as const;
+export const documents = {
+  title: 'Documents',
+  add: 'Add document',
+  takePhoto: 'Take a photo',
+  chooseFile: 'Choose a file',
+  name: 'Title',
+  category: 'Category',
+  date: 'Document date',
+  search: 'Search by title',
+  empty: 'No documents yet.',
+  nothingFound: 'Nothing found.',
+  open: 'Open',
+  delete: 'Delete document',
+  deleteTitle: 'Delete the document?',
+  deleteText: 'The document and its file will be permanently deleted.',
+  readOnly: 'This document can be viewed and deleted only.',
+  attach: 'Attach a document',
+  fileHint: 'JPEG, PNG, WebP or PDF, up to 20 MB.',
+  uploading: 'Uploading…',
+  categories: {
+    BIRTH_CERTIFICATE: 'Birth certificate',
+    MEDICAL_CERTIFICATE: 'Medical certificate',
+    MEDICAL_REPORT: 'Medical report',
+    INSURANCE: 'Insurance',
+    VACCINATION: 'Vaccination',
+    OTHER: 'Other',
+  },
+  parsing: {
+    action: 'Read the document',
+    consentDetails:
+      'For document recognition the file is sent to an automatic recognition model run by Amazon Web Services in EU countries. It is not stored there and is not passed to the developer of the model. Exception: content that automated checks flag as possible child sexual abuse material may be kept and handled under the Amazon Web Services terms.',
+    reading: 'Reading the document…',
+    draftTitle: 'Check before saving',
+    draftText:
+      'The text was recognised automatically and may contain mistakes. Compare it with the document. Nothing is saved until you confirm.',
+    doctorInDocument: 'Doctor named in the document',
+    save: 'Save visit',
+    discard: 'Do not save',
+    saved: 'The visit is saved.',
+    unreadable: 'The text could not be read. You can enter the visit by hand.',
+    notMedical: 'This does not look like a medical document.',
+    unsupported:
+      'This file is too large or too long to read. A photo, or a PDF of up to 5 pages, can be read.',
+    used: 'Used this month: {{used}} of {{limit}}',
+    unavailable: 'Document recognition is not available right now.',
+  },
+} as const;

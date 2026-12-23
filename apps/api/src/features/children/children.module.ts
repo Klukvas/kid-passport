@@ -10,5 +10,7 @@ import { PhotoService } from './photo.service.js';
   imports: [ConsentsModule],
   controllers: [ChildrenController],
   providers: [ChildrenService, PhotoService, FileCleanup, ChildData],
+  // Documents share the one handler of `files.delete`.
+  exports: [FileCleanup],
 })
 export class ChildrenModule {}

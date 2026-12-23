@@ -13,6 +13,7 @@ export * from './emergency.js';
 export * from './vaccinations.js';
 export * from './reminders.js';
 export * from './documents.js';
+export * from './parsing.js';
 export * from './members.js';
 export * from './invites.js';
 export * from './ownership.js';

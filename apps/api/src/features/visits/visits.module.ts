@@ -8,5 +8,6 @@ import { VisitsService } from './visits.service.js';
   imports: [ConsentsModule],
   controllers: [VisitsController],
   providers: [VisitsService, VisitData],
+  exports: [VisitsService],
 })
 export class VisitsModule {}

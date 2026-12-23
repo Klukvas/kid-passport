@@ -1,2 +1,47 @@
-// Filled by package 3.
-export const documents = {} as const;
+export const documents = {
+  title: 'Dokumenty',
+  add: 'Dodaj dokument',
+  takePhoto: 'Zrób zdjęcie',
+  chooseFile: 'Wybierz plik',
+  name: 'Nazwa',
+  category: 'Kategoria',
+  date: 'Data dokumentu',
+  search: 'Szukaj po nazwie',
+  empty: 'Nie ma jeszcze dokumentów.',
+  nothingFound: 'Nic nie znaleziono.',
+  open: 'Otwórz',
+  delete: 'Usuń dokument',
+  deleteTitle: 'Usunąć dokument?',
+  deleteText: 'Dokument i jego plik zostaną trwale usunięte.',
+  readOnly: 'Ten dokument można tylko przeglądać i usunąć.',
+  attach: 'Dołącz dokument',
+  fileHint: 'JPEG, PNG, WebP lub PDF, do 20 MB.',
+  uploading: 'Przesyłanie…',
+  categories: {
+    BIRTH_CERTIFICATE: 'Akt urodzenia',
+    MEDICAL_CERTIFICATE: 'Zaświadczenie',
+    MEDICAL_REPORT: 'Opinia lekarska',
+    INSURANCE: 'Ubezpieczenie',
+    VACCINATION: 'Szczepienia',
+    OTHER: 'Inne',
+  },
+  parsing: {
+    action: 'Odczytaj dokument',
+    consentDetails:
+      'Aby odczytać dokument, plik jest wysyłany do modelu automatycznego rozpoznawania działającego w Amazon Web Services w krajach UE. Nie jest tam przechowywany ani przekazywany twórcy modelu. Wyjątek: treści oznaczone przez automatyczną kontrolę jako możliwe materiały przedstawiające seksualne wykorzystywanie dzieci mogą być przechowywane i przetwarzane zgodnie z warunkami Amazon Web Services.',
+    reading: 'Odczytujemy dokument…',
+    draftTitle: 'Sprawdź przed zapisaniem',
+    draftText:
+      'Tekst odczytano automatycznie i może zawierać błędy. Porównaj go z dokumentem. Bez Twojego potwierdzenia nic nie zostanie zapisane.',
+    doctorInDocument: 'Lekarz wskazany w dokumencie',
+    save: 'Zapisz wizytę',
+    discard: 'Nie zapisuj',
+    saved: 'Wizyta została zapisana.',
+    unreadable: 'Nie udało się odczytać tekstu. Wizytę można wpisać ręcznie.',
+    notMedical: 'To nie wygląda na dokument medyczny.',
+    unsupported:
+      'Plik jest zbyt duży lub zbyt długi do odczytania. Można odczytać zdjęcie albo PDF do 5 stron.',
+    used: 'Wykorzystane w tym miesiącu: {{used}} z {{limit}}',
+    unavailable: 'Odczytywanie jest teraz niedostępne.',
+  },
+} as const;

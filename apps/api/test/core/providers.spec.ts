@@ -82,15 +82,16 @@ describe('switched-off providers', () => {
     await t.close();
   });
 
-  it('refuses at start a real provider that has no adapter yet', async () => {
-    const variables = testVariables('postgresql://unused@127.0.0.1:1/unused', {
+  it('refuses at start a document reader outside the EU', async () => {
+    const outside = {
       PARSER_PROVIDER: 'bedrock',
-      AWS_REGION: 'eu-central-1',
+      AWS_REGION: 'eu-west-2',
       BEDROCK_MODEL_ID: 'eu.model',
-    });
-    expect(() => loadEnv(variables)).not.toThrow();
-    await expect(
-      startApp({ variables: { ...variables, DATABASE_URL: undefined } }),
-    ).rejects.toThrow();
+    };
+    // The environment check passes these: London is "eu-" in name.
+    expect(() =>
+      loadEnv(testVariables('postgresql://unused@127.0.0.1:1/x', outside)),
+    ).not.toThrow();
+    await expect(startApp({ variables: outside })).rejects.toThrow('AWS_REGION');
   });
 });
