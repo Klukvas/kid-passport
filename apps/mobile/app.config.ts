@@ -1,13 +1,13 @@
 import { brand } from '@kp/config';
 import type { ExpoConfig } from 'expo/config';
 
-const bundleId = process.env.APP_BUNDLE_ID || 'com.example.kidpassport';
+const { slug, scheme, bundleId } = brand.app;
 
 const config: ExpoConfig = {
   name: brand.name,
-  slug: process.env.EXPO_SLUG || 'kid-passport',
+  slug,
   version: '1.0.0',
-  scheme: process.env.APP_SCHEME || 'kidpassport',
+  scheme,
   orientation: 'portrait',
   userInterfaceStyle: 'automatic',
   ios: { bundleIdentifier: bundleId, supportsTablet: true },

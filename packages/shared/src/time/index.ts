@@ -21,10 +21,12 @@ export function isLocalTime(value: string): boolean {
 }
 
 export function isTimeZone(value: string): boolean {
+  // Reject bare offsets: reminders need the zone's DST rules.
+  if (/^[+-]/.test(value)) return false;
   try {
-    Temporal.Instant.fromEpochMilliseconds(0).toZonedDateTimeISO(value);
-    // Reject bare offsets: reminders need the zone's DST rules.
-    return !/^[+-]/.test(value);
+    // Temporal would also take a whole date-time string and read the zone out of it.
+    new Intl.DateTimeFormat('en-US', { timeZone: value });
+    return true;
   } catch {
     return false;
   }

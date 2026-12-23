@@ -8,14 +8,18 @@ export interface AccessFingerprint {
   role: Role;
 }
 
+/** Sent when there is no membership left; an empty header may be a proxy artefact. */
+const NO_MEMBERSHIPS = 'none';
+
 export function formatAccessHeader(entries: readonly AccessFingerprint[]): string {
+  if (entries.length === 0) return NO_MEMBERSHIPS;
   return entries.map((e) => `${e.familyId}:${e.version}:${e.role}`).join(',');
 }
 
-/** Null for a missing or malformed header: the client must not wipe anything then. */
+/** Null for a missing, empty or malformed header: the client must not wipe anything then. */
 export function parseAccessHeader(value: string | null | undefined): AccessFingerprint[] | null {
-  if (value === null || value === undefined) return null;
-  if (value === '') return [];
+  if (!value) return null;
+  if (value === NO_MEMBERSHIPS) return [];
   const entries: AccessFingerprint[] = [];
   for (const part of value.split(',')) {
     const match = /^([0-9a-f-]{36}):(\d+):([A-Z]+)$/i.exec(part.trim());

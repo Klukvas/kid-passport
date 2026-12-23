@@ -9,9 +9,19 @@ export const consents = {
   grantedOn: 'Udzielona {{date}}',
   withdraw: 'Wycofaj zgodę',
   withdrawTitle: 'Wycofać zgodę?',
-  withdrawText: 'Wpisy objęte tą zgodą zostaną trwale usunięte.',
+  withdrawText: {
+    HEALTH_DATA:
+      'Objęte tą zgodą dane o zdrowiu (alergie, leki, stałe dolegliwości, wizyty, szczepienia, grupa krwi, notatki) zostaną trwale usunięte.',
+    DOCUMENTS: 'Objęte tą zgodą dokumenty i pliki zostaną trwale usunięte.',
+    DOCUMENT_PARSING:
+      'Nowe zaświadczenia nie będą odczytywane. Zapisane dane i dokumenty pozostaną.',
+  },
   exportFirst: 'Najpierw wyeksportuj dane',
-  withdrawConfirm: 'Wycofaj i usuń',
+  withdrawConfirm: {
+    HEALTH_DATA: 'Wycofaj i usuń',
+    DOCUMENTS: 'Wycofaj i usuń',
+    DOCUMENT_PARSING: 'Wycofaj',
+  },
   recordsToDelete_one: 'Zostanie usunięty {{count}} wpis.',
   recordsToDelete_few: 'Zostaną usunięte {{count}} wpisy.',
   recordsToDelete_many: 'Zostanie usuniętych {{count}} wpisów.',

@@ -6,4 +6,4 @@ import { NestFactory } from '@nestjs/core';
 class AppModule {}
 
 const app = await NestFactory.create(AppModule);
-await app.listen(Number(process.env.PORT ?? 3001));
+await app.listen(Number(process.env.PORT || 3001));

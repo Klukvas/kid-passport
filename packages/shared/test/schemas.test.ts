@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  createChildSchema,
+  createChildSchemaFor,
   familyEntitlementSchema,
   formatAccessHeader,
   parseAccessHeader,
@@ -16,7 +16,10 @@ describe('request schemas', () => {
     expect(requestCodeSchema.parse({ email: ' Mama@Example.COM ', locale: 'uk' }).email).toBe(
       'mama@example.com',
     );
-    const bad = createChildSchema.safeParse({ firstName: ' ', birthDate: '2026-02-30' });
+    const bad = createChildSchemaFor('2026-06-01').safeParse({
+      firstName: ' ',
+      birthDate: '2026-02-30',
+    });
     expect(bad.error?.issues.map((i) => i.message)).toEqual(['required', 'invalid_date']);
   });
 
@@ -45,7 +48,9 @@ describe('responses', () => {
   it('round-trips the access header and ignores a malformed one', () => {
     const entries = [{ familyId: id, version: 3, role: 'NANNY' as const }];
     expect(parseAccessHeader(formatAccessHeader(entries))).toEqual(entries);
-    expect(parseAccessHeader('')).toEqual([]);
+    expect(formatAccessHeader([])).toBe('none');
+    expect(parseAccessHeader('none')).toEqual([]);
+    expect(parseAccessHeader('')).toBeNull();
     expect(parseAccessHeader(null)).toBeNull();
     expect(parseAccessHeader('<html>')).toBeNull();
   });

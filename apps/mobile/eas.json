@@ -4,17 +4,26 @@
     "appVersionSource": "remote"
   },
   "build": {
+    "base": {
+      "node": "22.24.0",
+      "pnpm": "10.28.0"
+    },
     "development": {
+      "extends": "base",
       "developmentClient": true,
       "distribution": "internal",
       "environment": "development",
-      "ios": { "simulator": true }
+      "ios": {
+        "simulator": true
+      }
     },
     "preview": {
+      "extends": "base",
       "distribution": "internal",
       "environment": "preview"
     },
     "production": {
+      "extends": "base",
       "autoIncrement": true,
       "environment": "production"
     }

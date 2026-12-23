@@ -92,10 +92,12 @@ const WEBSITE =
   /website|web site|\bsite\b|online at|https?:|www\.|сайт|веб|stron[aieęy] internetow|witryn/i;
 
 describe('store wording', () => {
+  // `plan.names.free` is left out on purpose: it speaks of payment, so Android must never render it.
   it.each(LOCALES)('keeps Android plan screens free of purchase words in %s', (locale) => {
     const shown = [
       ...matching(/./, flat[locale], 'plan.android.'),
       ...matching(/./, flat[locale], 'plan.badge'),
+      ...matching(/./, flat[locale], 'plan.names.').filter(([key]) => key !== 'plan.names.free'),
       ...matching(/./, flat[locale], 'plan.features.'),
       ...matching(/./, flat[locale], 'errors.PLAN_'),
     ];

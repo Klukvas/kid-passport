@@ -20,7 +20,7 @@ export const invites = {
     emergencyContacts: 'Emergency contacts',
     emergencyLink: 'Link and QR code',
     medications: 'Medications and blood group',
-    medicalRecords: 'Doctors, visits, vaccinations, documents and notes',
+    medicalRecords: 'Ongoing conditions, doctors, visits, vaccinations, documents and notes',
     sizes: 'Sizes',
     gifts: 'Gifts',
     activities: 'Activities and schedule',

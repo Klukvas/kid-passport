@@ -2,6 +2,16 @@ import { type ErrorCode } from '../errors/index.js';
 
 export type PlanName = 'free' | 'family';
 
+/** Features whose tier is configured; reading what already exists is never gated. */
+export type PlanFeature =
+  | 'sizes'
+  | 'gifts'
+  | 'activities'
+  | 'documentParsing'
+  | 'pdfSummary'
+  | 'relativeAccess'
+  | 'nannyAccess';
+
 export interface PlanLimits {
   /** null = unlimited. */
   activeChildren: number | null;

@@ -1,4 +1,5 @@
 export const plan = {
+  // `names.free` is never rendered on Android: it speaks of payment.
   names: {
     free: 'Безкоштовний',
     family: 'Сім’я',

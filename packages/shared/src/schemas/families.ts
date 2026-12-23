@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { childDetailSchema, createChildSchema } from './children.js';
+import { type PlainDateString } from '../time/index.js';
+import { childDetailSchema, createChildSchemaFor } from './children.js';
 import { idSchema, instantSchema, optionalText, roleSchema } from './common.js';
 
 const familyFields = {
@@ -9,7 +10,8 @@ const familyFields = {
 };
 
 /** A family is created together with its first child. */
-export const createFamilySchema = z.strictObject({ ...familyFields, child: createChildSchema });
+export const createFamilySchemaFor = (today: PlainDateString) =>
+  z.strictObject({ ...familyFields, child: createChildSchemaFor(today) });
 export const updateFamilySchema = z.strictObject(familyFields);
 
 export const familySchema = z.object({

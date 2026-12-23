@@ -46,10 +46,30 @@ export default tseslint.config(
   {
     files: ['apps/{web,mobile}/**/*.tsx'],
     ignores: ['**/*.{test,spec}.tsx', '**/test/**'],
-    plugins: { local, 'react-hooks': reactHooks },
+    plugins: { local },
+    rules: { 'local/no-raw-jsx-text': 'error' },
+  },
+  {
+    files: ['apps/{web,mobile}/**/*.{ts,tsx}'],
+    ignores: ['**/*.{test,spec}.{ts,tsx}', '**/test/**'],
+    plugins: { 'react-hooks': reactHooks },
+    rules: { ...reactHooks.configs.recommended.rules },
+  },
+  {
+    files: ['apps/mobile/**/*.{ts,tsx}'],
+    ignores: ['**/test/**'],
     rules: {
-      'local/no-raw-jsx-text': 'error',
-      ...reactHooks.configs.recommended.rules,
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@kp/config/web-prices', '**/config/web-prices*'],
+              message: 'Web prices must not reach the app: the stores forbid it.',
+            },
+          ],
+        },
+      ],
     },
   },
   {

@@ -17,6 +17,7 @@ export const errors = {
   CHILD_READ_ONLY: 'Dane tego dziecka są teraz tylko do odczytu.',
   RATE_LIMITED: 'Zbyt wiele prób. Spróbuj później.',
   PROVIDER_UNAVAILABLE: 'Usługa jest chwilowo niedostępna. Spróbuj później.',
+  INTERNAL: 'Coś poszło nie tak po naszej stronie. Spróbuj później.',
   unknown: 'Coś poszło nie tak. Spróbuj ponownie.',
   fields: {
     required: 'Wypełnij to pole.',

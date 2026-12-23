@@ -6,7 +6,7 @@
   "scripts": {
     "build": "expo export --platform all --output-dir dist",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "jest",
+    "test": "jest && node --test test/web-export.test.mjs",
     "dev": "expo start"
   },
   "dependencies": {

@@ -20,7 +20,7 @@ export const invites = {
     emergencyContacts: 'Екстрені контакти',
     emergencyLink: 'Посилання та QR-код',
     medications: 'Ліки та група крові',
-    medicalRecords: 'Лікарі, візити, щеплення, документи та нотатки',
+    medicalRecords: 'Особливості, лікарі, візити, щеплення, документи та нотатки',
     sizes: 'Розміри',
     gifts: 'Подарунки',
     activities: 'Гуртки та розклад',
