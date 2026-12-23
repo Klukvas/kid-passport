@@ -7,6 +7,7 @@ import {
   planNameSchema,
   roleSchema,
   timeZoneSchema,
+  withoutControls,
 } from './common.js';
 
 /** The e-mail is deliberately absent: it cannot be changed here. */
@@ -47,9 +48,10 @@ export const meAccessSchema = z.object({
 export const familyEntitlementSchema = z.strictObject({
   familyId: idSchema,
   plan: planNameSchema,
+  /** Null for relatives and nannies, like `multipleSubscriptions`. */
   accessUntil: instantSchema.nullable(),
   activeChildId: idSchema.nullable(),
-  multipleSubscriptions: z.boolean(),
+  multipleSubscriptions: z.boolean().nullable(),
   limits: z.strictObject({
     activeChildren: z.number().int().nullable(),
     documents: z.number().int().nullable(),
@@ -62,7 +64,7 @@ export const meEntitlementsSchema = z.object({ families: z.array(familyEntitleme
 
 export const putDeviceSchema = z.strictObject({
   platform: z.enum(['ios', 'android', 'web']),
-  expoPushToken: z.string().max(200).nullable().optional(),
+  expoPushToken: withoutControls(z.string()).max(200).nullable().optional(),
 });
 
 export const noticeSchema = z.object({

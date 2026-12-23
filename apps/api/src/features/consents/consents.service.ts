@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import {
   CONSENT_TEXT_VERSION,
+  can,
   type Consent,
   type ConsentKind,
   type grantConsentSchema,
@@ -27,6 +28,7 @@ const ERASE_TIMEOUT_MS = 30_000;
 
 /** The owner erases everything of the kind in the family, a second parent their own rows. */
 type WithdrawalScope = { all: true } | { consentUserId: string };
+type Erasure = 'done' | 'scheduled';
 
 const toConsent = (row: ConsentRow): Consent => ({
   userId: row.userId,
@@ -72,7 +74,7 @@ export class ConsentsService {
   }
 
   async grant(
-    { familyId, role }: MembershipContext,
+    { familyId }: MembershipContext,
     userId: string,
     { kind, textVersion, locale }: z.output<typeof grantConsentSchema>,
   ): Promise<Consent> {
@@ -81,6 +83,7 @@ export class ConsentsService {
     }
     return this.prisma.$transaction(async (tx) => {
       await lockForConsentChange(tx, familyId);
+      const { role } = await currentParent(tx, familyId, userId);
       const active = await tx.consent.findFirst({
         where: { familyId, userId, kind, withdrawnAt: null },
       });
@@ -110,21 +113,28 @@ export class ConsentsService {
 
   /** Without `confirm` only counts what a withdrawal would erase. */
   async withdraw(
-    { familyId, role, isOwner }: MembershipContext,
+    { familyId, isOwner }: MembershipContext,
     userId: string,
     kind: ConsentKind,
     confirm: boolean,
-  ): Promise<{ withdrawn: boolean; counts: Record<string, number> }> {
+  ): Promise<{ withdrawn: boolean; erasure?: Erasure; counts: Record<string, number> }> {
     const own = { familyId, userId, kind, withdrawnAt: null };
-    const whose: WithdrawalScope = isOwner ? { all: true } : { consentUserId: userId };
+    const scopeOf = (owner: boolean): WithdrawalScope =>
+      owner ? { all: true } : { consentUserId: userId };
     if (!confirm) {
       if ((await this.prisma.consent.count({ where: own })) === 0) throw new ApiError('NOT_FOUND');
-      const counts = await this.eraser.count(this.prisma, kind, { familyId, ...whose });
+      const counts = await this.eraser.count(this.prisma, kind, {
+        familyId,
+        ...scopeOf(isOwner),
+      });
       return { withdrawn: false, counts };
     }
     return this.prisma.$transaction(
       async (tx) => {
         await lockForConsentChange(tx, familyId);
+        // The guard read the membership before the lock: ownership or the role may have changed.
+        const membership = await currentParent(tx, familyId, userId);
+        const whose = scopeOf(membership.isOwner);
         // Waits for writes that hold the consent; writes that come later find it withdrawn.
         await tx.$queryRaw`
           SELECT id FROM consents
@@ -136,8 +146,13 @@ export class ConsentsService {
         const withdrawnAt = new Date();
         await tx.consent.update({ where: { id: consent.id }, data: { withdrawnAt } });
         const scope = { familyId, ...whose };
+        // Parsing consent has no rows of its own, so there is nothing to wait for.
+        const erasure: Erasure =
+          kind !== 'DOCUMENT_PARSING' && (await this.snapshotPending(familyId, tx))
+            ? 'scheduled'
+            : 'done';
         let counts: Record<string, number>;
-        if (await this.snapshotPending(familyId, tx)) {
+        if (erasure === 'scheduled') {
           counts = await this.eraser.count(tx, kind, scope);
           await this.scheduleErasure(consent.id, whose, tx);
         } else {
@@ -147,7 +162,7 @@ export class ConsentsService {
           {
             familyId,
             actorUserId: userId,
-            actorRole: role,
+            actorRole: membership.role,
             action: 'CONSENT_WITHDRAWN',
             target: 'consent',
             targetId: consent.id,
@@ -155,8 +170,11 @@ export class ConsentsService {
           },
           tx,
         );
-        await this.tellOtherParents(tx, familyId, userId, kind, consent.id);
-        return { withdrawn: true, counts };
+        await this.tellOtherParents(tx, familyId, userId, consent.id, {
+          consentKind: kind,
+          erasure,
+        });
+        return { withdrawn: true, erasure, counts };
       },
       { timeout: ERASE_TIMEOUT_MS },
     );
@@ -215,8 +233,8 @@ export class ConsentsService {
     tx: Tx,
     familyId: string,
     actorUserId: string,
-    kind: ConsentKind,
     consentId: string,
+    what: { consentKind: ConsentKind; erasure: Erasure },
   ): Promise<void> {
     const others = await tx.membership.findMany({
       where: { familyId, role: 'PARENT', status: 'ACTIVE', userId: { not: actorUserId } },
@@ -229,7 +247,7 @@ export class ConsentsService {
           userId,
           familyId,
           kind: 'consent.withdrawn',
-          params: { userId: actorUserId, consentKind: kind },
+          params: { userId: actorUserId, ...what },
           dedupeKey,
         },
         tx,
@@ -240,6 +258,29 @@ export class ConsentsService {
       );
     }
   }
+}
+
+/**
+ * The membership as it is now, held until the end of the transaction. 404 once it has ended, like
+ * any request of someone outside the family.
+ */
+async function currentParent(tx: Tx, familyId: string, userId: string) {
+  await tx.$queryRaw`
+    SELECT id FROM memberships
+    WHERE "familyId" = ${familyId}::uuid AND "userId" = ${userId}::uuid FOR SHARE`;
+  const membership = await tx.membership.findFirst({
+    where: {
+      familyId,
+      userId,
+      status: 'ACTIVE',
+      OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+      family: { status: { not: 'PURGING' } },
+    },
+    select: { role: true, isOwner: true },
+  });
+  if (!membership) throw new ApiError('NOT_FOUND');
+  if (!can(membership, 'consents.manage')) throw new ApiError('FORBIDDEN');
+  return membership;
 }
 
 /**

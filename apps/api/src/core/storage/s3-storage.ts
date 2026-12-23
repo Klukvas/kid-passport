@@ -15,15 +15,35 @@ export interface S3Options {
   accessKeyId: string;
   secretAccessKey: string;
   forcePathStyle: boolean;
+  /** Longest wait for a response, and longest silence while a body is transferred. */
+  timeoutMs?: number;
 }
+
+const TIMEOUT_MS = 60_000;
+const CONNECT_TIMEOUT_MS = 5_000;
 
 export class S3Storage implements Storage {
   private readonly client: S3Client;
   private readonly bucket: string;
 
-  constructor({ bucket, accessKeyId, secretAccessKey, ...options }: S3Options) {
+  constructor({
+    bucket,
+    accessKeyId,
+    secretAccessKey,
+    timeoutMs = TIMEOUT_MS,
+    ...options
+  }: S3Options) {
     this.bucket = bucket;
-    this.client = new S3Client({ ...options, credentials: { accessKeyId, secretAccessKey } });
+    this.client = new S3Client({
+      ...options,
+      credentials: { accessKeyId, secretAccessKey },
+      requestHandler: {
+        connectionTimeout: CONNECT_TIMEOUT_MS,
+        requestTimeout: timeoutMs,
+        throwOnRequestTimeout: true,
+        socketTimeout: timeoutMs,
+      },
+    });
   }
 
   async put(key: string, content: Readable): Promise<void> {

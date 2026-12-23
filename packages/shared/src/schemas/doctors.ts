@@ -1,10 +1,10 @@
 import { z } from 'zod';
-import { idSchema, optionalText, phoneSchema, requiredText } from './common.js';
+import { idSchema, optionalLine, optionalText, phoneSchema, requiredLine } from './common.js';
 
 export const createDoctorSchema = z.strictObject({
-  name: requiredText(120),
-  specialty: optionalText(120),
-  clinic: optionalText(160),
+  name: requiredLine(120),
+  specialty: optionalLine(120),
+  clinic: optionalLine(160),
   phone: phoneSchema.nullable().optional(),
   address: optionalText(300),
 });

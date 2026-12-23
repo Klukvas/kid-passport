@@ -109,6 +109,63 @@ describe('granting', () => {
   });
 });
 
+describe('membership read at the time of the change', () => {
+  const context = async (who: Person) => {
+    const row = await t.prisma.membership.findUniqueOrThrow({ where: { id: who.membershipId } });
+    return {
+      id: row.id,
+      familyId: row.familyId,
+      role: row.role,
+      isOwner: row.isOwner,
+      version: row.version,
+    };
+  };
+  const end = (who: Person) =>
+    t.prisma.membership.update({
+      where: { id: who.membershipId },
+      data: { status: 'REMOVED', endedAt: new Date() },
+    });
+
+  it('refuses a grant or a withdrawal after the membership ended', async () => {
+    const family = await setup();
+    const { familyId, second } = family;
+    await grant(familyId, second).expect(201);
+    await write(family, second);
+    const stale = await context(second);
+    await end(second);
+    const service = t.app.get(ConsentsService);
+    const notFound = { code: 'NOT_FOUND' };
+    await expect(service.withdraw(stale, second.userId, 'HEALTH_DATA', true)).rejects.toMatchObject(
+      notFound,
+    );
+    await expect(
+      service.grant(stale, second.userId, {
+        kind: 'DOCUMENTS',
+        textVersion: 'draft-1',
+        locale: 'uk',
+      }),
+    ).rejects.toMatchObject(notFound);
+    expect(await allergies(familyId)).toHaveLength(1);
+    expect(await t.prisma.consent.count({ where: { familyId, withdrawnAt: null } })).toBe(1);
+  });
+
+  it('takes the erasure scope from the ownership at the time of the change', async () => {
+    const family = await setup();
+    const { familyId, owner, second } = family;
+    for (const who of [owner, second]) {
+      await grant(familyId, who).expect(201);
+      await write(family, who);
+    }
+    const stale = await context(owner);
+    await t.prisma.membership.update({
+      where: { id: owner.membershipId },
+      data: { isOwner: false },
+    });
+    await t.app.get(ConsentsService).withdraw(stale, owner.userId, 'HEALTH_DATA', true);
+    expect(await allergies(familyId)).toEqual([{ consentUserId: second.userId }]);
+  });
+});
+
 describe('withdrawing', () => {
   async function withData() {
     const family = await setup();
@@ -126,7 +183,7 @@ describe('withdrawing', () => {
     expect(await allergies(familyId)).toHaveLength(2);
 
     const done = await withdraw(familyId, second, true).expect(200);
-    expect(done.body).toEqual({ withdrawn: true, counts: { allergies: 1 } });
+    expect(done.body).toEqual({ withdrawn: true, erasure: 'done', counts: { allergies: 1 } });
     expect(await allergies(familyId)).toEqual([{ consentUserId: owner.userId }]);
     await withdraw(familyId, second, true).expect(404);
     await withdraw(familyId, second).expect(404);
@@ -144,7 +201,7 @@ describe('withdrawing', () => {
     const { familyId, owner } = await withData();
     await grant(familyId, owner, 'DOCUMENT_PARSING').expect(201);
     const done = await withdraw(familyId, owner, true, 'DOCUMENT_PARSING').expect(200);
-    expect(done.body).toEqual({ withdrawn: true, counts: {} });
+    expect(done.body).toEqual({ withdrawn: true, erasure: 'done', counts: {} });
     expect(await allergies(familyId)).toHaveLength(2);
   });
 
@@ -156,7 +213,7 @@ describe('withdrawing', () => {
       {
         userId: owner.userId,
         kind: 'consent.withdrawn',
-        params: { userId: second.userId, consentKind: 'HEALTH_DATA' },
+        params: { userId: second.userId, consentKind: 'HEALTH_DATA', erasure: 'done' },
       },
     ]);
     await t.app.get(JobRunner).tick();
@@ -190,7 +247,11 @@ describe('withdrawing', () => {
       expect(withdrawal).toBeUndefined();
     });
     await pending;
-    expect(withdrawal!.body).toEqual({ withdrawn: true, counts: { allergies: 1 } });
+    expect(withdrawal!.body).toEqual({
+      withdrawn: true,
+      erasure: 'done',
+      counts: { allergies: 1 },
+    });
     expect(await allergies(familyId)).toEqual([]);
     await expect(write(family, owner)).rejects.toMatchObject({ code: 'CONSENT_REQUIRED' });
   });
@@ -202,7 +263,13 @@ describe('withdrawing', () => {
       data: { id: exportId, familyId, requestedBy: second.userId, reason: 'PARENT_REMOVED' },
     });
     const done = await withdraw(familyId, owner, true).expect(200);
-    expect(done.body).toEqual({ withdrawn: true, counts: { allergies: 2 } });
+    expect(done.body).toEqual({
+      withdrawn: true,
+      erasure: 'scheduled',
+      counts: { allergies: 2 },
+    });
+    const [notice] = await t.prisma.notice.findMany({ where: { familyId } });
+    expect(notice!.params).toMatchObject({ erasure: 'scheduled' });
     expect(await allergies(familyId)).toHaveLength(2);
 
     const runner = t.app.get(JobRunner);

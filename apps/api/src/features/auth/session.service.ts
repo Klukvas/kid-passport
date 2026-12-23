@@ -10,7 +10,7 @@ import {
   newToken,
 } from '../../core/auth/tokens.js';
 import { ApiError } from '../../core/http/errors.js';
-import { PrismaService, type Db, type Tx } from '../../core/prisma/prisma.service.js';
+import { PrismaService, type Tx } from '../../core/prisma/prisma.service.js';
 import { type Prisma, type SessionKind } from '../../generated/prisma/client.js';
 
 export interface IssuedSession {
@@ -128,18 +128,20 @@ export class SessionService {
   async revoke(
     where: Prisma.SessionWhereInput,
     reason: 'logout' | 'user' | 'refresh_reuse',
-    db: Db = this.prisma,
+    tx?: Tx,
   ): Promise<number> {
-    const sessions = await db.session.findMany({
+    // A revoked session never keeps its device: both or neither.
+    if (!tx) return this.prisma.$transaction((own) => this.revoke(where, reason, own));
+    const sessions = await tx.session.findMany({
       where: { ...where, revokedAt: null },
       select: { id: true },
     });
     const ids = sessions.map((session) => session.id);
-    await db.session.updateMany({
+    await tx.session.updateMany({
       where: { id: { in: ids }, revokedAt: null },
       data: { revokedAt: new Date(), revokedReason: reason },
     });
-    await db.device.deleteMany({ where: { sessionId: { in: ids } } });
+    await tx.device.deleteMany({ where: { sessionId: { in: ids } } });
     return ids.length;
   }
 

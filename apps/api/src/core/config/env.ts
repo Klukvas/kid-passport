@@ -1,4 +1,4 @@
-import { isIP } from 'node:net';
+import { BlockList, isIP } from 'node:net';
 import { z } from 'zod';
 
 export const ENV = Symbol('ENV');
@@ -106,13 +106,26 @@ function isSampleKey(key: Buffer): boolean {
   return new Set(key).size < 8 || readable || sequential || repeated;
 }
 
-/** A whole address or an address with a prefix length; "trust everyone" (/0) is refused. */
+const MAPPED_IPV4 = new BlockList();
+MAPPED_IPV4.addSubnet('::ffff:0:0', 96, 'ipv6');
+
+/**
+ * A whole address or a range of proxies. Ranges that amount to "trust everyone" are refused:
+ * IPv4 wider than /8 (also written as IPv4-mapped IPv6), IPv6 wider than /7 and any IPv6 range
+ * that holds all of the mapped IPv4 addresses.
+ */
 function isProxyAddress(entry: string): boolean {
-  const [address, prefix, ...rest] = entry.split('/');
-  const family = isIP(address!);
-  if (!family || rest.length > 0) return false;
+  const [address = '', prefix, ...rest] = entry.split('/');
+  const family = isIP(address);
+  if (!family || address.includes('%') || rest.length > 0) return false;
   if (prefix === undefined) return true;
-  return /^\d{1,3}$/.test(prefix) && +prefix > 0 && +prefix <= (family === 4 ? 32 : 128);
+  const bits = Number(prefix);
+  if (!/^\d{1,3}$/.test(prefix) || bits > (family === 4 ? 32 : 128)) return false;
+  if (family === 4) return bits >= 8;
+  if (MAPPED_IPV4.check(address, 'ipv6')) return bits >= 96 + 8;
+  const range = new BlockList();
+  range.addSubnet(address, bits, 'ipv6');
+  return bits >= 7 && !range.check('::ffff:0:0', 'ipv6');
 }
 
 function decodeKey(value: string): Buffer | null {

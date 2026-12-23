@@ -7,10 +7,11 @@ import {
   calendarVariantSchema,
   childStatusSchema,
   idSchema,
-  optionalText,
+  optionalLine,
   plainDateSchema,
-  requiredText,
+  requiredLine,
   sexSchema,
+  withoutControls,
 } from './common.js';
 
 /** Not in the future, and the child has not come of age by `today`. */
@@ -39,8 +40,8 @@ export const childCalendarSchema = z
   .superRefine(checkCalendar);
 
 const childFields = (today: PlainDateString) => ({
-  firstName: requiredText(60),
-  lastName: optionalText(60),
+  firstName: requiredLine(60),
+  lastName: optionalLine(60),
   birthDate: birthDateSchema(today),
   sex: sexSchema.nullable().optional(),
   calendarCountry: calendarCountrySchema.nullable().optional(),
@@ -57,9 +58,7 @@ export const updateChildSchemaFor = (today: PlainDateString) =>
 // Separate routes: the blood group stays editable on every plan, notes do not.
 export const putBloodGroupSchema = z.strictObject({ bloodGroup: bloodGroupSchema.nullable() });
 export const putNotesSchema = z.strictObject({
-  notes: z
-    .string()
-    .trim()
+  notes: withoutControls(z.string().trim(), { multiline: true })
     .max(4000, 'too_long')
     .nullable()
     .transform((value) => value || null),

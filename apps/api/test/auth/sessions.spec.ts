@@ -28,7 +28,8 @@ describe('refresh rotation', () => {
     const second = await pair(first.refreshToken);
     expect(second.refreshToken).not.toBe(first.refreshToken);
     await me(second.accessToken).expect(200);
-    await me(first.accessToken).expect(401);
+    // Not SESSION_REVOKED: the client refreshes and keeps its cache.
+    expect(await code(me(first.accessToken))).toBe('UNAUTHENTICATED');
   });
 
   it('expires the access token after 15 minutes', async () => {

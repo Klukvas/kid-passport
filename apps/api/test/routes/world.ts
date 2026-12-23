@@ -10,20 +10,22 @@ export const ACTORS = [
   'expiredNanny',
   'removed',
   'stranger',
+  /** The owner of a family that is being purged. */
+  'purgingFamily',
   'anonymous',
 ] as const;
 export type Actor = (typeof ACTORS)[number];
 export type Expected = Record<Actor, number>;
 
+type Statuses = [number, number, number, number, number, number, number, number, number];
+
 /** Statuses in the order of `ACTORS`. */
-export const table = (
-  ...statuses: [number, number, number, number, number, number, number, number]
-) => Object.fromEntries(ACTORS.map((actor, i) => [actor, statuses[i]])) as Expected;
+export const table = (...statuses: Statuses) =>
+  Object.fromEntries(ACTORS.map((actor, i) => [actor, statuses[i]])) as Expected;
 
 export const everyone = (status: number) =>
-  table(status, status, status, status, status, status, status, status);
-export const signedIn = (status: number) =>
-  table(status, status, status, status, status, status, status, 401);
+  Object.fromEntries(ACTORS.map((actor) => [actor, status])) as Expected;
+export const signedIn = (status: number): Expected => ({ ...everyone(status), anonymous: 401 });
 
 /** A fresh family for one request, so that destructive routes do not disturb each other. */
 export interface World {
@@ -78,6 +80,10 @@ export async function buildWorld(t: TestApp, actor: Actor, paid = false): Promis
     stranger: async () => {
       const other = await createKeyedFamily(t);
       return createPerson(t, { familyId: other.familyId, role: 'PARENT', isOwner: true });
+    },
+    purgingFamily: async () => {
+      await t.prisma.family.update({ where: { id: familyId }, data: { status: 'PURGING' } });
+      return owner;
     },
     anonymous: async () => null,
   };

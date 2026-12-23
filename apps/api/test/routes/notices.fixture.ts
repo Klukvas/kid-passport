@@ -6,7 +6,7 @@ export default [
   {
     // A notice of the owner.
     route: 'POST /me/notices/:noticeId/read',
-    expected: table(200, 404, 404, 404, 404, 404, 404, 401),
+    expected: table(200, 404, 404, 404, 404, 404, 404, 200, 401),
     arrange: async ({ t, owner, familyId }) => {
       const id = randomUUID();
       await t.prisma.notice.create({

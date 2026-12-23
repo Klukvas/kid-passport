@@ -8,6 +8,7 @@ import { describeError } from '../../core/logging/redact.js';
 import { MAIL, type MailProvider } from '../../core/mail/mail.js';
 import { captureError, captureSignal } from '../../core/monitoring/monitoring.js';
 import { PrismaService, type Tx } from '../../core/prisma/prisma.service.js';
+import { addressSubject } from '../../core/rate-limit/address-subject.js';
 import { RateLimiter } from '../../core/rate-limit/rate-limiter.js';
 import { type Locale, type User } from '../../generated/prisma/client.js';
 import { loginCodeMail } from './code-mail.js';
@@ -165,10 +166,11 @@ export class LoginCodeService implements BeforeApplicationShutdown {
 
   /** All limits of POST /auth/code. */
   private async limitRequest(email: string, ip: string): Promise<void> {
-    const pair = `${email}|${ip}`;
+    const address = addressSubject(ip);
+    const pair = `${email}|${address}`;
     await this.limiter.consume({
       action: 'code-request-ip',
-      subject: ip,
+      subject: address,
       limit: 30,
       windowSeconds: 3600,
     });
@@ -198,7 +200,7 @@ export class LoginCodeService implements BeforeApplicationShutdown {
   private async limitVerify(ip: string): Promise<void> {
     await this.limiter.consume({
       action: 'code-verify-ip',
-      subject: ip,
+      subject: addressSubject(ip),
       limit: 30,
       windowSeconds: 3600,
     });
