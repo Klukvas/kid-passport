@@ -14,7 +14,12 @@ import { type MembershipContext } from '../../core/http/request.js';
 import { JobHandler } from '../../core/jobs/job-handler.js';
 import { JobsService } from '../../core/jobs/jobs.service.js';
 import { MAIL, type MailProvider } from '../../core/mail/mail.js';
-import { PrismaService, type Db, type Tx } from '../../core/prisma/prisma.service.js';
+import {
+  allowLongStatements,
+  PrismaService,
+  type Db,
+  type Tx,
+} from '../../core/prisma/prisma.service.js';
 import { ConsentEraser } from '../../core/registries/registries.js';
 import { type Consent as ConsentRow } from '../../generated/prisma/client.js';
 import { currentMember } from '../families/write-checks.js';
@@ -25,6 +30,8 @@ import { consentWithdrawnMail } from './withdrawal-mail.js';
 const SNAPSHOT_WAIT_MS = 24 * 3_600_000;
 const SNAPSHOT_RETRY_MS = 5 * 60_000;
 const ERASE_TIMEOUT_MS = 30_000;
+/** An erasure waits out the writes of the family and deletes many rows. */
+const ERASE_LIMITS = { statementMs: ERASE_TIMEOUT_MS, lockMs: 10_000 };
 
 /** The owner erases everything of the kind in the family, a second parent their own rows. */
 type WithdrawalScope = { all: true } | { consentUserId: string };
@@ -131,6 +138,7 @@ export class ConsentsService {
     }
     return this.prisma.$transaction(
       async (tx) => {
+        await allowLongStatements(tx, ERASE_LIMITS);
         await lockForConsentChange(tx, familyId);
         // The guard read the membership before the lock: ownership or the role may have changed.
         const membership = await currentMember(tx, familyId, userId, 'consents.manage');
@@ -186,6 +194,7 @@ export class ConsentsService {
     const whose: WithdrawalScope = writer === 'all' ? { all: true } : { consentUserId: writer };
     await this.prisma.$transaction(
       async (tx) => {
+        await allowLongStatements(tx, ERASE_LIMITS);
         const consent = await tx.consent.findUnique({ where: { id: consentId } });
         if (!consent?.withdrawnAt) return;
         const { familyId, kind, withdrawnAt } = consent;

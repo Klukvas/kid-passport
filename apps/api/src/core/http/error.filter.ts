@@ -12,8 +12,11 @@ import { Prisma } from '../../generated/prisma/client.js';
 import { SessionAuth } from '../auth/session-auth.service.js';
 import { AccessHeader } from '../authz/access-header.service.js';
 import { describeError } from '../logging/redact.js';
-import { captureError } from '../monitoring/monitoring.js';
+import { captureError, captureSignal } from '../monitoring/monitoring.js';
+import { isDatabaseBusy } from '../prisma/prisma.service.js';
 import { ApiError } from './errors.js';
+
+const BUSY_RETRY_SECONDS = 5;
 
 const BY_STATUS: Partial<Record<number, ErrorCode>> = {
   401: 'UNAUTHENTICATED',
@@ -30,6 +33,11 @@ function toApiError(exception: unknown): ApiError {
   if (exception instanceof Prisma.PrismaClientKnownRequestError) {
     if (exception.code === 'P2002') return new ApiError('CONFLICT');
     if (exception.code === 'P2025') return new ApiError('NOT_FOUND');
+  }
+  // A lock or a full pool, in the guard as well as in a handler: worth another try soon.
+  if (isDatabaseBusy(exception)) {
+    captureSignal('database_busy');
+    return new ApiError('UNAVAILABLE', { retryAfterSeconds: BUSY_RETRY_SECONDS });
   }
   // Framework and body-parser errors carry a status.
   const status =
