@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, type OnApplicationShutdown } from '@nestjs/common';
 import { publicEmergencyCardSchema, publicEmergencyParamsSchema } from '@kp/shared';
 import { AuditService } from '../../core/audit/audit.service.js';
 import { hashToken } from '../../core/auth/tokens.js';
@@ -21,6 +21,8 @@ import { Gate } from './gate.js';
 const ACCOUNTING_MS = 1500;
 /** How long accounting may wait for its turn; after the first part of that without the reader. */
 const QUEUE_MS = 30_000;
+/** How long a shutdown waits for the openings still in line. */
+const DRAIN_MS = 5000;
 /**
  * One connection of the page's own pool for each part of the accounting, so that at least one is
  * left for reading the card while all three hang.
@@ -42,7 +44,9 @@ export interface FoundLink {
 }
 
 @Injectable()
-export class PublicService {
+export class PublicService implements OnApplicationShutdown {
+  private readonly pending = new Set<Promise<unknown>>();
+
   constructor(
     private readonly db: PublicPagePrisma,
     private readonly crypto: FamilyCryptoService,
@@ -160,6 +164,8 @@ export class PublicService {
       captureSignal('emergency_accounting_failed', { part });
       return null;
     });
+    this.pending.add(work);
+    void work.then(() => this.pending.delete(work));
     let timer: NodeJS.Timeout | undefined;
     const patience = new Promise<null>((resolve) => {
       timer = setTimeout(() => resolve(null), ACCOUNTING_MS);
@@ -169,6 +175,20 @@ export class PublicService {
     } finally {
       clearTimeout(timer);
     }
+  }
+
+  /** The server takes no requests any more: the line is emptied, then the connections close. */
+  async onApplicationShutdown(): Promise<void> {
+    let timer: NodeJS.Timeout | undefined;
+    const deadline = new Promise((resolve) => {
+      timer = setTimeout(resolve, DRAIN_MS);
+    });
+    await Promise.race([Promise.all(this.pending), deadline]);
+    clearTimeout(timer);
+    if (this.pending.size > 0) {
+      captureSignal('emergency_accounting_lost', { count: String(this.pending.size) });
+    }
+    await this.db.$disconnect();
   }
 
   private async inTurn<T>(part: Part, run: (tx: Tx) => Promise<T>): Promise<T> {

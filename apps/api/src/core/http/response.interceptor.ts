@@ -4,6 +4,7 @@ import {
   type ExecutionContext,
   type NestInterceptor,
 } from '@nestjs/common';
+import { ACCESS_HEADER } from '@kp/shared';
 import { type Request, type Response } from 'express';
 import { from, mergeMap, type Observable } from 'rxjs';
 import { AuditService } from '../audit/audit.service.js';
@@ -48,13 +49,15 @@ export class ResponseInterceptor implements NestInterceptor {
 
   /**
    * The write is committed: an error here would make the client repeat it. The header from before
-   * the handler stays, and the next response corrects it.
+   * the handler may be out of date and make the device erase a family it has just got; without a
+   * header it erases nothing, and the next response brings a new one.
    */
   private async refreshHeader(request: Request, response: Response): Promise<void> {
     try {
       await this.accessHeader.apply(request, response);
     } catch {
-      captureSignal('access_header_stale');
+      response.removeHeader(ACCESS_HEADER);
+      captureSignal('access_header_missing');
     }
   }
 }
