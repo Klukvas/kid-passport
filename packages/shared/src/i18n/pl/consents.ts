@@ -26,4 +26,7 @@ export const consents = {
   recordsToDelete_few: 'Zostaną usunięte {{count}} wpisy.',
   recordsToDelete_many: 'Zostanie usuniętych {{count}} wpisów.',
   recordsToDelete_other: 'Zostanie usunięte {{count}} wpisu.',
+  withdrawnNoticeTitle: 'Zgoda wycofana',
+  withdrawnNoticeText:
+    'Drugi rodzic wycofał zgodę. Usunięto wpisy przechowywane tylko na jej podstawie.',
 } as const;
