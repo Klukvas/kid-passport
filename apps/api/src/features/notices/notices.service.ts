@@ -17,10 +17,12 @@ export interface NewNotice {
 export class NoticesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(notice: NewNotice, db: Db = this.prisma): Promise<void> {
-    await db.notice.createMany({
+  /** False when the notice already existed. */
+  async create(notice: NewNotice, db: Db = this.prisma): Promise<boolean> {
+    const { count } = await db.notice.createMany({
       data: [{ id: randomUUID(), ...notice }],
       skipDuplicates: true,
     });
+    return count === 1;
   }
 }

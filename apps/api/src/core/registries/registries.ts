@@ -67,6 +67,11 @@ export class ConsentEraser {
     this.erasers.push(eraser);
   }
 
+  /** What a reassigner has to cover as well, as "KIND/section". */
+  sections(): string[] {
+    return this.erasers.map(({ kind, section }) => `${kind}/${section}`);
+  }
+
   count(db: Db, kind: ConsentKind, scope: ErasureScope) {
     return this.collect(kind, scope, (eraser) => eraser.count(db, scope));
   }
@@ -84,6 +89,51 @@ export class ConsentEraser {
     const counts: Record<string, number> = {};
     for (const eraser of this.erasers.filter((e) => e.kind === kind)) {
       counts[eraser.section] = (counts[eraser.section] ?? 0) + (await apply(eraser));
+    }
+    return counts;
+  }
+}
+
+/** Rows that pass from a parent whose membership ended to the other one (plan 2.6). */
+export interface Handover {
+  familyId: string;
+  from: string;
+  to: string;
+  /** Older rows are waiting to be erased after a withdrawal and must not change hands. */
+  createdAfter?: Date;
+}
+
+export interface Reassigner {
+  kind: ConsentKind;
+  /** The same key as the eraser of these rows. */
+  section: string;
+  reassign(tx: Tx, handover: Handover): Promise<number>;
+}
+
+/**
+ * Every feature that registers an eraser registers a reassigner too: without one its rows would
+ * stay under the consent of someone who is no longer a parent. A test compares the two.
+ */
+@Injectable()
+export class ConsentReassigner {
+  private readonly reassigners: Reassigner[] = [];
+
+  register(reassigner: Reassigner): void {
+    this.reassigners.push(reassigner);
+  }
+
+  sections(): string[] {
+    return this.reassigners.map(({ kind, section }) => `${kind}/${section}`);
+  }
+
+  async reassign(tx: Tx, kind: ConsentKind, handover: Handover) {
+    // An empty id would move rows of other families or of the other parent.
+    if (!handover.familyId || !handover.from || !handover.to) {
+      throw new Error('handover: an id is missing');
+    }
+    const counts: Record<string, number> = {};
+    for (const one of this.reassigners.filter((r) => r.kind === kind)) {
+      counts[one.section] = (counts[one.section] ?? 0) + (await one.reassign(tx, handover));
     }
     return counts;
   }

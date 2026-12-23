@@ -7,6 +7,7 @@ import {
   calendarVariantSchema,
   childStatusSchema,
   idSchema,
+  instantSchema,
   optionalLine,
   plainDateSchema,
   requiredLine,
@@ -99,3 +100,21 @@ export type CreateChild = z.input<ReturnType<typeof createChildSchemaFor>>;
 export type ChildSummary = z.infer<typeof childSummarySchema>;
 export type ChildDetail = z.infer<typeof childDetailSchema>;
 export type BloodGroup = z.infer<typeof bloodGroupSchema>;
+
+export const deletedChildListSchema = z.strictObject({
+  children: z.array(
+    z.strictObject({
+      id: idSchema,
+      firstName: z.string(),
+      birthDate: plainDateSchema,
+      deletedAt: instantSchema,
+      /** Restoring is possible until this moment. */
+      restoreUntil: instantSchema,
+    }),
+  ),
+});
+export const childStateSchema = z.strictObject({
+  id: idSchema,
+  status: childStatusSchema,
+  writable: z.boolean(),
+});

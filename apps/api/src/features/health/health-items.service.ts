@@ -41,6 +41,7 @@ interface Rows {
   findFirst(args: object): Promise<Row | null>;
   create(args: { data: object }): Promise<Row>;
   update(args: { where: object; data: object }): Promise<Row>;
+  updateMany(args: { where: object; data: object }): Promise<{ count: number }>;
   deleteMany(args: { where: object }): Promise<{ count: number }>;
   count(args: { where: object }): Promise<number>;
 }

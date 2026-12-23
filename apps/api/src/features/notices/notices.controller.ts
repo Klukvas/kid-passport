@@ -18,7 +18,11 @@ export class NoticesController {
   @Get()
   async list(@CurrentAuth() auth: AuthContext) {
     const notices = await this.prisma.notice.findMany({
-      where: { userId: auth.userId },
+      where: {
+        userId: auth.userId,
+        // A family that is being purged is gone for every purpose.
+        OR: [{ familyId: null }, { family: { status: { not: 'PURGING' } } }],
+      },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: PAGE,
     });

@@ -1,5 +1,10 @@
 import { Injectable, type OnModuleInit } from '@nestjs/common';
-import { ChildPurger, ConsentEraser, type ErasureScope } from '../../core/registries/registries.js';
+import {
+  ChildPurger,
+  ConsentEraser,
+  ConsentReassigner,
+  type ErasureScope,
+} from '../../core/registries/registries.js';
 import { type Prisma } from '../../generated/prisma/client.js';
 import { FileCleanup } from './file-cleanup.js';
 
@@ -21,6 +26,7 @@ export class ChildData implements OnModuleInit {
     private readonly eraser: ConsentEraser,
     private readonly purger: ChildPurger,
     private readonly files: FileCleanup,
+    private readonly reassigner: ConsentReassigner,
   ) {}
 
   onModuleInit(): void {
@@ -33,6 +39,21 @@ export class ChildData implements OnModuleInit {
           const { count } = await tx.child.updateMany({
             where: covered(scope, field),
             data: { [field.value]: null, [field.setter]: null, [field.setAt]: null },
+          });
+          return count;
+        },
+      });
+      this.reassigner.register({
+        kind: 'HEALTH_DATA',
+        section: field.section,
+        reassign: async (tx, { familyId, from, to, createdAfter }) => {
+          const { count } = await tx.child.updateMany({
+            where: {
+              familyId,
+              [field.setter]: from,
+              ...(createdAfter && { [field.setAt]: { gte: createdAfter } }),
+            },
+            data: { [field.setter]: to },
           });
           return count;
         },

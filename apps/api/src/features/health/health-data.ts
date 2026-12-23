@@ -1,5 +1,11 @@
 import { Injectable, type OnModuleInit } from '@nestjs/common';
-import { ChildPurger, ConsentEraser, type ErasureScope } from '../../core/registries/registries.js';
+import {
+  ChildPurger,
+  ConsentEraser,
+  ConsentReassigner,
+  type ErasureScope,
+  type Handover,
+} from '../../core/registries/registries.js';
 import { HEALTH_KINDS, type HealthKind } from './health-items.service.js';
 
 /**
@@ -11,6 +17,7 @@ export class HealthData implements OnModuleInit {
   constructor(
     private readonly eraser: ConsentEraser,
     private readonly purger: ChildPurger,
+    private readonly reassigner: ConsentReassigner,
   ) {}
 
   onModuleInit(): void {
@@ -21,6 +28,11 @@ export class HealthData implements OnModuleInit {
         section: kind,
         count: (db, scope) => rows(db).count({ where: covered(scope) }),
         erase: async (tx, scope) => (await rows(tx).deleteMany({ where: covered(scope) })).count,
+      });
+      this.reassigner.register({
+        kind: 'HEALTH_DATA',
+        section: kind,
+        reassign: async (tx, handover) => (await rows(tx).updateMany(handedOver(handover))).count,
       });
       this.purger.register(async (tx, scope) => {
         await rows(tx).deleteMany({ where: { ...scope } });
@@ -33,4 +45,13 @@ export const covered = ({ familyId, consentUserId, createdBefore }: ErasureScope
   familyId,
   ...(consentUserId !== undefined && { consentUserId }),
   ...(createdBefore && { createdAt: { lt: createdBefore } }),
+});
+
+export const handedOver = ({ familyId, from, to, createdAfter }: Handover) => ({
+  where: {
+    familyId,
+    consentUserId: from,
+    ...(createdAfter && { createdAt: { gte: createdAfter } }),
+  },
+  data: { consentUserId: to },
 });

@@ -20,7 +20,12 @@ import { FakeMail, MAIL, ResendMail, type MailProvider } from './mail/mail.js';
 import { PrismaService } from './prisma/prisma.service.js';
 import { disabled } from './providers/select.js';
 import { RateLimiter } from './rate-limit/rate-limiter.js';
-import { ChildPurger, ConsentEraser, MembershipEnded } from './registries/registries.js';
+import {
+  ChildPurger,
+  ConsentEraser,
+  ConsentReassigner,
+  MembershipEnded,
+} from './registries/registries.js';
 import { FsStorage } from './storage/fs-storage.js';
 import { S3Storage } from './storage/s3-storage.js';
 import { STORAGE, type Storage } from './storage/storage.js';
@@ -59,6 +64,7 @@ const services = [
   JobsService,
   JobRunner,
   ConsentEraser,
+  ConsentReassigner,
   ChildPurger,
   MembershipEnded,
 ];

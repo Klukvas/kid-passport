@@ -2,7 +2,8 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { ENV, type Env } from '../config/env.js';
 
-export type HmacPurpose = 'login-code' | 'login-email' | 'invite-code' | 'csrf' | 'rate-limit';
+export type HmacPurpose =
+  'login-code' | 'login-email' | 'invite-code' | 'csrf' | 'rate-limit' | 'transfer-objection';
 
 /** Keyed hashes under APP_HMAC_KEY; the purpose label keeps the uses apart. */
 @Injectable()

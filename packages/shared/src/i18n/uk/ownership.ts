@@ -1,2 +1,12 @@
-// Filled by package 4.
-export const ownership = {} as const;
+export const ownership = {
+  title: 'Передача сім’ї',
+  direct: 'Передати права власника',
+  recovery: 'Попросити права власника',
+  recoveryText: 'Власник отримає листи. Без заперечення права перейдуть через 14 днів.',
+  pending: 'Права перейдуть {{date}}',
+  object: 'Заперечити',
+  cancel: 'Скасувати запит',
+  blockedUntil: 'Новий запит можливий з {{date}}',
+  ownsAnother: 'Ця людина вже є власником іншої сім’ї.',
+  objected: 'Заперечення прийнято.',
+} as const;

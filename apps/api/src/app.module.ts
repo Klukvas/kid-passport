@@ -38,6 +38,8 @@ const features = [
   FamiliesModule,
   ConsentsModule,
   NoticesModule,
+  // Before ChildrenModule: GET children/deleted must be matched before children/:childId.
+  ChildLifecycleModule,
   ChildrenModule,
   HealthModule,
   DoctorsModule,
@@ -52,7 +54,6 @@ const features = [
   MembersModule,
   InvitesModule,
   OwnershipModule,
-  ChildLifecycleModule,
   AuditModule,
   SizesModule,
   GiftsModule,
