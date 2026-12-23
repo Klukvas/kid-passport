@@ -2,6 +2,8 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { unlinkSync } from 'node:fs';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { createServer, type Server } from 'node:http';
+import { type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PassThrough, Readable } from 'node:stream';
@@ -13,6 +15,7 @@ import { cipherSizeOf } from '../../src/core/crypto/file-stream.js';
 import { FakeStorage } from '../../src/core/storage/fake-storage.js';
 import { FsStorage } from '../../src/core/storage/fs-storage.js';
 import { readEncrypted } from '../../src/core/storage/read-encrypted.js';
+import { S3Storage } from '../../src/core/storage/s3-storage.js';
 import { type Storage } from '../../src/core/storage/storage.js';
 
 const stream = (data: Buffer) => Readable.from([data], { objectMode: false });
@@ -87,6 +90,61 @@ it('closes the source when the decrypted stream is dropped, also before any read
   plain.destroy();
   await once(plain, 'close');
   expect(source.destroyed).toBe(true);
+});
+
+it('closes a stalled source as soon as the reader gives up', async () => {
+  // Nothing is ever written: the download from the storage has stopped half-way.
+  const source = new PassThrough();
+  const storage = {
+    size: async () => cipherSizeOf(5),
+    get: async () => source,
+  } as unknown as Storage;
+  const cipher = new FamilyCipher(randomUUID(), randomBytes(32));
+  const file = { id: randomUUID(), storageKey: 'x', salt: randomBytes(32) };
+  const plain = await readEncrypted(storage, cipher, { ...file, cipherSize: cipherSizeOf(5) });
+  plain.on('data', () => undefined);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  const closed = once(plain, 'close');
+  plain.destroy();
+  expect(source.destroyed).toBe(true);
+  await closed;
+});
+
+describe('s3 storage with a silent server', () => {
+  let server: Server;
+  let storage: S3Storage;
+
+  beforeAll(async () => {
+    server = createServer((request, response) => {
+      // "stalls" starts a body and stops; everything else is never answered.
+      if (request.url?.includes('stalls')) {
+        response.writeHead(200, { 'content-length': '1000' });
+        response.write('start');
+      }
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    storage = new S3Storage({
+      endpoint: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+      region: 'eu-central-1',
+      bucket: 'bucket',
+      accessKeyId: 'test',
+      secretAccessKey: 'test',
+      forcePathStyle: true,
+      timeoutMs: 200,
+    });
+  });
+  afterAll(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+
+  it('gives up on a request that gets no response', async () => {
+    await expect(storage.get('silent')).rejects.toThrow(/timeout|timed out/i);
+  });
+
+  it('gives up on a body that stops arriving', async () => {
+    await expect(buffer(await storage.get('stalls'))).rejects.toThrow(/timeout|timed out|aborted/i);
+  });
 });
 
 it('leaves no partial object when the source fails', async () => {

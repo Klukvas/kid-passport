@@ -128,6 +128,30 @@ describe('ConsentEraser', () => {
     });
   });
 
+  it('refuses a scope with an empty or contradictory part', async () => {
+    const registry = setup('strict');
+    const consentUserId = randomUUID();
+    for (const scope of [
+      { familyId: '', all: true },
+      { familyId: undefined, consentUserId },
+      { familyId: family, all: true, consentUserId },
+      { familyId: family, all: true, consentUserId: undefined },
+      { familyId: family, consentUserId, createdBefore: undefined },
+      { familyId: family, all: true, createdBefore: null },
+    ]) {
+      await expect(
+        t.prisma.$transaction((tx) =>
+          registry.erase(tx, 'HEALTH_DATA', scope as unknown as ErasureScope),
+        ),
+      ).rejects.toThrow(/erasure scope/);
+    }
+    expect(await traces('strict')).toEqual([]);
+    const createdBefore = new Date();
+    expect(
+      await registry.count(t.prisma, 'DOCUMENTS', { familyId: family, all: true, createdBefore }),
+    ).toEqual({ documents: 4 });
+  });
+
   it('rolls back the withdrawal when one eraser fails', async () => {
     const registry = setup('broken', 'visits');
     await expect(

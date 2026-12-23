@@ -63,6 +63,8 @@ export class JobRunner implements OnApplicationBootstrap, BeforeApplicationShutd
   private readonly active = new Map<Promise<void>, () => void>();
   /** The last claim left work behind, so a free slot is filled without waiting for the timer. */
   private backlog = false;
+  /** Counts shutdowns, so that a poll can tell that one began while it was claiming. */
+  private stops = 0;
   shutdownMs = SHUTDOWN_MS;
 
   constructor(
@@ -99,6 +101,7 @@ export class JobRunner implements OnApplicationBootstrap, BeforeApplicationShutd
     clearInterval(this.timer);
     this.timer = undefined;
     this.backlog = false;
+    this.stops += 1;
     let deadline: NodeJS.Timeout | undefined;
     await Promise.race([
       Promise.resolve(this.polling).then(() => Promise.allSettled(this.active.keys())),
@@ -182,6 +185,8 @@ export class JobRunner implements OnApplicationBootstrap, BeforeApplicationShutd
         finishedAt: dead ? now : null,
         runAt: new Date(now.getTime() + retryDelayMs(job.attempts)),
         lockedUntil: null,
+        // A renewal still under way must not lease the job again and delay the retry.
+        lockToken: null,
         // Never the message: it may quote the data.
         lastError: `${error instanceof Error ? error.name : typeof error}${typeof code === 'string' ? ` ${code}` : ''}`,
       },
@@ -241,11 +246,14 @@ export class JobRunner implements OnApplicationBootstrap, BeforeApplicationShutd
 
   /** Claims what fits into the free slots and starts it, without waiting for the jobs. */
   private async poll(now: Date): Promise<Promise<void>[]> {
+    const { stops } = this;
     this.backlog = false;
     await this.schedulePeriodic(now);
     await this.buryExhausted(now);
     const free = CONCURRENCY - this.active.size;
     const claimed = free > 0 ? await this.claim(now, free) : [];
+    // Claimed too late: nothing would wait for these jobs, and their lease brings them back.
+    if (stops !== this.stops) return [];
     this.backlog = claimed.length === free;
     return claimed.map((job) => {
       const run = this.run(job);
