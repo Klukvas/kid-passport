@@ -1,12 +1,20 @@
 import { z } from 'zod';
 import { type PlainDateString } from '../time/index.js';
 import { childDetailSchema, createChildSchemaFor } from './children.js';
-import { idSchema, instantSchema, optionalText, roleSchema } from './common.js';
+import { idSchema, instantSchema, roleSchema, withoutControls } from './common.js';
+
+/** One line, unlike the default of `optionalText`. */
+const name = (max: number) =>
+  withoutControls(z.string().trim())
+    .max(max, 'too_long')
+    .nullable()
+    .transform((value) => value || null)
+    .optional();
 
 const familyFields = {
-  name: optionalText(80),
+  name: name(80),
   /** How the creator is shown to other members. */
-  displayName: optionalText(60),
+  displayName: name(60),
 };
 
 /** A family is created together with its first child. */

@@ -1,11 +1,18 @@
 import { z } from 'zod';
-import { idSchema, instantSchema, optionalText, requiredText } from './common.js';
+import {
+  idSchema,
+  instantSchema,
+  optionalLine,
+  optionalText,
+  requiredLine,
+  requiredText,
+} from './common.js';
 
 const position = z.number().int().min(0).max(1000).optional();
 const stored = { id: idSchema, position: z.number().int(), updatedAt: instantSchema };
 
 export const createAllergySchema = z.strictObject({
-  allergen: requiredText(200),
+  allergen: requiredLine(200),
   reaction: optionalText(1000),
   action: optionalText(1000),
   position,
@@ -20,8 +27,8 @@ export const allergySchema = z.object({
 export const allergyListSchema = z.object({ allergies: z.array(allergySchema) });
 
 export const createMedicationSchema = z.strictObject({
-  name: requiredText(200),
-  dosage: optionalText(200),
+  name: requiredLine(200),
+  dosage: optionalLine(200),
   note: optionalText(1000),
   position,
 });

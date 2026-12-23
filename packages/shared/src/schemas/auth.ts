@@ -6,6 +6,7 @@ import {
   localeSchema,
   timeZoneSchema,
   localTimeSchema,
+  withoutControls,
 } from './common.js';
 
 export const userSchema = z.object({
@@ -18,7 +19,7 @@ export const userSchema = z.object({
 });
 
 export const requestCodeSchema = z.strictObject({ email: emailSchema, locale: localeSchema });
-/** Six digits normally; twelve after many failed attempts. */
+/** Six digits normally; twelve after many failed attempts and for the store review login. */
 export const CODE_LENGTHS = [6, 12] as const;
 export const requestCodeResponseSchema = z.object({
   challengeId: idSchema,
@@ -28,10 +29,9 @@ export const requestCodeResponseSchema = z.object({
 export const verifyCodeSchema = z.strictObject({
   challengeId: idSchema,
   email: emailSchema,
-  // The store review code (REVIEW_LOGIN_CODE) may contain letters.
-  code: z.string().regex(/^(\d{6}|[A-Za-z0-9_-]{12,64})$/, 'invalid_code'),
+  code: z.string().regex(/^(\d{6}|\d{12})$/, 'invalid_code'),
   client: z.enum(['mobile', 'web']),
-  deviceLabel: z.string().trim().max(80, 'too_long').optional(),
+  deviceLabel: withoutControls(z.string().trim()).max(80, 'too_long').optional(),
   locale: localeSchema.optional(),
   timezone: timeZoneSchema.optional(),
 });

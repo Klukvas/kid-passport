@@ -26,4 +26,15 @@ export const consents = {
   recordsToDelete_few: 'Zostaną usunięte {{count}} wpisy.',
   recordsToDelete_many: 'Zostanie usuniętych {{count}} wpisów.',
   recordsToDelete_other: 'Zostanie usunięte {{count}} wpisu.',
+  withdrawnNoticeTitle: 'Zgoda wycofana',
+  withdrawnNoticeText: {
+    done: 'Drugi rodzic wycofał zgodę. Usunięto wpisy przechowywane tylko na jej podstawie.',
+    scheduled:
+      'Drugi rodzic wycofał zgodę. Wpisy przechowywane tylko na jej podstawie zostaną usunięte w ciągu 24 godzin.',
+  },
+  withdrawnResult: {
+    done: 'Zgoda wycofana.',
+    scheduled:
+      'Zgoda wycofana. Wpisy zostaną usunięte w ciągu 24 godzin, gdy będzie gotowa kopia danych dla osoby usuniętej z rodziny.',
+  },
 } as const;
