@@ -1,7 +1,7 @@
 import '../src/core/i18n';
 import { onlineManager } from '@tanstack/react-query';
 import { act, render, screen } from '@testing-library/react-native';
-import { type ReactElement } from 'react';
+import { type ReactElement, useEffect } from 'react';
 import { Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import LanguageScreen from '../app/settings/language';
@@ -13,6 +13,7 @@ import { Checkbox } from '../src/ui/Checkbox';
 import { coverTone } from '../src/ui/coverTones';
 import { Screen } from '../src/ui/Screen';
 import { Sheet } from '../src/ui/Sheet';
+import { ToastProvider, useToast } from '../src/ui/Toast';
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ back: jest.fn(), replace: jest.fn(), canGoBack: () => true }),
@@ -81,18 +82,58 @@ it('offers the languages as radio buttons', async () => {
   expect(screen.queryByRole('button', { name: 'Polski' })).toBeNull();
 });
 
+const sheet = () => (
+  <Sheet visible onClose={() => {}} title="Secret">
+    <Text>Body</Text>
+  </Sheet>
+);
+
+it('takes a sheet away from under the lock', async () => {
+  await show(sheet());
+  expect(screen.getByText('Secret')).toBeTruthy();
+  await act(async () => locked.set(true));
+  expect(screen.queryByText('Secret')).toBeNull();
+});
+
+// iOS turns the app inactive for a permission prompt: what the sheet started must survive it.
+it('only hides a sheet from sight under the privacy cover', async () => {
+  let mounts = 0;
+  function Probe() {
+    useEffect(() => void (mounts += 1), []);
+    return <Text>Body</Text>;
+  }
+  await show(
+    <Sheet visible onClose={() => {}} title="Secret">
+      <Probe />
+    </Sheet>,
+  );
+  await act(async () => covered.set(true));
+  expect(screen.queryByText('Body')).toBeNull();
+  expect(screen.getByText('Body', { includeHiddenElements: true })).not.toBeVisible();
+  await act(async () => covered.set(false));
+  expect(screen.getByText('Body')).toBeVisible();
+  expect(mounts).toBe(1);
+});
+
 it.each([
   ['the lock', locked],
   ['the privacy cover', covered],
-])('takes a sheet away from under %s', async (_name, value) => {
+])('hides a toast under %s', async (_name, value) => {
+  function Show() {
+    const toast = useToast();
+    useEffect(() => toast({ message: 'Anna saved', tone: 'error' }), [toast]);
+    return null;
+  }
   await show(
-    <Sheet visible onClose={() => {}} title="Secret">
-      <Text>Body</Text>
-    </Sheet>,
+    <ToastProvider>
+      <Show />
+    </ToastProvider>,
   );
-  expect(screen.getByText('Secret')).toBeTruthy();
+  expect(screen.getByText('Anna saved')).toBeTruthy();
   await act(async () => value.set(true));
-  expect(screen.queryByText('Secret')).toBeNull();
+  expect(screen.queryByText('Anna saved')).toBeNull();
+  await act(async () => value.set(false));
+  expect(screen.getByText('Anna saved')).toBeTruthy();
 });
 
 it('shows a disabled checkbox as disabled', async () => {

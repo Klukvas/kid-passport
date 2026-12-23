@@ -15,6 +15,12 @@ export const common = {
     copy: 'Copy',
     confirm: 'Confirm',
   },
+  erase: {
+    action: 'Sign out and erase this device',
+    title: 'Erase the data on this device?',
+    text: 'You will be signed out and the copies saved here will be deleted. Your family’s data stays.',
+    confirm: 'Erase',
+  },
   states: {
     offlineAction: 'No connection. Connect to the internet and try again.',
     lockUnavailable: 'To turn the lock on, set up a passcode or biometrics on this device.',

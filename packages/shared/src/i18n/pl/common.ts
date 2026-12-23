@@ -15,6 +15,12 @@ export const common = {
     copy: 'Kopiuj',
     confirm: 'Potwierdź',
   },
+  erase: {
+    action: 'Wyloguj i usuń z urządzenia',
+    title: 'Usunąć dane z tego urządzenia?',
+    text: 'Nastąpi wylogowanie, a zapisane tu kopie zostaną usunięte. Dane rodziny pozostaną.',
+    confirm: 'Usuń',
+  },
   states: {
     offlineAction: 'Brak połączenia. Połącz się z internetem i spróbuj ponownie.',
     lockUnavailable: 'Aby włączyć blokadę, ustaw na urządzeniu kod dostępu lub biometrię.',
