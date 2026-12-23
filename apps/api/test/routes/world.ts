@@ -50,6 +50,8 @@ export interface RouteFixture {
   /** "METHOD /path" as the application registers it. */
   route: string;
   expected: Expected;
+  /** The route is served as written, without the /v1 prefix. */
+  absolute?: boolean;
   /** The route needs the family plan. */
   paid?: boolean;
   arrange?: (world: World) => RouteRequest | Promise<RouteRequest>;

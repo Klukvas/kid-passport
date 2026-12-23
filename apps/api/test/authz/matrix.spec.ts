@@ -55,7 +55,7 @@ async function statusFor(
   });
   const verb = method.toLowerCase() as 'get' | 'post' | 'put' | 'patch' | 'delete';
   let call = request(t.server)
-    [verb](`/v1${path}`)
+    [verb](fixture.absolute ? path : `/v1${path}`)
     .set(arranged.headers ?? {});
   if (world.self) {
     const credentials =

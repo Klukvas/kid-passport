@@ -44,5 +44,12 @@ export const emergency = {
     unavailableTitle: 'Сторінка недоступна',
     unavailableText: 'Посилання не існує або вже не діє.',
     language: 'Мова сторінки',
+    overline: 'Екстрена інформація про дитину',
+    call: 'Подзвонити',
+    validUntil: 'Посилання діє до {{date}}.',
+    noContacts: 'Контакти не вказані.',
+    notSpecified: 'Не вказано',
+    errorText: 'Не вдалося показати сторінку. Спробуйте ще раз.',
+    busyText: 'Забагато запитів. Спробуйте за хвилину.',
   },
 } as const;
