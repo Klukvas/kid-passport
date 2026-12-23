@@ -1,6 +1,6 @@
 # Прогресс
 
-Ветка: `feat/initial-build`, remote `origin` = `Klukvas/kid-passport`, база `main`.
+Ветка: `feat/initial-build`, remote `origin` = `Klukvas/kid-passport`, база `main`, draft PR открыт.
 
 | Пакет | Статус |
 |---|---|

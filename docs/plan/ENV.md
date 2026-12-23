@@ -13,7 +13,7 @@
 | npm registry, expo.dev, docs.creem.io, developer.apple.com | доступны |
 | zakon.rada.gov.ua | 405 на HEAD/GET через прокси — проверяется аудитором отдельно |
 | GitHub `Klukvas/kid-passport` | подключён к сессии, push работает (репозиторий публичный) |
-| gh | проверяется при создании PR |
+| gh | работает через REST (`gh api repos/...`), GraphQL и `gh pr create` недоступны |
 
 Следствия: нативное (биометрия, SecureStore, push, покупки, passkey, запрет скриншотов) — «не измерено»;
 вёрстка и навигация — Expo web на синтетике.
