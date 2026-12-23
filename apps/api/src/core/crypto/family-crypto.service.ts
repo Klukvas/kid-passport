@@ -1,12 +1,13 @@
 import { randomBytes } from 'node:crypto';
 import { Readable } from 'node:stream';
-import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { ENV, type Env } from '../config/env.js';
 import { PrismaService, type Db } from '../prisma/prisma.service.js';
 import { derive, fieldAad, open, seal, type Bytes, type FieldRef } from './field-crypto.js';
 import { decryptChunks, encryptChunks } from './file-stream.js';
 
 export const DEK_TTL_MS = 5 * 60_000;
+const SWEEP_MS = 60_000;
 
 const wrapAad = (familyId: string, masterKeyId: string) =>
   `kp|dek|v1|${familyId.toLowerCase()}|${masterKeyId}`;
@@ -53,8 +54,11 @@ export class FamilyCipher {
 }
 
 @Injectable()
-export class FamilyCryptoService implements OnModuleInit {
+export class FamilyCryptoService implements OnModuleInit, OnModuleDestroy {
   private readonly cache = new Map<string, { dek: Buffer; expiresAt: number }>();
+  /** Bumped by every eviction: a read that started before it must not fill the cache. */
+  private readonly generations = new Map<string, number>();
+  private sweeper?: NodeJS.Timeout;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -63,6 +67,21 @@ export class FamilyCryptoService implements OnModuleInit {
 
   async onModuleInit(): Promise<void> {
     await this.checkMasterKeys();
+    this.sweeper = setInterval(() => this.sweep(), SWEEP_MS);
+    this.sweeper.unref();
+  }
+
+  onModuleDestroy(): void {
+    clearInterval(this.sweeper);
+    this.cache.clear();
+  }
+
+  get cachedKeys(): number {
+    return this.cache.size;
+  }
+
+  sweep(now = Date.now()): void {
+    for (const [id, { expiresAt }] of this.cache) if (expiresAt <= now) this.cache.delete(id);
   }
 
   /** Every master key in use must be configured and must unwrap one of its data keys. */
@@ -88,6 +107,7 @@ export class FamilyCryptoService implements OnModuleInit {
     await db.familyKey.create({
       data: { familyId, masterKeyId, wrappedDek: this.wrap(familyId, masterKeyId, dek) },
     });
+    this.evict(familyId);
     return new FamilyCipher(familyId, dek);
   }
 
@@ -95,10 +115,14 @@ export class FamilyCryptoService implements OnModuleInit {
     const id = familyId.toLowerCase();
     const cached = this.cache.get(id);
     if (cached && cached.expiresAt > Date.now()) return new FamilyCipher(id, cached.dek);
+    const generation = this.generations.get(id);
     const row = await db.familyKey.findUniqueOrThrow({ where: { familyId: id } });
     const dek = this.unwrap(id, row.masterKeyId, row.wrappedDek);
     // The lifetime is not extended on use: a deleted family's key leaves memory within the TTL.
-    this.cache.set(id, { dek, expiresAt: Date.now() + DEK_TTL_MS });
+    // A transaction may show a key that is rolled back later.
+    if (db === this.prisma && this.generations.get(id) === generation) {
+      this.cache.set(id, { dek, expiresAt: Date.now() + DEK_TTL_MS });
+    }
     return new FamilyCipher(id, dek);
   }
 
@@ -109,7 +133,9 @@ export class FamilyCryptoService implements OnModuleInit {
   }
 
   evict(familyId: string): void {
-    this.cache.delete(familyId.toLowerCase());
+    const id = familyId.toLowerCase();
+    this.generations.set(id, (this.generations.get(id) ?? 0) + 1);
+    this.cache.delete(id);
   }
 
   /** Re-wraps data keys with the active master key. Data itself is not touched. */

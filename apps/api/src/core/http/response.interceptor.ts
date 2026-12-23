@@ -29,15 +29,13 @@ export class ResponseInterceptor implements NestInterceptor {
       mergeMap(async (body: unknown) => {
         const { auth, membership } = request;
         if (declaration?.type === 'policy' && declaration.audit && auth && membership) {
-          if (!isUnsafeMethod(request.method)) {
-            await this.audit.recordView({
-              familyId: membership.familyId,
-              childId: request.params.childId as string | undefined,
-              actorUserId: auth.userId,
-              actorRole: membership.role,
-              target: declaration.audit,
-            });
-          }
+          await this.audit.recordView({
+            familyId: membership.familyId,
+            childId: request.params.childId as string | undefined,
+            actorUserId: auth.userId,
+            actorRole: membership.role,
+            target: declaration.audit,
+          });
         }
         // The handler may have changed memberships.
         if (isUnsafeMethod(request.method)) await this.accessHeader.apply(request, response);

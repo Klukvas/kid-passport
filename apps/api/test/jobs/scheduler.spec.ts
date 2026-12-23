@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { localToInstant } from '@kp/shared';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { JobHandler, type JobContext } from '../../src/core/jobs/job-handler.js';
-import { JobRunner, LEASE_MS, MAX_ATTEMPTS } from '../../src/core/jobs/job-runner.js';
+import { CONCURRENCY, JobRunner, LEASE_MS, MAX_ATTEMPTS } from '../../src/core/jobs/job-runner.js';
 import { JobsService } from '../../src/core/jobs/jobs.service.js';
 import { startApp, type TestApp } from '../helpers/app.js';
 
@@ -22,6 +22,15 @@ class Handlers {
     await this.during?.(context);
     if (this.failWith) throw this.failWith;
     this.effects.add((payload as { key: string }).key);
+  }
+
+  hungSignal?: AbortSignal;
+
+  /** Never settles and ignores the signal. */
+  @JobHandler('test.hung', { maxMs: 300 })
+  hung(_: unknown, context: JobContext): Promise<void> {
+    this.hungSignal = context.signal;
+    return new Promise(() => undefined);
   }
 
   @JobHandler('test.hourly', { every: 'hour' })
@@ -48,6 +57,7 @@ beforeEach(async () => {
   handlers.hourlyCalls = 0;
   handlers.failWith = undefined;
   handlers.during = undefined;
+  handlers.hungSignal = undefined;
 });
 afterAll(() => t.close());
 
@@ -183,6 +193,51 @@ describe('jobs', () => {
     const id = await add(after(-7 * 86_400_000));
     await runner.tick();
     expect((await row(id)).status).toBe('DONE');
+  });
+
+  const addHung = async () => {
+    const dedupeKey = randomUUID();
+    await jobs.enqueue({ kind: 'test.hung', dedupeKey });
+    return (await t.prisma.job.findUniqueOrThrow({ where: { dedupeKey } })).id;
+  };
+
+  it('keeps polling while a job hangs, and fails that job after its time limit', async () => {
+    const hung = await addHung();
+    runner.start(20);
+    await vi.waitFor(() => expect(handlers.hungSignal).toBeDefined());
+    const work = await add();
+    await vi.waitFor(async () => expect((await row(work)).status).toBe('DONE'));
+    expect(handlers.hungSignal!.aborted).toBe(false);
+    await vi.waitFor(async () =>
+      expect(await row(hung)).toMatchObject({
+        status: 'READY',
+        lockedUntil: null,
+        lastError: 'JobTimeoutError',
+      }),
+    );
+    expect(handlers.hungSignal!.aborted).toBe(true);
+    await runner.beforeApplicationShutdown();
+  });
+
+  it('claims again at once while there is a backlog', async () => {
+    const count = CONCURRENCY * 3 + 1;
+    for (let i = 0; i < count; i++) await add();
+    // The timer never fires during the test.
+    runner.start(3_600_000);
+    await vi.waitFor(() => expect(handlers.effects.size).toBe(count), { timeout: 5000 });
+    await runner.beforeApplicationShutdown();
+  });
+
+  it('stops waiting for a hung job on shutdown and leaves it to its lease', async () => {
+    const id = await addHung();
+    runner.start(3_600_000);
+    await vi.waitFor(() => expect(handlers.hungSignal).toBeDefined());
+    runner.shutdownMs = 50;
+    await runner.beforeApplicationShutdown();
+    expect(handlers.hungSignal!.aborted).toBe(true);
+    const job = await row(id);
+    expect(job.status).toBe('READY');
+    expect(job.lockedUntil!.getTime()).toBeGreaterThan(Date.now());
   });
 
   it('keeps instants across DST changes, whatever the session time zone', async () => {

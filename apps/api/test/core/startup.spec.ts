@@ -17,6 +17,7 @@ const production = (overrides: Record<string, string | undefined> = {}) => ({
   CREEM_PROVIDER: 'disabled',
   REVENUECAT_PROVIDER: 'disabled',
   PARSER_PROVIDER: 'disabled',
+  TRUSTED_PROXIES: 'none',
   ...overrides,
 });
 
@@ -66,6 +67,35 @@ describe('environment', () => {
     expect(
       problems(production({ APP_HMAC_KEY: Buffer.alloc(32, 1).toString('base64') })),
     ).toContain('APP_HMAC_KEY: sample');
+  });
+
+  it('refuses counting and repeating keys, and one key used twice', () => {
+    const master = (buffer: Buffer) => `k1:${buffer.toString('base64')}`;
+    const counting = Buffer.from(Array.from({ length: 32 }, (_, i) => i));
+    const falling = Buffer.from(Array.from({ length: 32 }, (_, i) => 200 - 3 * i));
+    const block = randomBytes(16);
+    for (const key of [counting, falling, Buffer.concat([block, block])]) {
+      expect(problems(production({ MASTER_KEYS: master(key) }))).toContain('"k1" is a sample');
+      expect(problems(production({ APP_HMAC_KEY: key.toString('base64') }))).toContain(
+        'APP_HMAC_KEY: sample',
+      );
+    }
+    const shared = randomBytes(32);
+    expect(
+      problems(
+        production({ MASTER_KEYS: master(shared), APP_HMAC_KEY: shared.toString('base64') }),
+      ),
+    ).toContain('must differ');
+  });
+
+  it('requires the trusted proxies in production and accepts only addresses', () => {
+    expect(problems(production({ TRUSTED_PROXIES: undefined }))).toContain(
+      'TRUSTED_PROXIES: missing',
+    );
+    expect(problems(production({ TRUSTED_PROXIES: '10.0.0.1, fd00::/8' }))).toBe('');
+    for (const value of ['1', 'loopback', '10.0.0.0/33', '0.0.0.0/0', '10.0.0.1,']) {
+      expect(problems(production({ TRUSTED_PROXIES: value }))).toContain('TRUSTED_PROXIES');
+    }
   });
 
   it('refuses sample secrets, plain http and a missing RevenueCat HMAC without echoing values', () => {

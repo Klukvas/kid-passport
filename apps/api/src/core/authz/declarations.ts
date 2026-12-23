@@ -7,7 +7,10 @@ export interface PolicyOptions {
   plan?: PlanRequirement;
   /** Adds the mode that `featureTiers` of @kp/config asks for, so no route repeats a tier. */
   feature?: PlanFeature;
-  /** A read of this section is written to the audit log before the response is sent. */
+  /**
+   * A read of this section is written to the audit log before the response is sent. GET, or a
+   * POST that hands out data.
+   */
   audit?: string;
   /** Allergies, medications and blood group: editable for every active child on every plan. */
   safety?: boolean;

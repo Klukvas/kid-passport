@@ -1,8 +1,10 @@
 import { randomBytes, randomUUID } from 'node:crypto';
+import { once } from 'node:events';
+import { unlinkSync } from 'node:fs';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Readable } from 'node:stream';
+import { PassThrough, Readable } from 'node:stream';
 import { buffer } from 'node:stream/consumers';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { FamilyCipher } from '../../src/core/crypto/family-crypto.service.js';
@@ -61,6 +63,30 @@ describe.each<[string, () => Storage]>([
       readEncrypted(storage, cipher, { ...file, cipherSize: file.cipherSize + 1 }),
     ).rejects.toThrow(DecryptionError);
   });
+});
+
+it('reads from the handle it opened, so a delete cannot break a response', async () => {
+  const storage = new FsStorage(root);
+  const data = randomBytes(200_000);
+  await storage.put('race/object', stream(data));
+  const content = await storage.get('race/object');
+  // Synchronous, so that it happens before a lazy stream would get to open the path.
+  unlinkSync(join(root, 'race/object'));
+  expect((await buffer(content)).equals(data)).toBe(true);
+});
+
+it('closes the source when the decrypted stream is dropped, also before any read', async () => {
+  const source = new PassThrough();
+  const storage = {
+    size: async () => cipherSizeOf(5),
+    get: async () => source,
+  } as unknown as Storage;
+  const cipher = new FamilyCipher(randomUUID(), randomBytes(32));
+  const file = { id: randomUUID(), storageKey: 'x', salt: randomBytes(32) };
+  const plain = await readEncrypted(storage, cipher, { ...file, cipherSize: cipherSizeOf(5) });
+  plain.destroy();
+  await once(plain, 'close');
+  expect(source.destroyed).toBe(true);
 });
 
 it('leaves no partial object when the source fails', async () => {

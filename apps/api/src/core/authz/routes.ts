@@ -70,6 +70,9 @@ export function declarationProblem({ method, path, declarations }: Route): strin
     declaration.type === 'policy' ? planModes(declaration) : [declaration.plan ?? 'ANY'];
   if (method === 'DELETE' && modes.some((mode) => mode !== 'ANY')) return 'DELETE accepts only ANY';
   if (declaration.type === 'policy') {
+    if (declaration.audit && !['GET', 'HEAD', 'POST'].includes(method)) {
+      return 'audit records reads: only GET and POST';
+    }
     if (!params.includes('familyId')) return '@Policy needs :familyId in the path';
     if ((modes.includes('RW') || declaration.safety) && !params.includes('childId')) {
       return 'RW and safety need :childId in the path';

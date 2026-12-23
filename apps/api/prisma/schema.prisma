@@ -369,12 +369,13 @@ model Device {
 
 /// Fixed-window counters. The key is an HMAC, so addresses and e-mails are not stored.
 model RateLimitBucket {
-  key         String
-  windowStart DateTime @db.Timestamptz(3)
-  count       Int      @default(0)
-  expiresAt   DateTime @db.Timestamptz(3)
+  key       String     @id
+  /// Accepted attempts inside the sliding window, oldest first.
+  hits      DateTime[] @db.Timestamptz(3)
+  /// Outcome of the latest attempt.
+  allowed   Boolean
+  expiresAt DateTime   @db.Timestamptz(3)
 
-  @@id([key, windowStart])
   @@index([expiresAt])
   @@map("rate_limit_buckets")
 }

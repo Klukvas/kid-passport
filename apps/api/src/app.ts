@@ -16,7 +16,7 @@ export async function createApp(
     (options.module as typeof AppModule | undefined) ?? AppModule.forRoot(env),
     { rawBody: true, abortOnError: false, logger: options.logger ?? new RedactingLogger() },
   );
-  app.set('trust proxy', env.TRUST_PROXY_HOPS);
+  app.set('trust proxy', env.trustedProxies.length > 0 ? [...env.trustedProxies] : false);
   app.disable('x-powered-by');
   app.use(requestContext);
   app.use(cookieParser());

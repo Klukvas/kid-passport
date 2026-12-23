@@ -18,5 +18,10 @@ export async function readEncrypted(
 ): Promise<Readable> {
   if ((await storage.size(file.storageKey)) !== Number(file.cipherSize))
     throw new DecryptionError();
-  return cipher.decryptFile(file.id, file.salt, await storage.get(file.storageKey));
+  const source = await storage.get(file.storageKey);
+  const plain = cipher.decryptFile(file.id, file.salt, source);
+  // Until the first read nothing else listens to the source or closes it.
+  source.once('error', (error) => plain.destroy(error));
+  plain.once('close', () => source.destroy());
+  return plain;
 }

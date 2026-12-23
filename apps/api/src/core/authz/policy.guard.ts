@@ -12,8 +12,12 @@ import { declarationProblem, describeRoute } from './routes.js';
 
 type PolicyDeclaration = Extract<Declaration, { type: 'policy' }>;
 
-/** Writes that an archived child still allows: exporting and the deletion lifecycle. */
-const ARCHIVED_WRITES: ReadonlySet<Permission> = new Set(['export.manage', 'child.delete']);
+/** Writes that an archived child still allows: export, deletion and the emergency link. */
+const ARCHIVED_WRITES: ReadonlySet<Permission> = new Set([
+  'export.manage',
+  'child.delete',
+  'emergencyLink.manage',
+]);
 
 /** Registered globally: a route without a complete declaration answers 403. */
 @Injectable()
