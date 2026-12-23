@@ -25,4 +25,7 @@ export const consents = {
   recordsToDelete_few: 'Буде видалено {{count}} записи.',
   recordsToDelete_many: 'Буде видалено {{count}} записів.',
   recordsToDelete_other: 'Буде видалено {{count}} запису.',
+  withdrawnNoticeTitle: 'Згоду відкликано',
+  withdrawnNoticeText:
+    'Інший із батьків відкликав згоду. Записи, що зберігалися лише за цією згодою, видалено.',
 } as const;

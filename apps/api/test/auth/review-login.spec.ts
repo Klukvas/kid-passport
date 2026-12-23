@@ -7,7 +7,7 @@ import { addMember } from '../helpers/factories.js';
 import { createKeyedFamily } from '../helpers/family.js';
 
 const email = 'review@test.example';
-const code = 'Review-code-0123456789';
+const code = '739104628515';
 
 let t: TestApp;
 beforeAll(async () => {

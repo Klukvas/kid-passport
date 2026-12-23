@@ -22,4 +22,7 @@ export const consents = {
   },
   recordsToDelete_one: '{{count}} entry will be deleted.',
   recordsToDelete_other: '{{count}} entries will be deleted.',
+  withdrawnNoticeTitle: 'Consent withdrawn',
+  withdrawnNoticeText:
+    'The other parent withdrew a consent. Entries kept only on that basis have been deleted.',
 } as const;

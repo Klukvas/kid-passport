@@ -1,6 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
-import { type Consent, type ConsentKind, type grantConsentSchema } from '@kp/shared';
+import {
+  CONSENT_TEXT_VERSION,
+  type Consent,
+  type ConsentKind,
+  type grantConsentSchema,
+} from '@kp/shared';
 import { type z } from 'zod';
 import { AuditService } from '../../core/audit/audit.service.js';
 import { ENV, type Env } from '../../core/config/env.js';
@@ -10,10 +15,9 @@ import { JobHandler } from '../../core/jobs/job-handler.js';
 import { JobsService } from '../../core/jobs/jobs.service.js';
 import { MAIL, type MailProvider } from '../../core/mail/mail.js';
 import { PrismaService, type Db, type Tx } from '../../core/prisma/prisma.service.js';
-import { ConsentEraser, type ErasureScope } from '../../core/registries/registries.js';
+import { ConsentEraser } from '../../core/registries/registries.js';
 import { type Consent as ConsentRow } from '../../generated/prisma/client.js';
 import { NoticesService } from '../notices/notices.service.js';
-import { CONSENT_TEXT_VERSION } from './text-version.js';
 import { consentWithdrawnMail } from './withdrawal-mail.js';
 
 /** How long an erasure waits for the export snapshot of a removed parent. */
@@ -22,13 +26,7 @@ const SNAPSHOT_RETRY_MS = 5 * 60_000;
 const ERASE_TIMEOUT_MS = 30_000;
 
 /** The owner erases everything of the kind in the family, a second parent their own rows. */
-function erasureScope(
-  familyId: string,
-  consentUserId: string | undefined,
-  createdBefore?: Date,
-): ErasureScope {
-  return { familyId, ...(consentUserId && { consentUserId }), createdBefore };
-}
+type WithdrawalScope = { all: true } | { consentUserId: string };
 
 const toConsent = (row: ConsentRow): Consent => ({
   userId: row.userId,
@@ -118,10 +116,10 @@ export class ConsentsService {
     confirm: boolean,
   ): Promise<{ withdrawn: boolean; counts: Record<string, number> }> {
     const own = { familyId, userId, kind, withdrawnAt: null };
-    const only = isOwner ? undefined : userId;
+    const whose: WithdrawalScope = isOwner ? { all: true } : { consentUserId: userId };
     if (!confirm) {
       if ((await this.prisma.consent.count({ where: own })) === 0) throw new ApiError('NOT_FOUND');
-      const counts = await this.eraser.count(this.prisma, kind, erasureScope(familyId, only));
+      const counts = await this.eraser.count(this.prisma, kind, { familyId, ...whose });
       return { withdrawn: false, counts };
     }
     return this.prisma.$transaction(
@@ -137,11 +135,11 @@ export class ConsentsService {
         if (!consent) throw new ApiError('NOT_FOUND');
         const withdrawnAt = new Date();
         await tx.consent.update({ where: { id: consent.id }, data: { withdrawnAt } });
-        const scope = erasureScope(familyId, only);
+        const scope = { familyId, ...whose };
         let counts: Record<string, number>;
         if (await this.snapshotPending(familyId, tx)) {
           counts = await this.eraser.count(tx, kind, scope);
-          await this.scheduleErasure(consent.id, only, tx);
+          await this.scheduleErasure(consent.id, whose, tx);
         } else {
           counts = await this.eraser.erase(tx, kind, scope);
         }
@@ -166,7 +164,8 @@ export class ConsentsService {
 
   @JobHandler('consents.erase')
   async eraseLater(payload: unknown): Promise<void> {
-    const { consentId, consentUserId } = payload as { consentId: string; consentUserId?: string };
+    const { consentId, writer } = payload as { consentId: string; writer: string };
+    const whose: WithdrawalScope = writer === 'all' ? { all: true } : { consentUserId: writer };
     await this.prisma.$transaction(
       async (tx) => {
         const consent = await tx.consent.findUnique({ where: { id: consentId } });
@@ -175,10 +174,10 @@ export class ConsentsService {
         await lockForConsentChange(tx, familyId);
         const waiting = Date.now() < withdrawnAt.getTime() + SNAPSHOT_WAIT_MS;
         if (waiting && (await this.snapshotPending(familyId, tx))) {
-          await this.scheduleErasure(consentId, consentUserId, tx);
+          await this.scheduleErasure(consentId, whose, tx);
           return;
         }
-        await this.eraser.erase(tx, kind, erasureScope(familyId, consentUserId, withdrawnAt));
+        await this.eraser.erase(tx, kind, { familyId, ...whose, createdBefore: withdrawnAt });
       },
       { timeout: ERASE_TIMEOUT_MS },
     );
@@ -199,17 +198,13 @@ export class ConsentsService {
     return pending > 0;
   }
 
-  private async scheduleErasure(
-    consentId: string,
-    consentUserId: string | undefined,
-    tx: Tx,
-  ): Promise<void> {
+  private async scheduleErasure(consentId: string, whose: WithdrawalScope, tx: Tx): Promise<void> {
     const runAt = new Date(Date.now() + SNAPSHOT_RETRY_MS);
     await this.jobs.enqueue(
       {
         kind: 'consents.erase',
         dedupeKey: `consent:${consentId}:erase:${runAt.getTime()}`,
-        payload: { consentId, ...(consentUserId && { consentUserId }) },
+        payload: { consentId, writer: 'all' in whose ? 'all' : whose.consentUserId },
         runAt,
       },
       tx,

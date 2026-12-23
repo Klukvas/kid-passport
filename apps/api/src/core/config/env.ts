@@ -53,7 +53,7 @@ const rawSchema = z.object({
   REVIEW_LOGIN_EMAIL: z.email().optional(),
   REVIEW_LOGIN_CODE: z
     .string()
-    .regex(/^[A-Za-z0-9_-]{12,64}$/)
+    .regex(/^\d{12}$/)
     .optional(),
   REVIEW_LOGIN_UNTIL: z.iso.datetime({ offset: true }).optional(),
   SENTRY_DSN: optional,
