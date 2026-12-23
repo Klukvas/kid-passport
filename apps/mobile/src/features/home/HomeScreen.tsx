@@ -1,4 +1,5 @@
 import { brand } from '@kp/config';
+import { type Role } from '@kp/shared';
 import { useQueries } from '@tanstack/react-query';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { BookOpen, Plus, Settings } from 'lucide-react-native';
@@ -77,7 +78,7 @@ export function HomeScreen() {
       {unknown ? (
         <Gate queries={[query]}>{() => null}</Gate>
       ) : family ? (
-        <Children familyId={family.familyId} parent={family.role === 'PARENT'} add={add} />
+        <Children familyId={family.familyId} role={family.role} add={add} />
       ) : (
         <>
           <EmptyState
@@ -91,11 +92,6 @@ export function HomeScreen() {
           ))}
         </>
       )}
-      {family
-        ? slotsFor('home').map(({ id, Component }) => (
-            <Component key={id} familyId={family.familyId} role={family.role} />
-          ))
-        : null}
     </Screen>
   );
 }
@@ -129,15 +125,20 @@ function Cover({
 
 function Children({
   familyId,
-  parent,
+  role,
   add,
 }: {
   familyId: string;
-  parent: boolean;
+  role: Role;
   add: { label: string; onPress: () => void };
 }) {
   const { t } = useText();
   const router = useRouter();
+  const parent = role === 'PARENT';
+  // What features add to home stays above the button that adds a child.
+  const extra = slotsFor('home').map(({ id, Component }) => (
+    <Component key={id} familyId={familyId} role={role} />
+  ));
   const children = useChildren(familyId);
   const list = children.data ?? [];
   const allergies = useQueries({
@@ -231,8 +232,11 @@ function Children({
           ) : (
             <Note>{t('children:noUpcoming')}</Note>
           )}
-          <Button label={add.label} icon={Plus} variant="secondary" onPress={add.onPress} />
         </>
+      ) : null}
+      {extra}
+      {parent ? (
+        <Button label={add.label} icon={Plus} variant="secondary" onPress={add.onPress} />
       ) : null}
     </>
   );

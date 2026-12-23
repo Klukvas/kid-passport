@@ -1,5 +1,5 @@
-import { PluggedStep } from '../../src/features/onboarding/PluggedStep';
+import { VaccinationsStep } from '../../src/features/vaccinations/OnboardingStep';
 
 export default function Screen() {
-  return <PluggedStep step="vaccinations" />;
+  return <VaccinationsStep />;
 }

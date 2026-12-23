@@ -55,6 +55,8 @@ export function useChildForm(initial: () => ChildValues, serverError: unknown) {
         ...values,
         sex: values.sex === 'NONE' ? null : values.sex,
         lastName: values.lastName || null,
+        // A vaccine scheme chosen for Poland is refused together with another country.
+        ...(values.calendarCountry === 'PL' ? {} : { calendarVariant: null }),
       };
       const checked = errors.check(createChildSchemaFor(deviceToday()), body);
       return checked ? (body as CreateChild) : null;

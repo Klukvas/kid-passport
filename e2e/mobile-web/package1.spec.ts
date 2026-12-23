@@ -63,9 +63,11 @@ function counter() {
   };
 }
 
-/** "Later" on both steps after the child. */
+/** "Later" on every step after the child. */
 async function skipRest(page: Page) {
   await button(page, 'Пізніше').click();
+  await expect(heading(page, 'Зроблені щеплення')).toBeVisible();
+  await button(page, 'Позначу пізніше').click();
   await expect(heading(page, 'Ваші лікарі')).toBeVisible();
   await button(page, 'Пізніше').last().click();
 }
@@ -84,6 +86,8 @@ async function onboard(page: Page) {
   await hand.type(field(page, 'На що'), ALLERGY);
   await hand.type(field(page, 'Що робити (ваші слова)'), ACTION);
   await hand.tap(button(page, 'Далі'));
+  await expect(heading(page, 'Зроблені щеплення')).toBeVisible();
+  await hand.tap(button(page, 'Позначу пізніше'));
   await expect(heading(page, 'Ваші лікарі')).toBeVisible();
   await hand.type(field(page, 'Ім’я та прізвище'), 'Мельник Ірина Яківна');
   await hand.type(field(page, 'Телефон'), '+380 00 000 00 01');
@@ -212,7 +216,7 @@ test('sends nothing medical while the consent box is not ticked', async ({ page 
   await expect(field(page, 'На що')).toHaveValue(ALLERGY);
   expect(sent).toEqual([]);
   await button(page, 'Пізніше').click();
-  await expect(heading(page, 'Ваші лікарі')).toBeVisible();
+  await expect(heading(page, 'Зроблені щеплення')).toBeVisible();
   expect(sent).toEqual([]);
 });
 

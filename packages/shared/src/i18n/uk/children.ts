@@ -23,7 +23,7 @@ export const children = {
   removePhoto: 'Прибрати фото',
   photoOf: 'Фото: {{name}}',
   upcoming: 'Найближчі події',
-  noUpcoming: 'Запланованих подій немає.',
+  noUpcoming: 'Запланованих візитів немає.',
   ageCombined: '{{years}}, {{months}}',
   safetyEditable: 'Алергії, ліки та групу крові можна змінювати завжди.',
   years_one: '{{count}} рік',

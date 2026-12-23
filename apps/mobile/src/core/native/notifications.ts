@@ -1,10 +1,42 @@
+import { brand } from '@kp/config';
+import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
+import { Linking, Platform } from 'react-native';
+
+/** `undetermined`: the system can still ask. */
+export type NotificationPermission = 'granted' | 'denied' | 'undetermined';
+
+// Without a handler nothing is shown while the app is open.
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: false,
+    shouldSetBadge: false,
+  }),
+});
 
 export const notifications = {
+  async permission(): Promise<NotificationPermission> {
+    const { granted, canAskAgain } = await Notifications.getPermissionsAsync();
+    return granted ? 'granted' : canAskAgain ? 'undetermined' : 'denied';
+  },
   async requestPermission(): Promise<boolean> {
+    // Android shows its prompt only once a channel exists.
+    if (Platform.OS === 'android') {
+      await Notifications.setNotificationChannelAsync('default', {
+        name: brand.name,
+        importance: Notifications.AndroidImportance.DEFAULT,
+      });
+    }
     return (await Notifications.requestPermissionsAsync()).granted;
   },
-  async pushToken(projectId: string): Promise<string> {
+  openSettings: (): Promise<void> => Linking.openSettings(),
+  /** Null when this build has no push project: reminders are then planned on the device. */
+  async pushToken(): Promise<string | null> {
+    const projectId = (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)
+      ?.eas?.projectId;
+    if (!projectId) return null;
     return (await Notifications.getExpoPushTokenAsync({ projectId })).data;
   },
   /** The text must never name a child or contain health data. */

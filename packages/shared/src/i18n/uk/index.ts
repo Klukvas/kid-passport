@@ -23,6 +23,7 @@ import { billing } from './billing.js';
 import { exports } from './exports.js';
 import { deletion } from './deletion.js';
 import { passkeys } from './passkeys.js';
+import { calendar } from './calendar.js';
 
 export const uk = {
   common,
@@ -50,4 +51,5 @@ export const uk = {
   exports,
   deletion,
   passkeys,
+  calendar,
 };

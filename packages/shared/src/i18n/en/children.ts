@@ -23,7 +23,7 @@ export const children = {
   removePhoto: 'Remove photo',
   photoOf: 'Photo of {{name}}',
   upcoming: 'Coming up',
-  noUpcoming: 'Nothing planned.',
+  noUpcoming: 'No visits planned.',
   ageCombined: '{{years}}, {{months}}',
   safetyEditable: 'Allergies, medications and blood group can always be changed.',
   years_one: '{{count}} year',

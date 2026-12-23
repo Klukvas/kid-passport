@@ -240,6 +240,8 @@ async function walk(variant) {
   await take('onboarding-consent-missing');
   await page.getByRole('checkbox').click();
   await next();
+  await heading(t('onboarding:vaccinationsTitle')).waitFor();
+  await button(t('vaccinations:onboarding.later')).click();
   await heading(t('onboarding:doctorsTitle')).waitFor();
   await take('onboarding-doctors');
   await field(t('visits:doctors.name')).fill(typed.doctor);

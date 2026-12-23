@@ -190,6 +190,10 @@ function answer(method: string, path: string): [number, unknown] {
     };
     return [200, { visits: [visit] }];
   }
+  if (path.endsWith('/vaccinations')) {
+    const empty = { calendar: null, items: [], otherRecords: [], recommended: [] };
+    return parent ? [200, empty] : denied;
+  }
   if (path.endsWith('/doctors')) return parent ? [200, { doctors: [] }] : denied;
   if (path.endsWith('/emergency-contacts')) return [200, { contacts: [] }];
   if (path.endsWith('/emergency-links')) return parent ? [200, { links: [] }] : denied;
@@ -370,7 +374,7 @@ describe('consent in onboarding', () => {
     const next = screen.getByRole('button', { name: 'Далі' });
     await fireEvent.press(next);
     await fireEvent.press(next);
-    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/(onboarding)/doctors'));
+    await waitFor(() => expect(mockRouter.push).toHaveBeenCalledWith('/(onboarding)/vaccinations'));
     expect(sent()).toEqual([
       `POST /families/${FAMILY}/consents`,
       `POST /families/${FAMILY}/children/${CHILD}/allergies`,
@@ -399,7 +403,7 @@ describe('resuming the onboarding', () => {
   });
 
   it('leaves out the steps no feature has plugged in yet', () => {
-    expect(onboardingSteps()).toEqual(['child', 'allergies', 'doctors']);
+    expect(onboardingSteps()).toEqual(['child', 'allergies', 'vaccinations', 'doctors']);
   });
 });
 

@@ -27,9 +27,11 @@ it('keeps the sections of the child card in order', () => {
     'emergency',
     'allergies',
     'health',
+    'vaccinations',
     'visits',
   ]);
-  for (const point of ['home', 'homeEmpty', 'settings', 'documentPicker'] as const) {
+  expect(slotsFor('home').map((slot) => slot.id)).toEqual(['calendar-events']);
+  for (const point of ['homeEmpty', 'settings', 'documentPicker'] as const) {
     expect(slotsFor(point)).toEqual([]);
   }
 });
