@@ -111,12 +111,16 @@ export function Screen({
         <ScrollView
           ref={scroll}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={[
-            styles.scroll,
-            centered || (tablet && footer) ? styles.centered : null,
-          ]}
+          contentContainerStyle={[styles.scroll, centered ? styles.centered : null]}
         >
-          <View ref={column} style={[styles.column, centered ? styles.spaced : null]}>
+          <View
+            ref={column}
+            style={[
+              styles.column,
+              centered ? styles.spaced : null,
+              tablet && !centered ? styles.tablet : null,
+            ]}
+          >
             {back ? (
               <View style={styles.back}>
                 <IconButton
@@ -188,6 +192,8 @@ const styles = StyleSheet.create({
   skeletons: { gap: spacing[3] },
   centered: { justifyContent: 'center' },
   spaced: { paddingTop: spacing[8] },
+  // A fixed distance: centring would move the form whenever an error appears.
+  tablet: { paddingTop: spacing[12] },
   inlineFooter: { paddingTop: spacing[4] },
   footer: { paddingHorizontal: spacing[5], paddingBottom: spacing[3] },
   footerColumn: { width: '100%', maxWidth: 560, alignSelf: 'center', gap: spacing[2] },

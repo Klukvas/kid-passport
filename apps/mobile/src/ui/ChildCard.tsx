@@ -10,7 +10,8 @@ import { PhotoWindow } from './PhotoWindow';
 import { Skeleton } from './Skeleton';
 import { Touchable } from './Touchable';
 
-/** Lower than for titles: a 19 letter surname has to fit a cover on a 375 pt phone. */
+/** Lower than for titles: a 19 letter surname has to fit a cover on a 375 pt phone.
+ * The text next to a name follows it, otherwise it would outgrow the name. */
 const NAME_CAP = 1.4;
 
 export interface CoverBadge {
@@ -68,7 +69,7 @@ export function ChildCoverCard({
             <AppText variant="heading" color={tone.ink} maxFontSizeMultiplier={NAME_CAP}>
               {name}
             </AppText>
-            <AppText variant="label" color={tone.ink}>
+            <AppText variant="label" color={tone.ink} maxFontSizeMultiplier={NAME_CAP}>
               {age}
             </AppText>
           </View>
@@ -157,7 +158,9 @@ export function ChildDataPage({
             <AppText variant="meta" color="inkMuted">
               {field.label}
             </AppText>
-            <AppText variant="bodyStrong">{field.value}</AppText>
+            <AppText variant="bodyStrong" maxFontSizeMultiplier={NAME_CAP}>
+              {field.value}
+            </AppText>
           </View>
         ))}
       </View>
