@@ -23,6 +23,7 @@ export class PlanService {
       where: { id: familyId },
       select: {
         activeChildId: true,
+        activeChildChangedAt: true,
         entitlement: { select: { accessUntil: true } },
         children: { select: { id: true, status: true, createdAt: true } },
       },
@@ -33,7 +34,11 @@ export class PlanService {
         now: new Date(),
         limits: planLimits,
       },
-      family: { activeChildId: family.activeChildId, children: family.children },
+      family: {
+        activeChildId: family.activeChildId,
+        activeChildChangedAt: family.activeChildChangedAt,
+        children: family.children,
+      },
     };
   }
 

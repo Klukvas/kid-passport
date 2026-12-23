@@ -7,7 +7,10 @@ export type FamilyMailKind =
   | 'accessEnded'
   | 'accessEndedExport'
   | 'accessChanged'
+  | 'accessChangedExport'
   | 'parentEnded'
+  | 'parentEndedRecords'
+  | 'snapshotRequested'
   | 'ownershipChanged'
   | 'ownershipObjected'
   | 'childDeleted'
@@ -35,6 +38,18 @@ const TEXTS: Record<Locale, Record<FamilyMailKind, Text>> = {
       subject: '{{brand}}: ваш доступ змінено',
       body: 'Ваш доступ до сім’ї в {{brand}} змінено. Відкрийте застосунок, щоб переглянути зміни.',
     },
+    accessChangedExport: {
+      subject: '{{brand}}: ваш доступ змінено',
+      body: 'Ваш доступ до сім’ї в {{brand}} змінено. Копію даних можна отримати в застосунку до {{date}}.',
+    },
+    parentEndedRecords: {
+      subject: '{{brand}}: склад батьків у сім’ї змінився',
+      body: 'У вашій сім’ї в {{brand}} один з учасників більше не має батьківського доступу. Відкриті запрошення та посилання сім’ї вимкнено. Частину записів, які внесла ця людина, буде видалено {{date}}. Щоб зберегти їх, надайте свою згоду в застосунку до цього часу.',
+    },
+    snapshotRequested: {
+      subject: '{{brand}}: копія даних сім’ї',
+      body: 'У вашій сім’ї в {{brand}} новий власник прибирає частину записів. Копію даних можна отримати в застосунку до {{date}}.',
+    },
     parentEnded: {
       subject: '{{brand}}: склад батьків у сім’ї змінився',
       body: 'У вашій сім’ї в {{brand}} один з учасників більше не має батьківського доступу. Відкриті запрошення та посилання сім’ї вимкнено. За потреби створіть нові QR-коди в застосунку.',
@@ -53,7 +68,7 @@ const TEXTS: Record<Locale, Record<FamilyMailKind, Text>> = {
     },
     adultSoon: {
       subject: '{{brand}}: скоро повноліття',
-      body: 'За 30 днів один із профілів у вашій сім’ї в {{brand}} досягне повноліття. Відкрийте застосунок, щоб переглянути, що можна зробити.',
+      body: '{{date}} один із профілів у вашій сім’ї в {{brand}} досягне повноліття. Відкрийте застосунок, щоб переглянути, що можна зробити.',
     },
     adult: {
       subject: '{{brand}}: настало повноліття',
@@ -77,6 +92,18 @@ const TEXTS: Record<Locale, Record<FamilyMailKind, Text>> = {
       subject: '{{brand}}: Twój dostęp został zmieniony',
       body: 'Twój dostęp do rodziny w {{brand}} został zmieniony. Otwórz aplikację, aby zobaczyć zmiany.',
     },
+    accessChangedExport: {
+      subject: '{{brand}}: Twój dostęp został zmieniony',
+      body: 'Twój dostęp do rodziny w {{brand}} został zmieniony. Kopię danych można pobrać w aplikacji do {{date}}.',
+    },
+    parentEndedRecords: {
+      subject: '{{brand}}: zmiana wśród rodziców w rodzinie',
+      body: 'W Twojej rodzinie w {{brand}} jedna z osób nie ma już dostępu rodzica. Otwarte zaproszenia i linki rodziny zostały wyłączone. Część wpisów dodanych przez tę osobę zostanie usunięta {{date}}. Aby je zachować, wyraź do tego czasu swoją zgodę w aplikacji.',
+    },
+    snapshotRequested: {
+      subject: '{{brand}}: kopia danych rodziny',
+      body: 'W Twojej rodzinie w {{brand}} nowy właściciel usuwa część wpisów. Kopię danych można pobrać w aplikacji do {{date}}.',
+    },
     parentEnded: {
       subject: '{{brand}}: zmiana wśród rodziców w rodzinie',
       body: 'W Twojej rodzinie w {{brand}} jedna z osób nie ma już dostępu rodzica. Otwarte zaproszenia i linki rodziny zostały wyłączone. W razie potrzeby utwórz w aplikacji nowe kody QR.',
@@ -95,7 +122,7 @@ const TEXTS: Record<Locale, Record<FamilyMailKind, Text>> = {
     },
     adultSoon: {
       subject: '{{brand}}: zbliża się pełnoletność',
-      body: 'Za 30 dni jeden z profili w Twojej rodzinie w {{brand}} osiągnie pełnoletność. Otwórz aplikację, aby sprawdzić, co można zrobić.',
+      body: '{{date}} jeden z profili w Twojej rodzinie w {{brand}} osiągnie pełnoletność. Otwórz aplikację, aby sprawdzić, co można zrobić.',
     },
     adult: {
       subject: '{{brand}}: pełnoletność',
@@ -119,6 +146,18 @@ const TEXTS: Record<Locale, Record<FamilyMailKind, Text>> = {
       subject: '{{brand}}: your access was changed',
       body: 'Your access to a family in {{brand}} was changed. Open the app to see what changed.',
     },
+    accessChangedExport: {
+      subject: '{{brand}}: your access was changed',
+      body: 'Your access to a family in {{brand}} was changed. You can get a copy of the data in the app until {{date}}.',
+    },
+    parentEndedRecords: {
+      subject: '{{brand}}: a change among the parents of your family',
+      body: 'In your family in {{brand}}, one person no longer has parental access. Open invitations and links of the family were switched off. Some records that person added will be deleted on {{date}}. To keep them, give your consent in the app before then.',
+    },
+    snapshotRequested: {
+      subject: '{{brand}}: a copy of your family data',
+      body: 'In your family in {{brand}} the new owner is removing some records. You can get a copy of the data in the app until {{date}}.',
+    },
     parentEnded: {
       subject: '{{brand}}: a change among the parents of your family',
       body: 'In your family in {{brand}}, one person no longer has parental access. Open invitations and links of the family were switched off. Create new QR codes in the app if you need them.',
@@ -137,7 +176,7 @@ const TEXTS: Record<Locale, Record<FamilyMailKind, Text>> = {
     },
     adultSoon: {
       subject: '{{brand}}: coming of age soon',
-      body: 'In 30 days one of the profiles in your family in {{brand}} comes of age. Open the app to see what you can do.',
+      body: 'On {{date}} one of the profiles in your family in {{brand}} comes of age. Open the app to see what you can do.',
     },
     adult: {
       subject: '{{brand}}: coming of age',
@@ -154,11 +193,24 @@ export function familyMail(
   brandName: string = brand.name,
 ): MailMessage {
   const { subject, body } = TEXTS[locale][kind];
-  const fill = (template: string) =>
-    template.replaceAll('{{brand}}', brandName).replaceAll('{{date}}', date);
+  const fill = (template: string) => fillDate(template.replaceAll('{{brand}}', brandName), date);
   return { to, subject: fill(subject), text: fill(body) };
 }
 
-export function formatMailDate(at: Date, locale: Locale, timeZone: string): string {
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone }).format(at);
+/** A Ukrainian long date ends in "р.": the period that closes the sentence is already there. */
+export function fillDate(template: string, date: string): string {
+  return template.replaceAll(date.endsWith('.') ? /\{\{date\}\}\.?/g : /\{\{date\}\}/g, date);
+}
+
+export function formatMailDate(
+  at: Date,
+  locale: Locale,
+  timeZone: string,
+  withTime = false,
+): string {
+  return new Intl.DateTimeFormat(locale, {
+    dateStyle: 'long',
+    ...(withTime && { timeStyle: 'short' }),
+    timeZone,
+  }).format(at);
 }

@@ -7,6 +7,6 @@ export const ownership = {
   object: 'Заперечити',
   cancel: 'Скасувати запит',
   blockedUntil: 'Новий запит можливий з {{date}}',
-  ownsAnother: 'Ця людина вже є власником іншої сім’ї.',
+  unavailable: 'Цій людині не можна передати сім’ю.',
   objected: 'Заперечення прийнято.',
 } as const;

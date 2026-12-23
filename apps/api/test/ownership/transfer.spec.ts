@@ -1,10 +1,11 @@
 import request from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OwnershipService } from '../../src/features/ownership/ownership.service.js';
 import { fakeMail, resetLimits } from '../helpers/auth.js';
 import { createKeyedFamily, createPerson } from '../helpers/family.js';
 import { openBlocker } from '../health/block.js';
 import {
+  allergy,
   client,
   DAY,
   familyWorld,
@@ -23,11 +24,12 @@ afterAll(() => t.close());
 beforeEach(() => resetLimits(t));
 
 const transfers = (w: FamilyWorld) => `${w.base}/ownership-transfers`;
-const recover = async (w: FamilyWorld) =>
-  (await client(t, w.second).post(transfers(w), { kind: 'RECOVERY' }).expect(201)).body as {
-    id: string;
-    effectiveAt: string;
-  };
+/** Asks to take over; the first letter leaves at once, without it nothing would ever move. */
+async function recover(w: FamilyWorld) {
+  const { body } = await client(t, w.second).post(transfers(w), { kind: 'RECOVERY' }).expect(201);
+  await runJobs(t);
+  return body as { id: string; effectiveAt: string };
+}
 const due = () => t.app.get(OwnershipService).due();
 const row = (id: string) => t.prisma.ownershipTransfer.findUniqueOrThrow({ where: { id } });
 const owners = async ({ familyId }: { familyId: string }) =>
@@ -45,6 +47,18 @@ async function age(id: string, days: number) {
       resolvedAt: resolvedAt && back(resolvedAt),
     },
   });
+  const accepted = await t.prisma.job.findMany({
+    where: {
+      kind: 'ownership.letter-accepted',
+      payload: { path: ['transferId'], equals: id },
+    },
+  });
+  for (const job of accepted) {
+    await t.prisma.job.update({
+      where: { id: job.id },
+      data: { finishedAt: back(job.finishedAt!) },
+    });
+  }
 }
 
 const letters = (email: string) =>
@@ -83,7 +97,9 @@ describe('direct transfer', () => {
       },
     });
     const { body } = await direct(w.owner, w.second.membershipId!).expect(409);
-    expect(body).toMatchObject({ error: { fields: [{ path: 'toMembershipId' }] } });
+    // Nothing about why: that the person owns a family elsewhere is theirs to know.
+    expect(body).toMatchObject({ error: { code: 'CONFLICT' } });
+    expect(body).not.toHaveProperty('error.fields');
     await client(t, w.second).post(transfers(w), { kind: 'RECOVERY' }).expect(409);
     expect(await owners(w)).toEqual([w.owner.userId]);
   });
@@ -212,7 +228,80 @@ describe('recovery', () => {
     await newOwner.del(former).expect(403);
     await newOwner.patch(former, { role: 'RELATIVE' }).expect(403);
     await age(id, 2);
-    await newOwner.del(former).expect(204);
+    await newOwner.del(former).expect(200);
+  });
+});
+
+describe('the notice before a recovery', () => {
+  it('moves nothing until a letter was accepted a week before, and writes again', async () => {
+    const w = await familyWorld(t);
+    const send = vi.spyOn(fakeMail(t), 'send').mockRejectedValue(new Error('provider down'));
+    const { id } = await recover(w);
+    await age(id, 20);
+    await due();
+    expect(await owners(w)).toEqual([w.owner.userId]);
+    expect((await row(id)).status).toBe('PENDING');
+    send.mockRestore();
+
+    // The job that failed is still waiting: nothing new is queued beside it.
+    await runJobs(t, 'mail.ownership-request');
+    expect(letters(w.owner.email)).toHaveLength(1);
+    const { effectiveAt } = await row(id);
+    expect((effectiveAt.getTime() - Date.now()) / DAY).toBeCloseTo(7, 2);
+    await due();
+    expect(await owners(w)).toEqual([w.owner.userId]);
+
+    await age(id, 7.1);
+    await due();
+    expect(await owners(w)).toEqual([w.second.userId]);
+  });
+
+  it('writes again when every attempt to send has given up', async () => {
+    const w = await familyWorld(t);
+    const send = vi.spyOn(fakeMail(t), 'send').mockRejectedValue(new Error('provider down'));
+    const { id } = await recover(w);
+    await t.prisma.job.updateMany({
+      where: { kind: 'mail.ownership-request', payload: { path: ['transferId'], equals: id } },
+      data: { status: 'DEAD' },
+    });
+    send.mockRestore();
+    await age(id, 15);
+    await due();
+    await runJobs(t);
+    expect(letters(w.owner.email)).toHaveLength(1);
+    expect((await row(id)).status).toBe('PENDING');
+  });
+});
+
+describe('after a recovery', () => {
+  it('gives the former owner a snapshot before the new one erases anything', async () => {
+    const w = await familyWorld(t);
+    await t.prisma.allergy.create({ data: allergy(w, w.owner.userId) });
+    const { id } = await recover(w);
+    await age(id, 15);
+    await due();
+
+    const { body } = await client(t, w.second)
+      .post(`${w.base}/consents/HEALTH_DATA/withdraw`, { confirm: true })
+      .expect(200);
+    expect(body).toMatchObject({ withdrawn: true, erasure: 'scheduled' });
+    expect(await t.prisma.allergy.count({ where: { familyId: w.familyId } })).toBe(1);
+    expect(
+      await t.prisma.exportRequest.findMany({ where: { familyId: w.familyId } }),
+    ).toMatchObject([{ requestedBy: w.owner.userId, reason: 'PARENT_REMOVED' }]);
+    expect((await membership(t, w.owner)).exportUntil).not.toBeNull();
+    expect(
+      await t.prisma.notice.count({
+        where: { userId: w.owner.userId, kind: 'ownership.snapshot' },
+      }),
+    ).toBe(1);
+
+    await t.prisma.exportRequest.updateMany({
+      where: { familyId: w.familyId },
+      data: { status: 'READY' },
+    });
+    await runJobs(t, 'consents.erase');
+    expect(await t.prisma.allergy.count({ where: { familyId: w.familyId } })).toBe(0);
   });
 });
 
@@ -284,6 +373,7 @@ describe('races', () => {
       const { body } = await client(t, person).post(transfers(w), { kind: 'RECOVERY' }).expect(201);
       ids.push((body as { id: string }).id);
     }
+    await runJobs(t);
     for (const id of ids) await age(id, 15);
     await Promise.all([due(), due()]);
     const statuses = await Promise.all(ids.map(async (id) => (await row(id)).status));

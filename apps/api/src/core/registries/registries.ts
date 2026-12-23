@@ -35,6 +35,8 @@ export type ErasureScope = {
   familyId: string;
   /** Only rows created before this moment. */
   createdBefore?: Date;
+  /** Only these rows of the section. */
+  ids?: string[];
 } & ({ all: true; consentUserId?: never } | { consentUserId: string; all?: never });
 
 export interface Eraser {
@@ -43,7 +45,12 @@ export interface Eraser {
   section: string;
   count(db: Db, scope: ErasureScope): Promise<number>;
   erase(tx: Tx, scope: ErasureScope): Promise<number>;
+  /** The rows in scope. A deferred erasure removes exactly these, whoever holds them by then. */
+  ids(db: Db, scope: ErasureScope): Promise<string[]>;
 }
+
+/** Rows chosen for a deferred erasure, per section. */
+export type Condemned = Record<string, string[]>;
 
 /**
  * A value that turned out empty or undefined must never widen an erasure: to another family,
@@ -56,6 +63,9 @@ function assertScope(scope: ErasureScope): void {
   }
   if ('createdBefore' in scope && !(scope.createdBefore instanceof Date)) {
     throw new Error('erasure scope: createdBefore is not a date');
+  }
+  if ('ids' in scope && !Array.isArray(scope.ids)) {
+    throw new Error('erasure scope: ids is not a list');
   }
 }
 
@@ -80,6 +90,29 @@ export class ConsentEraser {
     return this.collect(kind, scope, (eraser) => eraser.erase(tx, scope));
   }
 
+  async ids(db: Db, kind: ConsentKind, scope: ErasureScope): Promise<Condemned> {
+    assertScope(scope);
+    const condemned: Condemned = {};
+    for (const eraser of this.erasers.filter((e) => e.kind === kind)) {
+      (condemned[eraser.section] ??= []).push(...(await eraser.ids(db, scope)));
+    }
+    return condemned;
+  }
+
+  /** Erases what `ids` returned; anything that came later is left alone. */
+  async eraseCondemned(
+    tx: Tx,
+    kind: ConsentKind,
+    when: { familyId: string; createdBefore: Date },
+    condemned: Condemned,
+  ): Promise<void> {
+    for (const eraser of this.erasers.filter((e) => e.kind === kind)) {
+      const scope: ErasureScope = { ...when, all: true, ids: condemned[eraser.section] ?? [] };
+      assertScope(scope);
+      await eraser.erase(tx, scope);
+    }
+  }
+
   private async collect(
     kind: ConsentKind,
     scope: ErasureScope,
@@ -99,8 +132,8 @@ export interface Handover {
   familyId: string;
   from: string;
   to: string;
-  /** Older rows are waiting to be erased after a withdrawal and must not change hands. */
-  createdAfter?: Date;
+  /** Only these rows of the section. */
+  ids?: string[];
 }
 
 export interface Reassigner {
@@ -126,14 +159,15 @@ export class ConsentReassigner {
     return this.reassigners.map(({ kind, section }) => `${kind}/${section}`);
   }
 
-  async reassign(tx: Tx, kind: ConsentKind, handover: Handover) {
+  async reassign(tx: Tx, kind: ConsentKind, handover: Handover, only?: Condemned) {
     // An empty id would move rows of other families or of the other parent.
     if (!handover.familyId || !handover.from || !handover.to) {
       throw new Error('handover: an id is missing');
     }
     const counts: Record<string, number> = {};
     for (const one of this.reassigners.filter((r) => r.kind === kind)) {
-      counts[one.section] = (counts[one.section] ?? 0) + (await one.reassign(tx, handover));
+      const rows = only ? { ...handover, ids: only[one.section] ?? [] } : handover;
+      counts[one.section] = (counts[one.section] ?? 0) + (await one.reassign(tx, rows));
     }
     return counts;
   }

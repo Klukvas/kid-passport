@@ -32,7 +32,8 @@ interface Created {
 
 const create = async (w: FamilyWorld, body: object) =>
   (await client(t, w.owner).post(`${w.base}/invites`, body).expect(201)).body as Created;
-const accept = (who: Person, secret: object) => client(t, who).post('/v1/invites/accept', secret);
+const accept = (who: Person, secret: object) =>
+  client(t, who).post('/v1/invites/accept', { displayName: 'Guest', ...secret });
 const preview = (who: Person, secret: object) => client(t, who).post('/v1/invites/preview', secret);
 const days = (iso: string) => (Date.parse(iso) - Date.now()) / DAY;
 
@@ -128,7 +129,21 @@ describe('preview and accept', () => {
     expect(letters).toHaveLength(1);
     expect(letters[0]!.text + letters[0]!.subject).not.toMatch(/Granny|Test child/);
     const members = await client(t, w.owner).get(`${w.base}/members`).expect(200);
-    expect(JSON.stringify(members.body)).toContain('Granny');
+    expect(JSON.stringify(members.body)).toContain('Guest');
+    expect(JSON.stringify(members.body)).not.toContain('Granny');
+  });
+
+  it('asks a newcomer for their name instead of showing the label', async () => {
+    const w = await familyWorld(t, { paid: true });
+    const made = await create(w, { role: 'RELATIVE', label: 'Granny' });
+    const guest = await createPerson(t);
+    const nameless = await client(t, guest)
+      .post('/v1/invites/accept', { token: made.token })
+      .expect(400);
+    expect(nameless.body).toMatchObject({
+      error: { code: 'VALIDATION', fields: [{ path: 'displayName', code: 'required' }] },
+    });
+    await accept(guest, { token: made.token }).expect(200);
   });
 
   it('refuses members, the inviter included, and leaves the invitation usable', async () => {
@@ -282,7 +297,7 @@ describe('races', () => {
       () => client(t, w.owner).del(`${w.base}/members/${w.second.membershipId}`),
       () => accept(guest, { token: invite.token }),
     ]);
-    expect(statuses).toEqual([204, 404]);
+    expect(statuses).toEqual([200, 404]);
     await client(t, guest).get(w.base).expect(404);
   });
 });

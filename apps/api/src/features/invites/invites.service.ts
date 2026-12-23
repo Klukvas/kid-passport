@@ -195,12 +195,14 @@ export class InvitesService {
       if (existing?.status === 'ACTIVE' && existing.role !== role) {
         await this.ended.run(tx, { familyId, membershipId: id, userId, role: existing.role });
       }
-      const shownAs =
-        name ?? (invite.labelEnc && cipher.decrypt(label(invite.id), invite.labelEnc));
+      // The label is what a parent expected, not who holds the link: the name comes from them.
+      if (!name && !existing?.displayNameEnc) {
+        throw new ApiError('VALIDATION', { fields: [{ path: 'displayName', code: 'required' }] });
+      }
       const data = {
         role,
         expiresAt: accessExpiresAt,
-        ...(shownAs && { displayNameEnc: cipher.encrypt(displayName(id), shownAs) }),
+        ...(name && { displayNameEnc: cipher.encrypt(displayName(id), name) }),
       };
       // One row per person and family: the version only ever grows.
       const member = existing

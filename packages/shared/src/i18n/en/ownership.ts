@@ -7,6 +7,6 @@ export const ownership = {
   object: 'Object',
   cancel: 'Cancel the request',
   blockedUntil: 'A new request is possible from {{date}}',
-  ownsAnother: 'This person already owns another family.',
+  unavailable: 'Ownership cannot be transferred to this person.',
   objected: 'Your objection was recorded.',
 } as const;

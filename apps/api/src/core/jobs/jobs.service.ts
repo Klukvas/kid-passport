@@ -22,6 +22,17 @@ export class JobsService {
     });
   }
 
+  /** A row of work that is already done: what a later step has to know happened, and when. */
+  async recordDone(job: Omit<NewJob, 'runAt'>, db: Db = this.prisma): Promise<void> {
+    const now = new Date();
+    await db.job.createMany({
+      data: [
+        { id: randomUUID(), payload: {}, ...job, status: 'DONE', runAt: now, finishedAt: now },
+      ],
+      skipDuplicates: true,
+    });
+  }
+
   /** Removes a job that has not finished, e.g. to plan it again for another moment. */
   async cancel(dedupeKey: string, db: Db = this.prisma): Promise<void> {
     await db.job.deleteMany({ where: { dedupeKey, status: 'READY' } });

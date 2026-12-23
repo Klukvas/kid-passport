@@ -76,6 +76,13 @@ export const errorResponseSchema = z.object({
     code: z.enum(ERROR_CODES),
     requestId: z.string(),
     fields: z.array(z.object({ path: z.string(), code: z.enum(FIELD_ERROR_CODES) })).optional(),
+    /** With a refused removal: what it would do now. */
+    preview: z
+      .object({
+        moved: z.record(z.string(), z.number().int()),
+        deleted: z.record(z.string(), z.number().int()),
+      })
+      .optional(),
   }),
 });
 export type ErrorResponse = z.infer<typeof errorResponseSchema>;

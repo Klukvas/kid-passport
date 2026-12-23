@@ -17,8 +17,8 @@ export interface FamilyEvent {
   /** Unique per event: a repeat creates neither a notice nor a letter. */
   key: string;
   mail?: FamilyMailKind;
-  /** The date a letter mentions. */
-  date?: Date;
+  /** The date a letter mentions: a moment, or a calendar date as `YYYY-MM-DD`. */
+  date?: Date | string;
 }
 
 @Injectable()
@@ -40,7 +40,11 @@ export class FamilyNotifier {
         {
           kind: 'mail.family',
           dedupeKey: `mail:${dedupeKey}`,
-          payload: { userId, mail, ...(date && { date: date.toISOString() }) },
+          payload: {
+            userId,
+            mail,
+            ...(date && { date: typeof date === 'string' ? date : date.toISOString() }),
+          },
         },
         tx,
       );
@@ -65,7 +69,11 @@ export class FamilyNotifier {
     };
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user || user.purgingAt) return;
-    const when = date ? formatMailDate(new Date(date), user.locale, user.timezone) : '';
+    // A calendar date is the same everywhere; a moment is told in the reader's zone.
+    const zone = date?.length === 10 ? 'UTC' : user.timezone;
+    const when = date
+      ? formatMailDate(new Date(date), user.locale, zone, mail === 'parentEndedRecords')
+      : '';
     await this.mail.send(familyMail(user.email, user.locale, mail, when, this.env.BRAND_NAME));
   }
 }

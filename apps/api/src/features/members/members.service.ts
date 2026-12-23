@@ -55,7 +55,7 @@ export class MembersService {
 
       const now = new Date();
       const exportUntil = roleChanged
-        ? await this.ending.run(tx, target, input.confirm === true, now)
+        ? await this.ending.run(tx, target, input.confirm, now)
         : null;
       const updated = await tx.membership.update({
         where: { id: target.id },
@@ -90,25 +90,32 @@ export class MembersService {
           ...(exportUntil && { exportUntil: exportUntil.toISOString() }),
         },
         key: `member:${target.id}:v${updated.version}:changed`,
-        mail: 'accessChanged',
+        mail: exportUntil ? 'accessChangedExport' : 'accessChanged',
+        date: exportUntil ?? undefined,
       });
       return updated;
     });
     return this.view(row);
   }
 
-  async remove(familyId: string, userId: string, targetId: string, confirm: boolean) {
-    await this.locked(familyId, userId, 'members.manage', async (tx, actor) => {
+  async remove(familyId: string, userId: string, targetId: string, confirm: number | undefined) {
+    return this.locked(familyId, userId, 'members.manage', async (tx, actor) => {
       const target = await this.target(tx, familyId, targetId);
       if (target.isOwner) throw new ApiError('FORBIDDEN');
       if (target.role === 'PARENT') {
         await this.assertMayEndParent(tx, familyId, actor, target.id);
       }
+      // A removed person may hold another invitation: none stays open.
+      const { count } = await tx.invite.updateMany({
+        where: { familyId, acceptedAt: null, revokedAt: null, expiresAt: { gt: new Date() } },
+        data: { revokedAt: new Date() },
+      });
       await this.end(tx, target, 'REMOVED', confirm, userId, actor.role);
+      return { invitesRevoked: count };
     });
   }
 
-  async leave(familyId: string, userId: string, confirm: boolean): Promise<void> {
+  async leave(familyId: string, userId: string, confirm: number | undefined): Promise<void> {
     await this.locked(familyId, userId, 'family.leave', async (tx, actor) => {
       const own = await this.target(tx, familyId, actor.id);
       await this.end(tx, own, 'LEFT', confirm, userId, actor.role);
@@ -125,13 +132,16 @@ export class MembersService {
     tx: Tx,
     target: Membership,
     status: 'REMOVED' | 'LEFT',
-    confirm: boolean,
+    confirm: number | undefined,
     actorUserId: string,
     actorRole: Role,
   ): Promise<void> {
     const { familyId, userId, id, role } = target;
     const now = new Date();
-    const exportUntil = await this.ending.run(tx, target, confirm, now);
+    // A parent who was demoted first keeps the right to export they got then.
+    const exportUntil = (await this.ending.run(tx, target, confirm, now)) ?? target.exportUntil;
+    // The notice and the letter name it only while it still stands.
+    const canExport = exportUntil && exportUntil > now ? exportUntil : null;
     const { version } = await tx.membership.update({
       where: { id },
       data: { status, endedAt: now, exportUntil, version: { increment: 1 } },
@@ -156,11 +166,11 @@ export class MembersService {
       kind: removed ? 'member.removedYou' : 'member.youLeft',
       params: {
         membershipId: id,
-        ...(exportUntil && { exportUntil: exportUntil.toISOString() }),
+        ...(canExport && { exportUntil: canExport.toISOString() }),
       },
       key: `${key}:ended`,
-      mail: exportUntil ? 'accessEndedExport' : 'accessEnded',
-      date: exportUntil ?? undefined,
+      mail: canExport ? 'accessEndedExport' : 'accessEnded',
+      date: canExport ?? undefined,
     });
     // Parents already heard about a parent from `MembershipEnd`.
     if (role === 'PARENT') return;

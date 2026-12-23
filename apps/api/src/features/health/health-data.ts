@@ -28,6 +28,10 @@ export class HealthData implements OnModuleInit {
         section: kind,
         count: (db, scope) => rows(db).count({ where: covered(scope) }),
         erase: async (tx, scope) => (await rows(tx).deleteMany({ where: covered(scope) })).count,
+        ids: async (db, scope) =>
+          (await rows(db).findMany({ where: covered(scope), select: { id: true } })).map(
+            (row) => row.id,
+          ),
       });
       this.reassigner.register({
         kind: 'HEALTH_DATA',
@@ -41,17 +45,14 @@ export class HealthData implements OnModuleInit {
   }
 }
 
-export const covered = ({ familyId, consentUserId, createdBefore }: ErasureScope) => ({
+export const covered = ({ familyId, consentUserId, createdBefore, ids }: ErasureScope) => ({
   familyId,
+  ...(ids && { id: { in: ids } }),
   ...(consentUserId !== undefined && { consentUserId }),
   ...(createdBefore && { createdAt: { lt: createdBefore } }),
 });
 
-export const handedOver = ({ familyId, from, to, createdAfter }: Handover) => ({
-  where: {
-    familyId,
-    consentUserId: from,
-    ...(createdAfter && { createdAt: { gte: createdAfter } }),
-  },
+export const handedOver = ({ familyId, from, to, ids }: Handover) => ({
+  where: { familyId, consentUserId: from, ...(ids && { id: { in: ids } }) },
   data: { consentUserId: to },
 });

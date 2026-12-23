@@ -1,5 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { addToDate, adultOn, isChildWritable, todayIn } from '@kp/shared';
+import {
+  addToDate,
+  adultOn,
+  canSwitchActiveChild,
+  effectiveActiveChildId,
+  isChildWritable,
+  todayIn,
+} from '@kp/shared';
 import { AuditService } from '../../core/audit/audit.service.js';
 import { PlanService } from '../../core/authz/plan.service.js';
 import { FamilyCryptoService } from '../../core/crypto/family-crypto.service.js';
@@ -30,6 +37,7 @@ export class LifecycleService {
     await this.change(familyId, userId, childId, async (tx, child) => {
       if (child.status === 'DELETION_PENDING') throw new ApiError('NOT_FOUND');
       const now = new Date();
+      await this.moveSlot(tx, familyId, child.id, now);
       await tx.child.update({
         where: { id: child.id },
         data: { status: 'DELETION_PENDING', deletionRequestedAt: now, deletedByUserId: userId },
@@ -38,40 +46,88 @@ export class LifecycleService {
     });
   }
 
-  /** Always possible within 30 days; over the plan limit the child comes back read-only. */
+  /**
+   * A deleted child comes back within 30 days, over the plan limit as read-only. An archived one
+   * becomes active again only if the plan has room for it.
+   */
   async restore(familyId: string, userId: string, childId: string) {
     await this.change(familyId, userId, childId, async (tx, child) => {
-      if (child.status !== 'DELETION_PENDING') throw new ApiError('CONFLICT');
-      if (child.deletionRequestedAt!.getTime() + RESTORE_MS <= Date.now()) {
-        throw new ApiError('NOT_FOUND');
+      let status: 'ACTIVE' | 'ARCHIVED' = 'ACTIVE';
+      if (child.status === 'DELETION_PENDING') {
+        if (child.deletionRequestedAt!.getTime() + RESTORE_MS <= Date.now()) {
+          throw new ApiError('NOT_FOUND');
+        }
+        // What it was before the deletion is in the log of that deletion.
+        const deletion = await tx.auditLog.findFirst({
+          where: { familyId, childId, action: 'CHILD_DELETED' },
+          orderBy: { id: 'desc' },
+        });
+        const from = (deletion?.metadata as { from?: string } | null)?.from;
+        if (from === 'ARCHIVED') status = 'ARCHIVED';
+      } else if (child.status === 'ARCHIVED') {
+        const activeCount = await tx.child.count({ where: { familyId, status: 'ACTIVE' } });
+        await this.plans.assert(
+          familyId,
+          { operation: 'update', plan: 'ANY', quota: { kind: 'children', activeCount } },
+          tx,
+        );
+      } else {
+        throw new ApiError('CONFLICT');
       }
-      // What it was before the deletion is in the log of that deletion.
-      const deletion = await tx.auditLog.findFirst({
-        where: { familyId, childId, action: 'CHILD_DELETED' },
-        orderBy: { id: 'desc' },
-      });
-      const from = (deletion?.metadata as { from?: string } | null)?.from;
+      if (status === 'ACTIVE') await this.keepSlot(tx, familyId, child.id);
       await tx.child.update({
         where: { id: child.id },
-        data: {
-          status: from === 'ARCHIVED' ? 'ARCHIVED' : 'ACTIVE',
-          deletionRequestedAt: null,
-          deletedByUserId: null,
-        },
+        data: { status, deletionRequestedAt: null, deletedByUserId: null },
       });
       return { action: 'CHILD_RESTORED', from: child.status, at: new Date() };
     });
     return this.state(familyId, childId);
   }
 
+  /** Only from adulthood: an archived card is frozen. */
   async archive(familyId: string, userId: string, childId: string) {
     await this.change(familyId, userId, childId, async (tx, child) => {
       if (child.status === 'ARCHIVED') return null;
       if (child.status !== 'ACTIVE') throw new ApiError('NOT_FOUND');
+      const owner = await tx.membership.findFirstOrThrow({
+        where: { familyId, isOwner: true },
+        select: { user: { select: { timezone: true } } },
+      });
+      if (todayIn(owner.user.timezone, new Date()) < adultOn(isoDate(child.birthDate))) {
+        throw new ApiError('CONFLICT');
+      }
       await tx.child.update({ where: { id: child.id }, data: { status: 'ARCHIVED' } });
       return { action: 'CHILD_ARCHIVED', from: child.status, at: new Date() };
     });
     return this.state(familyId, childId);
+  }
+
+  /**
+   * Deleting the active child counts as choosing another one. If the choice may not change yet, or
+   * there is nothing to change to, the deleted child stays chosen.
+   */
+  private async moveSlot(tx: Tx, familyId: string, childId: string, now: Date): Promise<void> {
+    const { family } = await this.plans.load(familyId, tx);
+    if (effectiveActiveChildId(family, now) !== childId) return;
+    const next = effectiveActiveChildId(
+      { activeChildId: null, children: family.children.filter((child) => child.id !== childId) },
+      now,
+    );
+    await tx.family.update({
+      where: { id: familyId },
+      data:
+        next && canSwitchActiveChild(family.activeChildChangedAt, now)
+          ? { activeChildId: next, activeChildChangedAt: now }
+          : { activeChildId: childId },
+    });
+  }
+
+  /** A child that comes back does not take the slot from the one that holds it now. */
+  private async keepSlot(tx: Tx, familyId: string, childId: string): Promise<void> {
+    const { family } = await this.plans.load(familyId, tx);
+    const current = effectiveActiveChildId(family);
+    if (!current || current === childId) return;
+    await tx.family.update({ where: { id: familyId }, data: { activeChildId: current } });
   }
 
   async deleted(familyId: string) {
@@ -144,6 +200,7 @@ export class LifecycleService {
           params: { childId: child.id, date: adult },
           key: `child:${child.id}:${due ? 'adult' : 'adultSoon'}`,
           mail: due ? 'adult' : 'adultSoon',
+          date: adult,
         });
         if (due) {
           await tx.child.updateMany({

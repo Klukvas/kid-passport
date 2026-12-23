@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { listRoutes } from '../../src/core/authz/routes.js';
 import { ConsentEraser, ConsentReassigner } from '../../src/core/registries/registries.js';
 import { bearer, fakeMail, resetLimits } from '../helpers/auth.js';
@@ -24,15 +24,23 @@ beforeAll(async () => {
 });
 afterAll(() => t.close());
 
+/** Runs the deferred erasure as if a day had passed. */
+async function afterTheHold() {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(Date.now() + DAY + 60_000);
+  await runJobs(t, 'members.erase-records');
+  vi.useRealTimers();
+}
+
 /** The three ways a parent's role ends; the second parent is the one who loses it. */
 const ENDINGS = {
-  removal: (w: FamilyWorld, confirm: boolean) =>
+  removal: (w: FamilyWorld, confirm?: number) =>
     client(t, w.owner).del(
-      `${w.base}/members/${w.second.membershipId}${confirm ? '?confirm=true' : ''}`,
+      `${w.base}/members/${w.second.membershipId}${confirm ? `?confirm=${confirm}` : ''}`,
     ),
-  leaving: (w: FamilyWorld, confirm: boolean) =>
+  leaving: (w: FamilyWorld, confirm?: number) =>
     client(t, w.second).post(`${w.base}/leave`, confirm ? { confirm } : {}),
-  demotion: (w: FamilyWorld, confirm: boolean) =>
+  demotion: (w: FamilyWorld, confirm?: number) =>
     client(t, w.owner).patch(`${w.base}/members/${w.second.membershipId}`, {
       role: 'RELATIVE',
       ...(confirm && { confirm }),
@@ -128,7 +136,7 @@ describe.each(Object.entries(ENDINGS))('the %s of a parent', (_, end) => {
       .expect(201);
     const before = await membership(t, w.second);
 
-    succeeded(await end(w, false));
+    succeeded(await end(w));
 
     await request(t.server)
       .get(`/e/${(link.body as { token: string }).token}`)
@@ -167,7 +175,7 @@ describe.each(Object.entries(ENDINGS))('the %s of a parent', (_, end) => {
       .expect(200);
     expect(preview.body).toEqual({ moved: SECTIONS, deleted: {} });
 
-    succeeded(await end(w, false));
+    succeeded(await end(w));
     expect(await recordOwners(w)).toEqual(Array(6).fill(w.owner.userId));
   });
 
@@ -180,7 +188,7 @@ describe.each(Object.entries(ENDINGS))('the %s of a parent', (_, end) => {
       .expect(200);
     expect(preview.body).toEqual({ moved: {}, deleted: SECTIONS });
 
-    const refused = await end(w, false);
+    const refused = await end(w);
     expect(refused.status).toBe(409);
     expect((refused as { body: { error: object } }).body.error).toMatchObject({
       code: 'CONFLICT',
@@ -189,14 +197,15 @@ describe.each(Object.entries(ENDINGS))('the %s of a parent', (_, end) => {
     expect(await membership(t, w.second)).toMatchObject({ status: 'ACTIVE', role: 'PARENT' });
     expect(await t.prisma.exportRequest.count({ where: { familyId: w.familyId } })).toBe(0);
 
-    succeeded(await end(w, true));
-    await runJobs(t, 'members.erase-records');
-    expect(await recordOwners(w)).toHaveLength(6);
+    succeeded(await end(w, 6));
+    // Kept for a day, even with no snapshot left to wait for.
     await t.prisma.exportRequest.updateMany({
       where: { familyId: w.familyId },
       data: { status: 'READY' },
     });
     await runJobs(t, 'members.erase-records');
+    expect(await recordOwners(w)).toHaveLength(6);
+    await afterTheHold();
     expect(await recordOwners(w)).toEqual([]);
   });
 });
@@ -206,44 +215,23 @@ describe('the deferred erasure', () => {
     const w = await familyWorld(t, { paid: true });
     await seedRecords(w);
     await withdraw(w, w.owner.userId);
-    await ENDINGS.removal(w, true).expect(204);
+    await ENDINGS.removal(w, 6).expect(200);
     return w;
   }
-  const ageJob = async (w: FamilyWorld, ms: number) => {
-    const jobs = await t.prisma.job.findMany({
-      where: { kind: 'members.erase-records', status: 'READY' },
-    });
-    for (const job of jobs) {
-      const payload = job.payload as { familyId: string; endedAt: string };
-      if (payload.familyId !== w.familyId) continue;
-      const endedAt = new Date(Date.parse(payload.endedAt) - ms).toISOString();
-      await t.prisma.job.update({
-        where: { id: job.id },
-        data: { payload: { ...payload, endedAt } },
-      });
-    }
-    await t.prisma.allergy.updateMany({
-      where: { familyId: w.familyId },
-      data: { createdAt: new Date(Date.now() - ms - 60_000) },
-    });
-  };
-
-  it('does not wait for a snapshot longer than a day', async () => {
+  it('runs after a day, snapshot or not', async () => {
     const w = await removedWithoutHeir();
-    await ageJob(w, DAY + 60_000);
-    await runJobs(t, 'members.erase-records');
+    await afterTheHold();
     expect(await t.prisma.allergy.count({ where: { familyId: w.familyId } })).toBe(0);
   });
 
   it('keeps the records of a parent who came back', async () => {
     const w = await removedWithoutHeir();
     await joinAs(t, w, { role: 'PARENT' }, w.second);
-    await ageJob(w, DAY + 60_000);
-    await runJobs(t, 'members.erase-records');
+    await afterTheHold();
     expect(await recordOwners(w)).toHaveLength(6);
   });
 
-  it('keeps rows condemned by a withdrawal under their author', async () => {
+  it('erases what a withdrawal condemned even after it changed hands', async () => {
     const w = await familyWorld(t, { paid: true });
     await t.prisma.allergy.create({ data: allergy(w, w.second.userId) });
     // The second parent withdraws while a snapshot is pending, then consents again.
@@ -264,18 +252,26 @@ describe('the deferred erasure', () => {
     const newer = allergy(w, w.second.userId, new Date(Date.now() + 1000));
     await t.prisma.allergy.create({ data: newer });
 
-    await ENDINGS.removal(w, false).expect(204);
+    await ENDINGS.removal(w).expect(200);
     const rows = await t.prisma.allergy.findMany({
       where: { familyId: w.familyId },
       orderBy: { createdAt: 'asc' },
     });
-    expect(rows.map((row) => row.consentUserId)).toEqual([w.second.userId, w.owner.userId]);
+    expect(rows.map((row) => row.consentUserId)).toEqual([w.owner.userId, w.owner.userId]);
+    await t.prisma.exportRequest.updateMany({
+      where: { familyId: w.familyId },
+      data: { status: 'READY' },
+    });
+    await runJobs(t, 'consents.erase');
+    expect(await t.prisma.allergy.findMany({ where: { familyId: w.familyId } })).toMatchObject([
+      { id: newer.id },
+    ]);
   });
 });
 
 it('shuts a removed person out of every family route on the next request', async () => {
   const w = await familyWorld(t, { paid: true });
-  await ENDINGS.removal(w, false).expect(204);
+  await ENDINGS.removal(w).expect(200);
   const routes = listRoutes(t.app).filter((route) => route.path.includes(':familyId'));
   expect(routes.length).toBeGreaterThan(40);
   const id = randomUUID();
@@ -304,7 +300,7 @@ it('never lowers the version of a membership', async () => {
   await owner.patch(path, { accessExpiresAt: until }).expect(200);
   await owner.patch(path, { role: 'NANNY' }).expect(200);
   expect(await access()).toBe(`${w.familyId}:3:NANNY`);
-  await owner.del(path).expect(204);
+  await owner.del(path).expect(200);
   expect(await access()).toBe('none');
   await joinAs(t, w, { role: 'RELATIVE' }, w.relative);
   expect(await access()).toBe(`${w.familyId}:5:RELATIVE`);

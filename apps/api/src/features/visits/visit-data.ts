@@ -17,6 +17,10 @@ export class VisitData implements OnModuleInit {
       section: 'visits',
       count: (db, scope) => db.visit.count({ where: covered(scope) }),
       erase: async (tx, scope) => (await tx.visit.deleteMany({ where: covered(scope) })).count,
+      ids: async (db, scope) =>
+        (await db.visit.findMany({ where: covered(scope), select: { id: true } })).map(
+          (row) => row.id,
+        ),
     });
     this.reassigner.register({
       kind: 'HEALTH_DATA',

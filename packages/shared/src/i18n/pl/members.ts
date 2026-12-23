@@ -44,6 +44,10 @@ export const members = {
         title: 'Zmiana terminu',
         text: 'Zmieniono termin Twojego dostępu.',
       },
+      recordsWaiting: {
+        title: 'Wpisy czekają',
+        text: 'Część wpisów zostanie usunięta w ciągu doby. Wyraź zgodę, aby je zachować.',
+      },
       parentEnded: {
         title: 'Zmiana wśród rodziców',
         text: 'Jedna z osób nie ma już dostępu rodzica. Otwarte zaproszenia zostały wyłączone.',
@@ -56,6 +60,10 @@ export const members = {
       },
     },
     ownership: {
+      snapshot: {
+        title: 'Kopia danych',
+        text: 'Nowy właściciel usuwa część wpisów. Możesz pobrać kopię danych.',
+      },
       requested: {
         title: 'Prośba o przekazanie rodziny',
         text: 'Drugie z rodziców prosi o prawa właściciela. Możesz zgłosić sprzeciw.',
@@ -88,7 +96,7 @@ export const members = {
       },
       adultSoon: {
         title: 'Zbliża się pełnoletność',
-        text: 'Za 30 dni nadejdzie pełnoletność. Zadbaj o kopię danych.',
+        text: 'Pełnoletność: {{date}}. Pomyśl o zachowaniu kopii danych.',
       },
       adult: {
         title: 'Pełnoletność',

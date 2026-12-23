@@ -31,6 +31,8 @@ export default [
     paid: true,
     // Members cannot join twice; a nanny whose term passed and a removed person can come back.
     expected: table(409, 409, 409, 409, 200, 200, 200, 404, 401),
-    arrange: async (world) => ({ body: { code: (await anInvite(world)).code } }),
+    arrange: async (world) => ({
+      body: { code: (await anInvite(world)).code, displayName: 'Guest' },
+    }),
   },
 ] satisfies RouteFixture[];

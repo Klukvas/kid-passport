@@ -80,7 +80,12 @@ export class ErrorFilter implements ExceptionFilter {
       response.setHeader('Retry-After', String(error.retryAfterSeconds));
     }
     response.status(ERROR_STATUS[error.code]).json({
-      error: { code: error.code, requestId, ...(error.fields && { fields: error.fields }) },
+      error: {
+        code: error.code,
+        requestId,
+        ...(error.fields && { fields: error.fields }),
+        ...(error.preview && { preview: error.preview }),
+      },
     });
   }
 

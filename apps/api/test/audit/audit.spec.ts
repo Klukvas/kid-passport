@@ -21,8 +21,8 @@ describe('the activity log', () => {
   it('pages from the newest and names those who have left', async () => {
     const w = await familyWorld(t, { paid: true });
     await client(t, w.second).patch(w.base, { displayName: 'Dad' }).expect(200);
-    await client(t, w.second).del(`${w.base}/members/${w.relative.membershipId}`).expect(204);
-    await client(t, w.owner).del(`${w.base}/members/${w.second.membershipId}`).expect(204);
+    await client(t, w.second).del(`${w.base}/members/${w.relative.membershipId}`).expect(200);
+    await client(t, w.owner).del(`${w.base}/members/${w.second.membershipId}`).expect(200);
     await t.prisma.auditLog.createMany({
       data: Array.from({ length: 60 }, () => ({
         familyId: w.familyId,

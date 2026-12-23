@@ -6,6 +6,7 @@ import {
   memberListSchema,
   memberSchema,
   removalPreviewSchema,
+  removedMemberSchema,
   removeMemberQuerySchema,
   updateMemberSchema,
 } from '@kp/shared';
@@ -56,14 +57,15 @@ export class MembersController {
 
   @Policy('members.manage', { plan: 'ANY' })
   @Delete('members/:itemId')
-  @HttpCode(204)
+  @HttpCode(200)
   async remove(
     @CurrentMembership() { familyId }: MembershipContext,
     @CurrentAuth() { userId }: AuthContext,
     @Param(zod(familyItemParamsSchema)) { itemId }: ItemParams,
     @Query(zod(removeMemberQuerySchema)) { confirm }: z.output<typeof removeMemberQuerySchema>,
   ) {
-    await this.members.remove(familyId, userId, itemId, confirm === 'true');
+    const removed = await this.members.remove(familyId, userId, itemId, confirm);
+    return serialize(removedMemberSchema, removed);
   }
 
   @Policy('family.leave', { plan: 'ANY' })
@@ -74,6 +76,6 @@ export class MembersController {
     @CurrentAuth() { userId }: AuthContext,
     @Body(zod(leaveFamilySchema)) { confirm }: z.output<typeof leaveFamilySchema>,
   ) {
-    await this.members.leave(familyId, userId, confirm === true);
+    await this.members.leave(familyId, userId, confirm);
   }
 }

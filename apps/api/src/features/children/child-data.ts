@@ -42,17 +42,17 @@ export class ChildData implements OnModuleInit {
           });
           return count;
         },
+        ids: async (db, scope) =>
+          (await db.child.findMany({ where: covered(scope, field), select: { id: true } })).map(
+            (child) => child.id,
+          ),
       });
       this.reassigner.register({
         kind: 'HEALTH_DATA',
         section: field.section,
-        reassign: async (tx, { familyId, from, to, createdAfter }) => {
+        reassign: async (tx, { familyId, from, to, ids }) => {
           const { count } = await tx.child.updateMany({
-            where: {
-              familyId,
-              [field.setter]: from,
-              ...(createdAfter && { [field.setAt]: { gte: createdAfter } }),
-            },
+            where: { familyId, [field.setter]: from, ...(ids && { id: { in: ids } }) },
             data: { [field.setter]: to },
           });
           return count;
@@ -68,10 +68,11 @@ export class ChildData implements OnModuleInit {
 
 /** `createdBefore` looks at when the value was last set, not at other edits of the child. */
 const covered = (
-  { familyId, consentUserId, createdBefore }: ErasureScope,
+  { familyId, consentUserId, createdBefore, ids }: ErasureScope,
   { value, setter, setAt }: Field,
 ): Prisma.ChildWhereInput => ({
   familyId,
+  ...(ids && { id: { in: ids } }),
   [value]: { not: null },
   ...(consentUserId !== undefined && { [setter]: consentUserId }),
   ...(createdBefore && { [setAt]: { lt: createdBefore } }),

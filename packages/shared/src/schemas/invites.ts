@@ -27,7 +27,7 @@ export const createInviteSchema = z.strictObject({
   role: roleSchema,
   /** Required for a nanny, optional for a relative, not allowed for a parent. */
   accessExpiresAt: instantSchema.nullable().optional(),
-  /** How the invited person will be shown to the family. */
+  /** Tells the parents' open invitations apart; never shown as the member's name. */
   label: optionalLine(60),
 });
 
@@ -52,6 +52,7 @@ export const previewInviteSchema = z.union([
   z.strictObject({ token: tokenSchema }),
   z.strictObject({ code: codeSchema }),
 ]);
+/** `displayName` is required unless the person was a member of this family and has one. */
 export const acceptInviteSchema = z.union([
   z.strictObject({ token: tokenSchema, displayName: optionalLine(60) }),
   z.strictObject({ code: codeSchema, displayName: optionalLine(60) }),

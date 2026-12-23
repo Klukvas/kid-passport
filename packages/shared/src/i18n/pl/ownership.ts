@@ -7,6 +7,6 @@ export const ownership = {
   object: 'Zgłoś sprzeciw',
   cancel: 'Anuluj prośbę',
   blockedUntil: 'Nowa prośba będzie możliwa od {{date}}',
-  ownsAnother: 'Ta osoba jest już właścicielem innej rodziny.',
+  unavailable: 'Nie można przekazać rodziny tej osobie.',
   objected: 'Sprzeciw przyjęty.',
 } as const;

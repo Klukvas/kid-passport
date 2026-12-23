@@ -56,6 +56,8 @@ export interface Entitlement {
 export interface FamilyState {
   /** The owner's choice; null or a non-active child falls back to the first created active one. */
   activeChildId: string | null;
+  /** When the choice last changed; a deleted choice keeps the slot until it may change again. */
+  activeChildChangedAt?: Date | null;
   children: readonly { id: string; status: ChildState; createdAt: Date }[];
 }
 
@@ -89,9 +91,24 @@ export function planOf({ accessUntil, now }: Pick<Entitlement, 'accessUntil' | '
   return accessUntil !== null && accessUntil.getTime() > now.getTime() ? 'family' : 'free';
 }
 
-export function effectiveActiveChildId(family: FamilyState): string | null {
+/** The first switch is free, then one in 30 days (plan 3.3). */
+const SWITCH_EVERY_MS = 30 * 86_400_000;
+
+export function canSwitchActiveChild(changedAt: Date | null | undefined, now: Date): boolean {
+  return !changedAt || changedAt.getTime() + SWITCH_EVERY_MS <= now.getTime();
+}
+
+export function effectiveActiveChildId(family: FamilyState, now = new Date()): string | null {
   const active = family.children.filter((child) => child.status === 'ACTIVE');
   if (active.some((child) => child.id === family.activeChildId)) return family.activeChildId;
+  const chosen = family.children.find((child) => child.id === family.activeChildId);
+  // Deleting the active child must not free the slot for another one.
+  if (
+    chosen?.status === 'DELETION_PENDING' &&
+    !canSwitchActiveChild(family.activeChildChangedAt, now)
+  ) {
+    return null;
+  }
   const [first] = active.sort(
     (a, b) => a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id),
   );
@@ -104,7 +121,9 @@ export function isChildWritable(
   childId: string,
 ): boolean {
   if (family.children.find((c) => c.id === childId)?.status !== 'ACTIVE') return false;
-  return planOf(entitlement) === 'family' || effectiveActiveChildId(family) === childId;
+  return (
+    planOf(entitlement) === 'family' || effectiveActiveChildId(family, entitlement.now) === childId
+  );
 }
 
 const allow: AccessDecision = { allowed: true };

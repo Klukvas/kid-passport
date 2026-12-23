@@ -34,7 +34,10 @@ export async function joinAs(t: TestApp, w: FamilyWorld, body: object, who?: Per
   const person = who ?? (await createPerson(t));
   const invite = await client(t, w.owner).post(`${w.base}/invites`, body).expect(201);
   await client(t, person)
-    .post('/v1/invites/accept', { token: (invite.body as { token: string }).token })
+    .post('/v1/invites/accept', {
+      token: (invite.body as { token: string }).token,
+      displayName: 'Member',
+    })
     .expect(200);
   const row = await t.prisma.membership.findUniqueOrThrow({
     where: { familyId_userId: { familyId: w.familyId, userId: person.userId } },

@@ -15,7 +15,7 @@ describe('members', () => {
   it('lists current members with names, without ended ones', async () => {
     const w = await familyWorld(t, { paid: true });
     await client(t, w.owner).patch(w.base, { displayName: 'Mum' }).expect(200);
-    await client(t, w.owner).del(`${w.base}/members/${w.relative.membershipId}`).expect(204);
+    await client(t, w.owner).del(`${w.base}/members/${w.relative.membershipId}`).expect(200);
     await t.prisma.membership.update({
       where: { id: w.nanny.membershipId },
       data: { expiresAt: later(-1000) },
@@ -73,7 +73,7 @@ describe('members', () => {
     await owner.patch(nanny, { accessExpiresAt: soon() }).expect(200);
     await owner.patch(nanny, { accessExpiresAt: new Date(Date.now() + 40 * DAY) }).expect(402);
     await owner.patch(relative, { role: 'NANNY', accessExpiresAt: soon() }).expect(402);
-    await owner.del(relative).expect(204);
+    await owner.del(relative).expect(200);
   });
 
   it('keeps the owner and the other parent under the owner only', async () => {
@@ -104,7 +104,7 @@ describe('members', () => {
     const other = await familyWorld(t);
     const owner = client(t, w.owner);
     await owner.del(`${w.base}/members/${other.relative.membershipId}`).expect(404);
-    await owner.del(`${w.base}/members/${w.relative.membershipId}`).expect(204);
+    await owner.del(`${w.base}/members/${w.relative.membershipId}`).expect(200);
     await owner.del(`${w.base}/members/${w.relative.membershipId}`).expect(404);
     await owner.del(`${w.base}/members/not-an-id`).expect(400);
   });

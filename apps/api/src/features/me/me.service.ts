@@ -70,10 +70,14 @@ export class MeService {
         familyId: family.id,
         plan,
         accessUntil: parent ? (accessUntil?.toISOString() ?? null) : null,
-        activeChildId: effectiveActiveChildId({
-          activeChildId: family.activeChildId,
-          children: family.children,
-        }),
+        activeChildId: effectiveActiveChildId(
+          {
+            activeChildId: family.activeChildId,
+            activeChildChangedAt: family.activeChildChangedAt,
+            children: family.children,
+          },
+          now,
+        ),
         multipleSubscriptions: parent ? (family.entitlement?.doubleSubscription ?? false) : null,
         limits: planLimits[plan],
       };

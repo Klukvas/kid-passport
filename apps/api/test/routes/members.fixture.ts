@@ -27,7 +27,7 @@ export default [
   },
   {
     route: `DELETE ${M}/:itemId`,
-    expected: parents(204),
+    expected: parents(200),
     arrange: async (world) => ({ params: await aRelative(world) }),
   },
   {

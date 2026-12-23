@@ -92,6 +92,7 @@ describe('ConsentEraser', () => {
       kind,
       section,
       count: async () => rows,
+      ids: async () => [],
       erase: async (tx) => {
         await trace(tx, `${prefix}-${section}`);
         if (section === failing) throw new Error('eraser failed');

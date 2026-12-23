@@ -44,6 +44,10 @@ export const members = {
         title: 'Term changed',
         text: 'The term of your access was changed.',
       },
+      recordsWaiting: {
+        title: 'Records waiting',
+        text: 'Some records will be deleted within a day. Give your consent to keep them.',
+      },
       parentEnded: {
         title: 'A change among parents',
         text: 'One person no longer has parental access. Open invitations were switched off.',
@@ -56,6 +60,10 @@ export const members = {
       },
     },
     ownership: {
+      snapshot: {
+        title: 'A copy of the data',
+        text: 'The new owner is removing some records. You can get a copy of the data.',
+      },
       requested: {
         title: 'Ownership request',
         text: 'The other parent asks to become the owner. You can object.',
@@ -88,7 +96,7 @@ export const members = {
       },
       adultSoon: {
         title: 'Coming of age soon',
-        text: 'Coming of age is in 30 days. Think about keeping a copy of the data.',
+        text: 'Coming of age is on {{date}}. Think about keeping a copy of the data.',
       },
       adult: {
         title: 'Coming of age',

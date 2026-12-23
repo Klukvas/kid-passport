@@ -1,6 +1,7 @@
 import { brand } from '@kp/config';
 import { type MailMessage } from '../../core/mail/mail.js';
 import { type Locale } from '../../generated/prisma/client.js';
+import { fillDate } from '../members/mail/family-mail.js';
 
 const TEXTS: Record<Locale, { subject: string; body: string }> = {
   uk: {
@@ -25,6 +26,6 @@ export function transferRequestMail(
 ): MailMessage {
   const { subject, body } = TEXTS[locale];
   const fill = (template: string) =>
-    template.replaceAll('{{brand}}', brandName).replace('{{date}}', date).replace('{{link}}', link);
+    fillDate(template.replaceAll('{{brand}}', brandName), date).replace('{{link}}', link);
   return { to, subject: fill(subject), text: fill(body) };
 }

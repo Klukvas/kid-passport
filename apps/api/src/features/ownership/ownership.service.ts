@@ -11,6 +11,7 @@ import { ApiError } from '../../core/http/errors.js';
 import { JobHandler } from '../../core/jobs/job-handler.js';
 import { JobsService } from '../../core/jobs/jobs.service.js';
 import { MAIL, type MailProvider } from '../../core/mail/mail.js';
+import { captureSignal } from '../../core/monitoring/monitoring.js';
 import { describeError } from '../../core/logging/redact.js';
 import { PrismaService, type Db, type Tx } from '../../core/prisma/prisma.service.js';
 import { addressSubject } from '../../core/rate-limit/address-subject.js';
@@ -26,6 +27,11 @@ const WAIT_MS = 14 * DAY;
 const OBJECTION_BAN_MS = 90 * DAY;
 /** Days after the request on which the owner gets a letter, latest first. */
 const LETTER_DAYS = [13, 7, 0] as const;
+/** How long before the transfer a request letter must have left. */
+const NOTICE_MS = 7 * DAY;
+const HOUR = 3_600_000;
+/** A finished row in `jobs`: the provider accepted a request letter at `finishedAt`. */
+const LETTER_ACCEPTED = 'ownership.letter-accepted';
 
 type Create = z.output<typeof createTransferSchema>;
 
@@ -106,7 +112,8 @@ export class OwnershipService {
       if (!direct && actor.isOwner) throw new ApiError('FORBIDDEN');
       if (!target) throw new ApiError('NOT_FOUND');
       if (target.isOwner) throw new ApiError('CONFLICT');
-      if (await ownsAnother(tx, newOwnerId, familyId)) throw refused('toMembershipId');
+      // Neutral: whether the other person owns a family elsewhere is not the requester's business.
+      if (await ownsAnother(tx, newOwnerId, familyId)) throw new ApiError('CONFLICT');
 
       const now = new Date();
       if (direct) {
@@ -237,11 +244,63 @@ export class OwnershipService {
       }),
     );
     const origin = new URL(this.env.PUBLIC_WEB_URL ?? 'http://localhost:3000').origin;
+    // A first letter that leaves late still gives the owner the whole notice period.
+    const told = await this.prisma.job.count({
+      where: { kind: LETTER_ACCEPTED, payload: { path: ['transferId'], equals: row.id } },
+    });
+    const earliest = told > 0 ? 0 : Date.now() + NOTICE_MS;
+    const effectiveAt = new Date(Math.max(row.effectiveAt.getTime(), earliest));
     const letter = {
-      date: formatMailDate(row.effectiveAt, user.locale, user.timezone),
+      date: formatMailDate(effectiveAt, user.locale, user.timezone),
       link: `${origin}/object/${this.objectionToken(row.id)}`,
     };
     await this.mail.send(transferRequestMail(user.email, user.locale, letter, this.env.BRAND_NAME));
+    // Only now: the transfer waits for a letter that the provider accepted.
+    await this.prisma.$transaction(async (tx) => {
+      // Not moved by the minutes a letter normally takes.
+      if (effectiveAt.getTime() - row.effectiveAt.getTime() > HOUR) {
+        await tx.ownershipTransfer.updateMany({
+          where: { id: row.id, status: 'PENDING' },
+          data: { effectiveAt },
+        });
+      }
+      await this.jobs.recordDone(
+        {
+          kind: LETTER_ACCEPTED,
+          dedupeKey: `transfer:${row.id}:accepted:${day}`,
+          payload: { transferId: row.id },
+        },
+        tx,
+      );
+    });
+  }
+
+  private async noticeGiven(db: Db, transferId: string): Promise<boolean> {
+    const accepted = await db.job.count({
+      where: {
+        kind: LETTER_ACCEPTED,
+        payload: { path: ['transferId'], equals: transferId },
+        finishedAt: { lte: new Date(Date.now() - NOTICE_MS) },
+      },
+    });
+    return accepted > 0;
+  }
+
+  /** Overdue without notice: say so, and write again unless a letter is on its way or arrived. */
+  private async chaseLetter(tx: Tx, transferId: string): Promise<void> {
+    captureSignal('ownership_letter_missing');
+    const sent = { payload: { path: ['transferId'], equals: transferId } };
+    const underWay = await tx.job.count({
+      where: {
+        OR: [
+          { kind: LETTER_ACCEPTED, ...sent },
+          { kind: 'mail.ownership-request', status: 'READY', ...sent },
+        ],
+      },
+    });
+    if (underWay > 0) return;
+    const day = new Date().toISOString().slice(0, 10);
+    await this.enqueueLetter(tx, transferId, `retry-${day}`);
   }
 
   /** Runs the transfer if it is still waiting and everything it relies on still holds. */
@@ -273,6 +332,8 @@ export class OwnershipService {
         to.role === 'PARENT' &&
         !to.user.purgingAt &&
         !(await ownsAnother(tx, to.userId, familyId));
+      // Silence means consent only of someone who was told.
+      if (valid && !(await this.noticeGiven(tx, id))) return this.chaseLetter(tx, id);
       const resolvedAt = new Date();
       await tx.ownershipTransfer.update({
         where: { id },
@@ -386,7 +447,7 @@ export class OwnershipService {
     return objected ? new Date(objected.resolvedAt!.getTime() + OBJECTION_BAN_MS) : null;
   }
 
-  private async enqueueLetter(db: Db, transferId: string, day: number): Promise<void> {
+  private async enqueueLetter(db: Db, transferId: string, day: number | string): Promise<void> {
     await this.jobs.enqueue(
       {
         kind: 'mail.ownership-request',

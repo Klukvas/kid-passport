@@ -20,10 +20,12 @@ import {
   type Db,
   type Tx,
 } from '../../core/prisma/prisma.service.js';
-import { ConsentEraser } from '../../core/registries/registries.js';
+import { ConsentEraser, type Condemned } from '../../core/registries/registries.js';
 import { type Consent as ConsentRow } from '../../generated/prisma/client.js';
 import { currentMember } from '../families/write-checks.js';
+import { FamilyNotifier } from '../members/family-notifier.js';
 import { NoticesService } from '../notices/notices.service.js';
+import { snapshotForFormerOwner } from '../ownership/protection.js';
 import { consentWithdrawnMail } from './withdrawal-mail.js';
 
 /** How long an erasure waits for the export snapshot of a removed parent. */
@@ -58,6 +60,7 @@ export class ConsentsService {
     private readonly audit: AuditService,
     private readonly jobs: JobsService,
     private readonly notices: NoticesService,
+    private readonly notifier: FamilyNotifier,
     @Inject(MAIL) private readonly mail: MailProvider,
     @Inject(ENV) private readonly env: Env,
   ) {}
@@ -154,6 +157,13 @@ export class ConsentsService {
         const withdrawnAt = new Date();
         await tx.consent.update({ where: { id: consent.id }, data: { withdrawnAt } });
         const scope = { familyId, ...whose };
+        if (membership.isOwner && kind !== 'DOCUMENT_PARSING') {
+          const atStake = await this.eraser.count(tx, kind, scope);
+          if (Object.values(atStake).some((count) => count > 0)) {
+            const owner = { familyId, membershipId: membership.id };
+            await snapshotForFormerOwner(tx, this.notifier, owner, consent.id);
+          }
+        }
         // Parsing consent has no rows of its own, so there is nothing to wait for.
         const erasure: Erasure =
           kind !== 'DOCUMENT_PARSING' && (await this.snapshotPending(familyId, tx))
@@ -162,7 +172,8 @@ export class ConsentsService {
         let counts: Record<string, number>;
         if (erasure === 'scheduled') {
           counts = await this.eraser.count(tx, kind, scope);
-          await this.scheduleErasure(consent.id, whose, tx);
+          const condemned = await this.eraser.ids(tx, kind, scope);
+          await this.scheduleErasure(consent.id, JSON.stringify(condemned), tx);
         } else {
           counts = await this.eraser.erase(tx, kind, scope);
         }
@@ -190,8 +201,7 @@ export class ConsentsService {
 
   @JobHandler('consents.erase')
   async eraseLater(payload: unknown): Promise<void> {
-    const { consentId, writer } = payload as { consentId: string; writer: string };
-    const whose: WithdrawalScope = writer === 'all' ? { all: true } : { consentUserId: writer };
+    const { consentId, ids } = payload as { consentId: string; ids: string };
     await this.prisma.$transaction(
       async (tx) => {
         await allowLongStatements(tx, ERASE_LIMITS);
@@ -201,10 +211,11 @@ export class ConsentsService {
         await lockForConsentChange(tx, familyId);
         const waiting = Date.now() < withdrawnAt.getTime() + SNAPSHOT_WAIT_MS;
         if (waiting && (await this.snapshotPending(familyId, tx))) {
-          await this.scheduleErasure(consentId, whose, tx);
+          await this.scheduleErasure(consentId, ids, tx);
           return;
         }
-        await this.eraser.erase(tx, kind, { familyId, ...whose, createdBefore: withdrawnAt });
+        const when = { familyId, createdBefore: withdrawnAt };
+        await this.eraser.eraseCondemned(tx, kind, when, JSON.parse(ids) as Condemned);
       },
       { timeout: ERASE_TIMEOUT_MS },
     );
@@ -225,13 +236,13 @@ export class ConsentsService {
     return pending > 0;
   }
 
-  private async scheduleErasure(consentId: string, whose: WithdrawalScope, tx: Tx): Promise<void> {
+  private async scheduleErasure(consentId: string, ids: string, tx: Tx): Promise<void> {
     const runAt = new Date(Date.now() + SNAPSHOT_RETRY_MS);
     await this.jobs.enqueue(
       {
         kind: 'consents.erase',
         dedupeKey: `consent:${consentId}:erase:${runAt.getTime()}`,
-        payload: { consentId, writer: 'all' in whose ? 'all' : whose.consentUserId },
+        payload: { consentId, ids },
         runAt,
       },
       tx,
