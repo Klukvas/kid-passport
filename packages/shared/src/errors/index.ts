@@ -16,6 +16,7 @@ export const ERROR_STATUS = {
   FILE_TOO_LARGE: 413,
   FILE_TYPE: 415,
   RATE_LIMITED: 429,
+  INTERNAL: 500,
   PROVIDER_UNAVAILABLE: 502,
 } as const;
 
@@ -36,3 +37,5 @@ export const FIELD_ERROR_CODES = [
   'invalid_phone',
 ] as const;
 export type FieldErrorCode = (typeof FIELD_ERROR_CODES)[number];
+
+export * from './field-errors.js';

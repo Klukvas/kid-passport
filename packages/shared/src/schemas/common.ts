@@ -5,7 +5,11 @@ import { isLocalTime, isPlainDate, isTimeZone } from '../time/index.js';
 
 // Validation messages are field error codes; clients translate them.
 export const idSchema = z.guid('invalid');
-export const plainDateSchema = z.string().refine(isPlainDate, 'invalid_date');
+export const plainDateSchema = z.string().refine(
+  (value) => isPlainDate(value) && value >= '1900-01-01' && value <= '2100-12-31',
+  // Later checks do date arithmetic and must not see an unparseable value.
+  { message: 'invalid_date', abort: true },
+);
 export const localTimeSchema = z.string().refine(isLocalTime, 'invalid_time');
 export const timeZoneSchema = z.string().max(64).refine(isTimeZone, 'invalid_timezone');
 export const instantSchema = z.iso.datetime();
@@ -14,7 +18,8 @@ export const phoneSchema = z
   .string()
   .trim()
   .max(32, 'too_long')
-  .regex(/^\+?[\d\s()-]{3,}$/, 'invalid_phone');
+  .regex(/^\+?[\d ().-]+$/, 'invalid_phone')
+  .refine((value) => value.replace(/\D/g, '').length >= 3, 'invalid_phone');
 
 export const requiredText = (max: number) =>
   z.string().trim().min(1, 'required').max(max, 'too_long');

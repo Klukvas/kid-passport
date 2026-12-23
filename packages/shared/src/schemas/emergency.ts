@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { emergencyCardView, type Role } from '../permissions/matrix.js';
 import { bloodGroupSchema, idSchema, instantSchema, phoneSchema, requiredText } from './common.js';
 
 export const CONTACT_RELATIONS = [
@@ -48,15 +49,36 @@ const cardBase = {
   updatedAt: instantSchema,
 };
 
+const medications = z.array(z.strictObject({ name: z.string(), dosage: z.string().nullable() }));
+
+const reducedCardSchema = z.strictObject({ view: z.literal('reduced'), ...cardBase });
+const fullCardSchema = z.strictObject({
+  view: z.literal('full'),
+  ...cardBase,
+  medications,
+  bloodGroup: bloodGroupSchema.nullable(),
+});
+
+/** What the server serialises with, so a reduced card cannot carry anything extra. */
+export function emergencyCardSchemaFor(role: Role) {
+  return emergencyCardView(role) === 'full' ? fullCardSchema : reducedCardSchema;
+}
+
+/** For clients, which parse whatever their role receives. */
 export const emergencyCardSchema = z.discriminatedUnion('view', [
-  z.strictObject({ view: z.literal('reduced'), ...cardBase }),
-  z.strictObject({
-    view: z.literal('full'),
-    ...cardBase,
-    medications: z.array(z.strictObject({ name: z.string(), dosage: z.string().nullable() })),
-    bloodGroup: bloodGroupSchema.nullable(),
-  }),
+  reducedCardSchema,
+  fullCardSchema,
 ]);
+
+/** Everything the public page may show (plan 2.9): no surname, photo, birth date or doctors. */
+export const publicEmergencyCardSchema = z.strictObject({
+  firstName: z.string(),
+  allergies: cardBase.allergies,
+  medications,
+  bloodGroup: bloodGroupSchema.nullable(),
+  contacts: cardBase.contacts,
+  expiresAt: instantSchema,
+});
 
 export const LINK_TTLS = ['24h', '30d', '1y'] as const;
 export const createEmergencyLinkSchema = z.strictObject({
@@ -83,5 +105,6 @@ export const publicEmergencyParamsSchema = z.strictObject({
 });
 
 export type EmergencyCard = z.infer<typeof emergencyCardSchema>;
+export type PublicEmergencyCard = z.infer<typeof publicEmergencyCardSchema>;
 export type EmergencyContact = z.infer<typeof contactSchema>;
 export type EmergencyLink = z.infer<typeof emergencyLinkSchema>;

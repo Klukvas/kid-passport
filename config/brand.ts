@@ -16,4 +16,10 @@ export const brand = {
     process.env.EXPO_PUBLIC_SUPPORT_EMAIL ||
     process.env.SUPPORT_EMAIL ||
     'support@kidpassport.example',
+  // Native build identifiers: read by app.config.ts in Node; app bundles see only the defaults.
+  app: {
+    slug: process.env.EXPO_SLUG || 'kid-passport',
+    scheme: process.env.APP_SCHEME || 'kidpassport',
+    bundleId: process.env.APP_BUNDLE_ID || 'com.example.kidpassport',
+  },
 };

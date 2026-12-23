@@ -7,6 +7,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./web-prices": {
+      "types": "./dist/web-prices.d.ts",
+      "default": "./dist/web-prices.js"
     }
   },
   "scripts": {

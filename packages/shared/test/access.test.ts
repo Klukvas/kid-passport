@@ -1,4 +1,4 @@
-import { planLimits } from '../../../config/plans.js';
+import { planLimits, planModeFor } from '../../../config/plans.js';
 import { describe, expect, it } from 'vitest';
 import {
   effectiveActiveChildId,
@@ -53,6 +53,22 @@ describe('plan and active child', () => {
 });
 
 describe('resolveAccess', () => {
+  it('gates the configured features behind the family plan', () => {
+    for (const feature of [
+      'sizes',
+      'gifts',
+      'activities',
+      'documentParsing',
+      'pdfSummary',
+      'relativeAccess',
+      'nannyAccess',
+    ] as const) {
+      const create: Resource = { operation: 'create', plan: planModeFor(feature) };
+      expect(code(free, create), feature).toBe('PLAN_REQUIRED');
+      expect(code(paid, create), feature).toBe('ok');
+    }
+  });
+
   it('never restricts reading or deleting', () => {
     for (const operation of ['read', 'delete'] as const) {
       for (const childId of ['second', 'archived', 'gone']) {

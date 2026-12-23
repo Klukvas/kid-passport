@@ -1,4 +1,4 @@
-import type { PlanLimits, PlanName } from '@kp/shared';
+import type { PlanFeature, PlanLimits, PlanMode, PlanName } from '@kp/shared';
 
 const GIB = 1024 ** 3;
 
@@ -19,9 +19,17 @@ export const planLimits: Record<PlanName, PlanLimits> = {
   },
 };
 
-/** Website checkout only. Store prices come from the store; the apps never read these. */
-export const webPrices = {
-  currency: 'USD',
-  month: 399,
-  year: 2900,
-} as const;
+/** The plan each feature needs (plan section 9, row 11 for activities). */
+export const featureTiers: Record<PlanFeature, PlanName> = {
+  sizes: 'family',
+  gifts: 'family',
+  activities: 'family',
+  documentParsing: 'family',
+  pdfSummary: 'family',
+  relativeAccess: 'family',
+  nannyAccess: 'family',
+};
+
+/** What a route of the feature declares. */
+export const planModeFor = (feature: PlanFeature): PlanMode =>
+  featureTiers[feature] === 'family' ? 'FAM' : 'ANY';

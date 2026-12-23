@@ -8,9 +8,18 @@ export const consents = {
   grantedOn: 'Given on {{date}}',
   withdraw: 'Withdraw consent',
   withdrawTitle: 'Withdraw consent?',
-  withdrawText: 'The entries covered by this consent will be permanently deleted.',
+  withdrawText: {
+    HEALTH_DATA:
+      'The health data covered by this consent (allergies, medications, ongoing conditions, visits, vaccinations, blood group, notes) will be permanently deleted.',
+    DOCUMENTS: 'The documents and files covered by this consent will be permanently deleted.',
+    DOCUMENT_PARSING: 'New medical notes will not be read. Saved data and documents stay.',
+  },
   exportFirst: 'Export the data first',
-  withdrawConfirm: 'Withdraw and delete',
+  withdrawConfirm: {
+    HEALTH_DATA: 'Withdraw and delete',
+    DOCUMENTS: 'Withdraw and delete',
+    DOCUMENT_PARSING: 'Withdraw',
+  },
   recordsToDelete_one: '{{count}} entry will be deleted.',
   recordsToDelete_other: '{{count}} entries will be deleted.',
 } as const;

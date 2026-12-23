@@ -17,6 +17,7 @@ export const errors = {
   CHILD_READ_ONLY: 'This child’s data is currently read only.',
   RATE_LIMITED: 'Too many attempts. Try again later.',
   PROVIDER_UNAVAILABLE: 'The service is temporarily unavailable. Try again later.',
+  INTERNAL: 'Something went wrong on our side. Try again later.',
   unknown: 'Something went wrong. Try again.',
   fields: {
     required: 'Fill in this field.',

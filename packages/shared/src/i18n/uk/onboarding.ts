@@ -3,7 +3,7 @@ export const onboarding = {
   childHint: 'Решту даних можна додати згодом.',
   allergiesTitle: 'Алергії',
   allergiesHint: 'Запишіть, на що є алергія та що робити, своїми словами.',
-  noAllergies: 'Алергій не знаємо',
+  noAllergies: 'Відомих алергій немає',
   vaccinationsTitle: 'Зроблені щеплення',
   vaccinationsHint: 'Позначте те, що вже зроблено.',
   doctorsTitle: 'Ваші лікарі',
