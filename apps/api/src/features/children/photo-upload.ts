@@ -6,10 +6,11 @@ export const PHOTO_MAX_BYTES = FILE_MAX_BYTES;
 /** A photo is a picture: the other types of the shared upload are refused. */
 export const receivePhoto = <T>(
   request: Request,
+  owner: string,
   consume: (upload: FileUpload) => Promise<T>,
 ): Promise<T> =>
   receiveFile(
     request,
-    { file: 'photo', accepts: (mimeType) => mimeType.startsWith('image/') },
+    { owner, file: 'photo', accepts: (mimeType) => mimeType.startsWith('image/') },
     consume,
   );

@@ -377,6 +377,7 @@ Rate limit — счётчики в Postgres (атомарный upsert, ключ
 | GET `/downloads/:token` | public (одноразовый токен) | |
 | POST `C/documents/:id/parse` → черновик | `documents.parse` | FAM, лимит |
 | POST `C/documents/:id/parse/confirm` → визит | `documents.parse` | RW |
+| GET `F/parsing` → доступность и остаток за месяц | `documents.parse` | — |
 
 ### Пакет 4
 | Метод и путь | Доступ | Тариф |

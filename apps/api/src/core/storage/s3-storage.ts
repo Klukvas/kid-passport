@@ -21,6 +21,8 @@ export interface S3Options {
 
 const TIMEOUT_MS = 60_000;
 const CONNECT_TIMEOUT_MS = 5_000;
+/** Each part under way is 5 MB of memory. */
+const PARTS_AT_ONCE = 2;
 
 export class S3Storage implements Storage {
   private readonly client: S3Client;
@@ -48,7 +50,7 @@ export class S3Storage implements Storage {
 
   async put(key: string, content: Readable): Promise<void> {
     const params = { ...this.target(key), Body: content };
-    await new Upload({ client: this.client, params }).done();
+    await new Upload({ client: this.client, params, queueSize: PARTS_AT_ONCE }).done();
   }
 
   async get(key: string): Promise<Readable> {

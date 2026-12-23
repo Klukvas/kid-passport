@@ -45,10 +45,11 @@ export class DocumentsController {
   @Get('documents')
   async list(
     @CurrentMembership() { familyId }: MembershipContext,
+    @CurrentAuth() { userId }: AuthContext,
     @Param(zod(documentListParamsSchema)) _: z.output<typeof documentListParamsSchema>,
     @Query(zod(documentListQuerySchema)) query: z.output<typeof documentListQuerySchema>,
   ) {
-    return serialize(documentListSchema, await this.documents.list(familyId, query));
+    return serialize(documentListSchema, await this.documents.list(familyId, userId, query));
   }
 
   @Policy('documents.read', { audit: 'documents' })

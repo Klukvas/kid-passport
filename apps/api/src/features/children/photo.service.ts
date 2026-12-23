@@ -53,7 +53,7 @@ export class PhotoService {
     const id = randomUUID();
     const salt = new Uint8Array(randomBytes(32));
     const storageKey = randomUUID();
-    const old = await receivePhoto(request, async ({ mimeType, content, size }) => {
+    const old = await receivePhoto(request, userId, async ({ mimeType, content, size }) => {
       await this.prisma.$transaction(async (tx) => {
         await tx.storedFile.create({
           data: { id, familyId, purpose: 'CHILD_PHOTO', storageKey, mimeType, salt },
@@ -66,7 +66,7 @@ export class PhotoService {
           this.attach(tx, { familyId, childId, userId }, id, size()),
         );
       } catch (error) {
-        await this.cleanup.discard(id);
+        await this.cleanup.discard(id, storageKey);
         throw error;
       }
     });

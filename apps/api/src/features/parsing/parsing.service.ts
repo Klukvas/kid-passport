@@ -147,9 +147,10 @@ export class ParsingService {
     await this.consents.assertGranted(tx, familyId, userId, 'DOCUMENT_PARSING');
     const document = await tx.document.findFirst({
       where: { id: documentId, ...scope, file: { status: 'READY' } },
-      select: { file: true },
+      select: { file: true, child: { select: { status: true } } },
     });
-    if (!document) throw new ApiError('NOT_FOUND');
+    if (document?.child.status === 'ARCHIVED') throw new ApiError('CHILD_READ_ONLY');
+    if (document?.child.status !== 'ACTIVE') throw new ApiError('NOT_FOUND');
     return document.file;
   }
 

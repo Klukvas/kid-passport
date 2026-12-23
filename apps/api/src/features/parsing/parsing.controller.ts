@@ -47,7 +47,7 @@ export class ParsingController {
     return serialize(parseResultSchema, result);
   }
 
-  /** Repeating it returns the same visit. */
+  /** Repeating it returns the same visit; with other values it is refused. */
   @Policy('documents.parse', { plan: 'RW' })
   @Post(`${ITEM}/confirm`)
   @HttpCode(200)

@@ -1,9 +1,12 @@
 import { randomUUID } from 'node:crypto';
+import { request as httpRequest } from 'node:http';
+import { type AddressInfo } from 'node:net';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ChildPurger } from '../../src/core/registries/registries.js';
 import { FileCleanup, STALE_UPLOAD_MS } from '../../src/features/children/file-cleanup.js';
 import { DocumentData } from '../../src/features/documents/document-data.js';
+import { DocumentsService } from '../../src/features/documents/documents.service.js';
 import { foldForSearch } from '../../src/features/documents/search.js';
 import { startApp, type TestApp } from '../helpers/app.js';
 import { bearer } from '../helpers/auth.js';
@@ -180,6 +183,62 @@ describe('upload', () => {
     expect(await storageBytes(t, w.familyId)).toBe(0);
   });
 
+  it('removes the object also when the file row went with its family', async () => {
+    const w = await documentWorld(t);
+    const storage = storageOf(t);
+    const before = (await storedObjects(t)).length;
+    const put = storage.put.bind(storage);
+    const spy = vi.spyOn(storage, 'put').mockImplementationOnce(async (key, content) => {
+      await put(key, content);
+      await t.prisma.storedFile.deleteMany({ where: { familyId: w.familyId } });
+    });
+    await upload(t, w, w.owner).expect(409);
+    spy.mockRestore();
+    expect((await storedObjects(t)).length).toBe(before);
+  });
+
+  it('confirms a stored document whatever follows the file', async () => {
+    const w = await documentWorld(t);
+    const boundary = 'kp-test-boundary';
+    const part = (name: string, value: string) =>
+      `--${boundary}\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n${value}\r\n`;
+    await new Promise<void>((resolve) => void t.server.listen(0, resolve));
+    const { port } = t.server.address() as AddressInfo;
+    const status = await new Promise<number>((resolve, reject) => {
+      const call = httpRequest(
+        {
+          port,
+          method: 'POST',
+          path: w.documents,
+          headers: {
+            authorization: `Bearer ${w.owner.token}`,
+            'content-type': `multipart/form-data; boundary=${boundary}`,
+          },
+        },
+        (response) => {
+          response.resume();
+          resolve(response.statusCode!);
+        },
+      );
+      call.on('error', reject);
+      call.write(part('title', 'Scan') + part('category', 'OTHER'));
+      call.write(
+        `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="a.jpg"\r\n\r\n`,
+      );
+      call.write(JPEG);
+      call.write(`\r\n${part('surprise', 'x').slice(0, 40)}`);
+      const stored = async () =>
+        (await t.prisma.document.count({ where: { familyId: w.familyId } })) === 1;
+      void expect
+        .poll(stored, { timeout: 10_000 })
+        .toBe(true)
+        .then(() => call.end(`${part('surprise', 'x').slice(40)}--${boundary}--\r\n`), reject);
+    });
+    t.server.close();
+    expect(status).toBe(201);
+    expect(await t.prisma.document.count({ where: { familyId: w.familyId } })).toBe(1);
+  });
+
   it('gives up an upload that died, and removes its object', async () => {
     const w = await documentWorld(t);
     const { id, fileId, storageKey } = await seedDocument(t, w, w.owner.userId);
@@ -196,6 +255,33 @@ describe('upload', () => {
 });
 
 describe('list and search', () => {
+  it('lets other requests through while it compares titles, and is limited per user', async () => {
+    const w = await documentWorld(t);
+    const { id } = await seedDocument(t, w, w.owner.userId);
+    const [row] = await t.prisma.document.findMany({ where: { id } });
+    const many = Array.from({ length: 2000 }, () => row!);
+    vi.spyOn(t.prisma.document, 'findMany').mockResolvedValueOnce(many as never);
+    let turns = 0;
+    let open = true;
+    const count = () => {
+      turns += 1;
+      if (open) setImmediate(count);
+    };
+    count();
+    const service = t.app.get(DocumentsService);
+    const list = await service.list(w.familyId, w.owner.userId, { q: 'nothing', limit: 20 });
+    open = false;
+    expect(list.documents).toEqual([]);
+    expect(turns).toBeGreaterThan(2000 / 50);
+    const search = () => client(t, w.owner).get(`${w.base}/documents?q=x`);
+    const answers = await Promise.all(Array.from({ length: 62 }, search));
+    const codes = answers.map((a) => a.status);
+    expect(codes.filter((code) => code === 200)).toHaveLength(59);
+    expect(codes.filter((code) => code === 429)).toHaveLength(3);
+    // A list without a query costs little and stays open.
+    await client(t, w.owner).get(`${w.base}/documents`).expect(200);
+  });
+
   it('folds case and diacritics in Polish and Ukrainian titles', async () => {
     const w = await documentWorld(t, { paid: true });
     const titles = ['Zaświadczenie od ŁUKASZA', 'Довідка з поліклініки', 'Поліс № 5 Йосип', 'Ёлка'];

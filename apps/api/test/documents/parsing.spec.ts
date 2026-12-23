@@ -206,6 +206,26 @@ describe('reading a document', () => {
     expect(Date.now() - started).toBeLessThan(2000);
   });
 
+  it.each(['/Type /P#61ge', '/T#79pe /Page', '/#54ype/#50age'])(
+    'does not count a PDF that hides pages as %s',
+    (name) => {
+      expect(pdfPages(Buffer.from(`%PDF-1.7\n<< /Type /Page >>\n<< ${name} >>`))).toBe(0);
+      expect(pdfPages(Buffer.from('%PDF-1.7\n<< /Type /Page /Font /A#20B >>'))).toBe(1);
+    },
+  );
+
+  it('gives no draft for a child whose deletion was requested meanwhile', async () => {
+    const { w, url } = await prepared();
+    vi.spyOn(parser, 'parse').mockImplementationOnce(async () => {
+      await t.prisma.child.update({
+        where: { id: w.childId },
+        data: { status: 'DELETION_PENDING' },
+      });
+      return {};
+    });
+    await client(t, w.owner).post(url).expect(404);
+  });
+
   it('is off when the provider is disabled', async () => {
     const off = await startApp({ variables: { PARSER_PROVIDER: 'disabled' } });
     try {
@@ -235,6 +255,21 @@ describe('confirming a draft', () => {
     );
     expect(first.body).toMatchObject({ prescriptions: body.prescriptions });
     expect(first.body.documentIds).toEqual([id]);
+    expect(await visits(w)).toBe(1);
+  });
+
+  it('does not pass other values off as saved', async () => {
+    const { w, id, url } = await prepared();
+    await client(t, w.owner).post(`${url}/confirm`, body).expect(200);
+    const other = { ...body, visitOn: '2026-05-05' };
+    const refused = await client(t, w.owner).post(`${url}/confirm`, other).expect(409);
+    expect(refused.body.error).toMatchObject({
+      code: 'CONFLICT',
+      fields: [{ path: 'visit', code: 'already_exists' }],
+    });
+    // Detached from the visit since: the answer must not claim the link either.
+    await t.prisma.visitDocument.deleteMany({ where: { documentId: id } });
+    await client(t, w.owner).post(`${url}/confirm`, body).expect(409);
     expect(await visits(w)).toBe(1);
   });
 

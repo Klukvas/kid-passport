@@ -59,7 +59,8 @@ export class VisitsService {
 
   /**
    * With an `id` chosen by the caller, a repeated call returns the visit of the first one instead
-   * of creating another: the family lock orders the two.
+   * of creating another: the family lock orders the two. If that visit says something else, the
+   * caller is told instead of believing that the new values were saved.
    */
   async create(
     scope: ChildScope,
@@ -72,7 +73,12 @@ export class VisitsService {
       await this.lock(tx, scope.familyId, userId);
       await this.consents.assertGranted(tx, scope.familyId, userId, 'HEALTH_DATA');
       const existing = await tx.visit.findFirst({ where: { id, ...scope }, include });
-      if (existing) return existing;
+      if (existing) {
+        if (!says(view(existing, cipher), input)) {
+          throw new ApiError('CONFLICT', { fields: [{ path: 'visit', code: 'already_exists' }] });
+        }
+        return existing;
+      }
       assertRoom('visits', await tx.visit.count({ where: { ...scope } }));
       await this.checkReferences(tx, scope, input, null);
       return tx.visit.create({
@@ -181,6 +187,26 @@ function columns(input: VisitInput, rowId: string, cipher: FamilyCipher) {
     nextVisitOn: asDate(input.nextVisitOn),
     nextVisitTime: input.nextVisitTime,
   };
+}
+
+const COMPARED = [
+  'visitOn',
+  'visitTime',
+  'doctorId',
+  'reason',
+  'prescriptions',
+  'nextVisitOn',
+  'nextVisitTime',
+] as const;
+
+function says(visit: Visit, input: z.output<typeof createVisitSchema>): boolean {
+  const { documentIds } = visit;
+  const wanted = (input.documentIds ?? []).map((id) => id.toLowerCase()).sort();
+  return (
+    documentIds.length === wanted.length &&
+    documentIds.every((id, i) => id === wanted[i]) &&
+    COMPARED.every((key) => visit[key] === (input[key] ?? null))
+  );
 }
 
 function view(row: StoredVisit, cipher: FamilyCipher): Visit {

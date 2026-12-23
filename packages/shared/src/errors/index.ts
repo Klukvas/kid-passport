@@ -30,6 +30,7 @@ export const FIELD_ERROR_CODES = [
   'too_short',
   'too_long',
   'limit_reached',
+  'already_exists',
   'invalid_email',
   'invalid_code',
   'invalid_date',

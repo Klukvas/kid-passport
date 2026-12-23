@@ -1,12 +1,15 @@
 import busboy from 'busboy';
 import { type Request } from 'express';
 import { type Readable } from 'node:stream';
+import { Slots } from '../concurrency/slots.js';
 import { ApiError } from '../http/errors.js';
 
 export const FILE_MAX_BYTES = 20 * 1024 * 1024;
 const SIGNATURE_BYTES = 12;
 /** Enough for the longest text field of an upload in any script. */
 const FIELD_MAX_BYTES = 2048;
+/** Each upload holds a few parts of the file in memory. The body of one that waits is not read. */
+const slots = new Slots({ perKey: 3, total: 24, waitMs: 30_000 });
 
 /** The type is decided by the content; the name and the declared type are ignored. */
 export function fileType(head: Buffer): string | null {
@@ -20,6 +23,8 @@ export function fileType(head: Buffer): string | null {
 }
 
 export interface UploadRules {
+  /** Whose uploads are counted together: the user id. */
+  owner: string;
   /** Name of the multipart part that carries the file. */
   file: string;
   accepts: (mimeType: string) => boolean;
@@ -46,6 +51,20 @@ export async function receiveFile<T>(
   consume: (upload: FileUpload) => Promise<T>,
 ): Promise<T> {
   if (!request.is('multipart/form-data')) throw new ApiError('FILE_TYPE');
+  try {
+    return await slots.run(rules.owner, () => receive(request, rules, consume));
+  } finally {
+    request.resume();
+  }
+}
+
+async function receive<T>(
+  request: Request,
+  rules: UploadRules,
+  consume: (upload: FileUpload) => Promise<T>,
+): Promise<T> {
+  // The client gave up while it waited.
+  if (request.destroyed) throw new ApiError('VALIDATION');
   const parser = parserFor(request, rules.fields?.length ?? 0);
   const onAbort = () => {
     if (!request.complete) parser.destroy(new ApiError('VALIDATION'));
@@ -56,6 +75,11 @@ export async function receiveFile<T>(
       let result: Promise<T> | undefined;
       const fields: Record<string, string> = Object.create(null) as Record<string, string>;
       const fail = (error: unknown) => {
+        // The whole file is here and may be stored already: what follows it changes nothing.
+        if (result && file?.readableEnded) {
+          result.then(resolve, reject);
+          return;
+        }
         const reason = error instanceof ApiError ? error : new ApiError('VALIDATION');
         file?.destroy(reason);
         // The consumer cleans up first, so nothing is left behind when the answer goes out.
@@ -96,7 +120,6 @@ export async function receiveFile<T>(
   } finally {
     request.off('close', onAbort);
     request.unpipe(parser);
-    request.resume();
   }
 }
 

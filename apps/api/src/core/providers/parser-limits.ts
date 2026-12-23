@@ -30,9 +30,26 @@ export function withinParseLimits({ content, mimeType }: ParserInput): boolean {
   return true;
 }
 
+const NAMES = /^\/(?:Type|Pages?|ObjStm|Encrypt)$/;
+
+/** Whether a name that matters here is spelled with codes. */
+function hidden(text: string): boolean {
+  for (const [name] of text.matchAll(
+    /\/[A-Za-z]{0,7}#[0-9A-Fa-f]{2}(?:[A-Za-z]|#[0-9A-Fa-f]{2}){0,7}/g,
+  )) {
+    const plain = name.replace(/#(..)/g, (_, code: string) =>
+      String.fromCharCode(parseInt(code, 16)),
+    );
+    if (NAMES.test(plain)) return true;
+  }
+  return false;
+}
+
 /** Page objects in the file, also inside compressed object streams. */
 export function pdfPages(content: Buffer): number {
   const text = content.toString('latin1');
+  // A name may be spelled with codes, "/P#61ge"; no scanner writes these names so.
+  if (hidden(text)) return 0;
   if (/\/Encrypt\b/.test(text)) return 0;
   const count = (part: string) => part.match(/\/Type\s*\/Page(?![A-Za-z])/g)?.length ?? 0;
   let pages = count(text);
@@ -49,7 +66,9 @@ export function pdfPages(content: Buffer): number {
     try {
       const plain = inflateSync(content.subarray(start, end), { maxOutputLength: MAX_INFLATED });
       inflated += plain.length;
-      pages += count(plain.toString('latin1'));
+      const part = plain.toString('latin1');
+      if (hidden(part)) return 0;
+      pages += count(part);
     } catch {
       return 0;
     }

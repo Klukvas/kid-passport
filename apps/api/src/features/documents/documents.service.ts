@@ -15,12 +15,15 @@ import {
 } from '@kp/shared';
 import { type Request } from 'express';
 import { type z } from 'zod';
+import { setImmediate } from 'node:timers/promises';
 import { PlanService } from '../../core/authz/plan.service.js';
+import { Slots } from '../../core/concurrency/slots.js';
 import { FamilyCryptoService, type FamilyCipher } from '../../core/crypto/family-crypto.service.js';
 import { cipherSizeOf } from '../../core/crypto/file-stream.js';
 import { ApiError } from '../../core/http/errors.js';
 import { toFieldErrors } from '../../core/http/field-errors.js';
 import { PrismaService, type Tx } from '../../core/prisma/prisma.service.js';
+import { RateLimiter } from '../../core/rate-limit/rate-limiter.js';
 import { receiveFile } from '../../core/storage/file-upload.js';
 import { STORAGE, type Storage } from '../../core/storage/storage.js';
 import { type Prisma } from '../../generated/prisma/client.js';
@@ -44,6 +47,11 @@ const ACCEPTED: ReadonlySet<string> = new Set(DOCUMENT_MIME_TYPES);
 /** Newest first; the id decides between documents of the same millisecond. */
 const ORDER = [{ createdAt: 'desc' }, { id: 'desc' }] as const;
 
+const SEARCHES_PER_MINUTE = 60;
+/** Titles compared before other requests get their turn. */
+const YIELD_EVERY = 50;
+const searches = new Slots({ perKey: 1, total: 4, waitMs: 10_000 });
+
 export const titleField = (rowId: string) => ({ table: 'documents', column: 'titleEnc', rowId });
 const asDate = (value: string | null | undefined) =>
   value === undefined ? undefined : value === null ? null : new Date(`${value}T00:00:00Z`);
@@ -57,6 +65,7 @@ export class DocumentsService {
     private readonly plans: PlanService,
     private readonly consents: ConsentsService,
     private readonly cleanup: FileCleanup,
+    private readonly limiter: RateLimiter,
     @Inject(STORAGE) private readonly storage: Storage,
   ) {}
 
@@ -64,7 +73,7 @@ export class DocumentsService {
    * Titles are encrypted, so a search reads the titles that pass the other filters and compares
    * them here; only the rows of the page are loaded in full.
    */
-  async list(familyId: string, query: ListQuery): Promise<DocumentList> {
+  async list(familyId: string, userId: string, query: ListQuery): Promise<DocumentList> {
     const { childId, category, from, to, q, cursor, limit } = query;
     const where: Prisma.DocumentWhereInput = {
       familyId,
@@ -78,16 +87,13 @@ export class DocumentsService {
     const needle = foldForSearch(q ?? '');
     let rows: Row[];
     if (needle) {
-      const titles = await this.prisma.document.findMany({
-        where,
-        select: { id: true, titleEnc: true },
-        orderBy: [...ORDER],
+      await this.limiter.consume({
+        action: 'document-search',
+        subject: userId,
+        limit: SEARCHES_PER_MINUTE,
+        windowSeconds: 60,
       });
-      const found: string[] = [];
-      for (const { id, titleEnc } of titles) {
-        if (!foldForSearch(cipher.decrypt(titleField(id), titleEnc)).includes(needle)) continue;
-        if (found.push(id) > limit) break;
-      }
+      const found = await searches.run(familyId, () => this.search(where, cipher, needle, limit));
       rows = await this.prisma.document.findMany({
         where: { id: { in: found }, familyId },
         include,
@@ -107,6 +113,27 @@ export class DocumentsService {
       documents: page.map((row) => view(row, cipher, editable(row))),
       nextCursor: rows.length > limit ? cursorOf(page.at(-1)!) : null,
     };
+  }
+
+  /** Ids of the first `limit` matches and one more. */
+  private async search(
+    where: Prisma.DocumentWhereInput,
+    cipher: FamilyCipher,
+    needle: string,
+    limit: number,
+  ): Promise<string[]> {
+    const titles = await this.prisma.document.findMany({
+      where,
+      select: { id: true, titleEnc: true },
+      orderBy: [...ORDER],
+    });
+    const found: string[] = [];
+    for (const [i, { id, titleEnc }] of titles.entries()) {
+      if (i > 0 && i % YIELD_EVERY === 0) await setImmediate();
+      if (!foldForSearch(cipher.decrypt(titleField(id), titleEnc)).includes(needle)) continue;
+      if (found.push(id) > limit) break;
+    }
+    return found;
   }
 
   async read({ familyId, childId }: ChildScope, id: string): Promise<DocumentItem> {
@@ -131,6 +158,7 @@ export class DocumentsService {
     const salt = new Uint8Array(randomBytes(32));
     const storageKey = randomUUID();
     const rules = {
+      owner: userId,
       file: DOCUMENT_FILE_FIELD,
       fields: DOCUMENT_FIELDS,
       accepts: (mimeType: string) => ACCEPTED.has(mimeType),
@@ -177,7 +205,7 @@ export class DocumentsService {
           });
         });
       } catch (error) {
-        await this.cleanup.discard(fileId);
+        await this.cleanup.discard(fileId, storageKey);
         throw error;
       }
     });

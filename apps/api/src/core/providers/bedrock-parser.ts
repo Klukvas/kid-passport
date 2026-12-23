@@ -30,7 +30,7 @@ const PARSE_TIMEOUT_MS = 120_000;
 const CHECK_TIMEOUT_MS = 5_000;
 const MAX_OUTPUT_TOKENS = 2_500;
 /** How long an answer about the account settings is trusted. */
-const MET_TTL_MS = 10 * 60_000;
+const MET_TTL_MS = 60_000;
 const UNMET_TTL_MS = 60_000;
 
 const INSTRUCTIONS = `You copy fields from one scanned or photographed medical document of a child.

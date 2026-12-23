@@ -58,10 +58,15 @@ export class FileCleanup {
   /**
    * Best effort, right away; what fails here is left to the job. Only an upload that never got
    * attached is given up here: after a commit that reported an error the file may be in use.
-   * A released file is already marked for removal.
+   * A released file is already marked for removal. With the row gone, e.g. with its family, only
+   * `storageKey` still leads to the object.
    */
-  async discard(fileId: string): Promise<void> {
+  async discard(fileId: string, storageKey?: string): Promise<void> {
     try {
+      if (storageKey && !(await this.prisma.storedFile.findUnique({ where: { id: fileId } }))) {
+        await this.storage.delete(storageKey);
+        return;
+      }
       await this.prisma.storedFile.updateMany({
         where: { id: fileId, status: 'UPLOADING' },
         data: { status: 'DELETING' },
