@@ -25,7 +25,9 @@ interface Adult {
 interface Kid {
   firstName: string;
   lastName: string;
-  birthDate: string;
+  /** A fixed date, or one computed from `turnsAdultInDays`. */
+  birthDate?: string;
+  turnsAdultInDays?: number;
   sex?: Sex;
   variant?: string;
   bloodGroup?: string;
@@ -111,7 +113,8 @@ const FAMILIES: SyntheticFamily[] = [
       {
         firstName: 'Maksymilian Świętosław Józef',
         lastName: 'Dąbrowski-Szczęśniak',
-        birthDate: '2009-01-20',
+        // Always a few weeks short of 18, so the coming-of-age flow has someone to act on.
+        turnsAdultInDays: 28,
         sex: 'MALE',
         bloodGroup: 'O-',
       },
@@ -231,13 +234,16 @@ async function seedFamily(
 
   for (const [index, kid] of spec.children.entries()) {
     const childId = randomUUID();
+    const birthDate =
+      kid.birthDate ?? addToDate(addToDate(today, { days: kid.turnsAdultInDays! }), { years: -18 });
+    const firstBirthday = addToDate(birthDate, { years: 1 });
     await prisma.child.create({
       data: {
         id: childId,
         familyId,
         firstNameEnc: seal('children', 'firstNameEnc', childId, kid.firstName),
         lastNameEnc: seal('children', 'lastNameEnc', childId, kid.lastName),
-        birthDate: date(kid.birthDate),
+        birthDate: date(birthDate),
         sex: kid.sex,
         calendarCountry: spec.country,
         calendarVariant: kid.variant,
@@ -296,7 +302,12 @@ async function seedFamily(
       });
     }
     await prisma.vaccineRecord.create({
-      data: { ...row(), doseKey: `${spec.country}-MMR-1`, doneOn: date('2022-04-01') },
+      data: {
+        ...row(),
+        doseKey: `${spec.country}-MMR-1`,
+        // Date not given when the child is younger than the usual age for the dose.
+        doneOn: firstBirthday <= today ? date(firstBirthday) : null,
+      },
     });
     const custom = row();
     await prisma.vaccineRecord.create({

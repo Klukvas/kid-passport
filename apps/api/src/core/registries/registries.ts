@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { type ConsentKind } from '@kp/shared';
-import { type Role } from '@kp/shared';
+import { type ConsentKind, type Role } from '@kp/shared';
 import { type Db, type Tx } from '../prisma/prisma.service.js';
 
 /** Features register their cleanup in `onModuleInit`; the owner of the event runs them all. */

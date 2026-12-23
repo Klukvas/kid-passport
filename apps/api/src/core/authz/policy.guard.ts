@@ -6,7 +6,7 @@ import { SessionAuth } from '../auth/session-auth.service.js';
 import { ApiError } from '../http/errors.js';
 import { isUnsafeMethod, type AuthContext } from '../http/request.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { type Declaration } from './declarations.js';
+import { planModes, type Declaration } from './declarations.js';
 import { PlanService } from './plan.service.js';
 import { declarationProblem, describeRoute } from './routes.js';
 
@@ -65,12 +65,12 @@ export class PolicyGuard implements CanActivate {
     const childId = request.params.childId === undefined ? undefined : idParam(request, 'childId');
     if (childId) await this.checkChild(request.method, familyId, childId, policy);
 
-    const modes = [policy.plan ?? []].flat();
+    const modes = planModes(policy);
     const restricted = policy.safety || modes.some((mode) => mode !== 'ANY');
     if (restricted && isUnsafeMethod(request.method) && request.method !== 'DELETE') {
       await this.plans.assert(familyId, {
         operation: request.method === 'POST' ? 'create' : 'update',
-        plan: policy.plan ?? 'ANY',
+        plan: modes,
         safety: policy.safety,
         childId,
       });

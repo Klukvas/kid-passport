@@ -35,7 +35,7 @@ class Fixture {
     return body;
   }
 
-  @Policy('gifts.write', { plan: 'FAM' })
+  @Policy('gifts.write', { plan: 'ANY', feature: 'gifts' })
   @Post('paid')
   paid() {
     return ok;

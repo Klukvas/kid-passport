@@ -1,9 +1,12 @@
 import { applyDecorators } from '@nestjs/common';
-import { type Permission, type PlanRequirement } from '@kp/shared';
+import { planModeFor } from '@kp/config';
+import { type Permission, type PlanFeature, type PlanMode, type PlanRequirement } from '@kp/shared';
 
 export interface PolicyOptions {
   /** Mandatory on routes that change data. */
   plan?: PlanRequirement;
+  /** Adds the mode that `featureTiers` of @kp/config asks for, so no route repeats a tier. */
+  feature?: PlanFeature;
   /** A read of this section is written to the audit log before the response is sent. */
   audit?: string;
   /** Allergies, medications and blood group: editable for every active child on every plan. */
@@ -17,6 +20,11 @@ export type Declaration =
   | { type: 'authenticated'; plan?: 'ANY' }
   | ({ type: 'policy'; permission: Permission } & PolicyOptions)
   | { type: 'webhook'; provider: 'creem' | 'revenuecat'; reason: string };
+
+/** Everything the plan rules have to check for a route. */
+export function planModes({ plan, feature }: PolicyOptions): PlanMode[] {
+  return [...[plan ?? []].flat(), ...(feature ? [planModeFor(feature)] : [])];
+}
 
 export const DECLARATIONS = 'kp:declarations';
 

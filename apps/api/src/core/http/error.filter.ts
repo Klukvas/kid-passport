@@ -6,15 +6,16 @@ import {
   type ArgumentsHost,
   type ExceptionFilter,
 } from '@nestjs/common';
+import { ERROR_STATUS, type ErrorCode } from '@kp/shared';
 import { type Request, type Response } from 'express';
 import { Prisma } from '../../generated/prisma/client.js';
 import { SessionAuth } from '../auth/session-auth.service.js';
 import { AccessHeader } from '../authz/access-header.service.js';
 import { describeError } from '../logging/redact.js';
 import { captureError } from '../monitoring/monitoring.js';
-import { ApiError, statusOf, type ApiErrorCode } from './errors.js';
+import { ApiError } from './errors.js';
 
-const BY_STATUS: Partial<Record<number, ApiErrorCode>> = {
+const BY_STATUS: Partial<Record<number, ErrorCode>> = {
   401: 'UNAUTHENTICATED',
   403: 'FORBIDDEN',
   404: 'NOT_FOUND',
@@ -70,7 +71,7 @@ export class ErrorFilter implements ExceptionFilter {
     if (error.retryAfterSeconds !== undefined) {
       response.setHeader('Retry-After', String(error.retryAfterSeconds));
     }
-    response.status(statusOf(error.code)).json({
+    response.status(ERROR_STATUS[error.code]).json({
       error: { code: error.code, requestId, ...(error.fields && { fields: error.fields }) },
     });
   }

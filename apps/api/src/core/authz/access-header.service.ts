@@ -20,8 +20,6 @@ export class AccessHeader {
       select: { familyId: true, version: true, role: true },
       orderBy: { familyId: 'asc' },
     });
-    // "none" is explicit: an absent or empty header must never make a client wipe its cache.
-    const value = memberships.length > 0 ? formatAccessHeader(memberships) : 'none';
-    response.setHeader(ACCESS_HEADER, value);
+    response.setHeader(ACCESS_HEADER, formatAccessHeader(memberships));
   }
 }

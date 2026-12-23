@@ -1,7 +1,7 @@
 import { RequestMethod, type INestApplicationContext, type Type } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants.js';
 import { DiscoveryService, MetadataScanner } from '@nestjs/core';
-import { DECLARATIONS, type Declaration } from './declarations.js';
+import { DECLARATIONS, planModes, type Declaration } from './declarations.js';
 
 export interface Route {
   controller: string;
@@ -66,7 +66,8 @@ export function declarationProblem({ method, path, declarations }: Route): strin
   }
   const changes = !['GET', 'HEAD', 'OPTIONS'].includes(method);
   if (changes && declaration.plan === undefined) return 'a plan mode is required';
-  const modes = [declaration.plan ?? []].flat();
+  const modes =
+    declaration.type === 'policy' ? planModes(declaration) : [declaration.plan ?? 'ANY'];
   if (method === 'DELETE' && modes.some((mode) => mode !== 'ANY')) return 'DELETE accepts only ANY';
   if (declaration.type === 'policy') {
     if (!params.includes('familyId')) return '@Policy needs :familyId in the path';

@@ -7,7 +7,8 @@ import { toFieldErrors } from './field-errors.js';
 export const zod = <T extends z.ZodType>(schema: T): PipeTransform<unknown, z.output<T>> => ({
   transform(value: unknown) {
     const result = schema.safeParse(value);
-    if (!result.success) throw new ApiError('VALIDATION', { fields: toFieldErrors(result.error) });
+    if (!result.success)
+      throw new ApiError('VALIDATION', { fields: toFieldErrors(result.error, value) });
     return result.data;
   },
 });
