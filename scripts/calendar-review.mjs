@@ -30,22 +30,44 @@ const DISEASES = {
   dentalCheckup: 'осмотр стоматолога',
   healthReview: 'bilans zdrowia',
 };
-const UNITS = { days: 'дн.', weeks: 'нед.', months: 'мес.', years: 'лет' };
+const NOTES = {
+  within_24_hours: 'в течение 24 часов после рождения',
+  until_discharge: 'до выписки из роддома',
+  three_dose_scheme_only: 'только при схеме из трёх доз',
+  during_vaccination_visits: 'во время визитов на прививки',
+  not_attending_school_preparation: 'для тех, кто не ходит на подготовку к школе',
+  school_stage: 'по школьному этапу',
+  depends_on_product: 'зависит от препарата',
+  yearly: 'ежегодно',
+};
+const SEXES = { FEMALE: 'девочки', MALE: 'мальчики' };
+const UNITS = { days: 'дн.', weeks: 'нед.', months: 'мес.' };
 
 const age = (value) => {
   const [[unit, count]] = Object.entries(value);
-  return `${count} ${UNITS[unit]}`;
+  if (unit !== 'years') return `${count} ${UNITS[unit]}`;
+  return `${count} ${count === 1 ? 'год' : count < 5 ? 'года' : 'лет'}`;
 };
 const windowOf = ({ from, to }) => {
   if (!from) return 'дата не вычисляется';
-  return to ? `с ${age(from)} до ${age(to)} (не включая)` : `в ${age(from)}`;
+  return to ? `от ${age(from)} до ${age(to)} (не включая)` : `ровно ${age(from)}`;
+};
+const noteOf = ({ key, note }) => {
+  if (!note) return '';
+  if (!NOTES[note]) throw new Error(`${key}: no text for the note "${note}"`);
+  return NOTES[note];
+};
+const reminderOf = (row) => {
+  if (!('from' in row) || !row.from || row.remind === false) return 'нет';
+  // The second reminder needs a window longer than its lead.
+  return row.to && !('days' in row.to) ? 'в начале и за 7 дней до конца' : 'в начале';
 };
 const cell = (text) => String(text ?? '—').replaceAll('|', '\\|');
 
 function table(rows, window) {
   const head = [
-    '| Пункт | Варианты | Доза | Окно | Источник: раздел, формулировка | Отметка | Причина |',
-    '|---|---|---|---|---|---|---|',
+    '| Пункт | Варианты | Пол | Доза | Окно | Примечание | Напоминание | Источник: раздел, формулировка | Что подтвердить | Решение врача |',
+    '|---|---|---|---|---|---|---|---|---|---|',
   ];
   const lines = rows.map((row) => {
     const dose = row.dose ?? (row.booster ? `ревакцинация ${row.booster}` : null);
@@ -53,11 +75,14 @@ function table(rows, window) {
     const cells = [
       `${row.key} — ${DISEASES[row.disease] ?? row.disease}`,
       row.variants?.join(', ') ?? 'все',
+      row.sex ? SEXES[row.sex] : 'все',
       dose,
       window(row),
+      noteOf(row),
+      reminderOf(row),
       source,
-      row.needsConfirmation ? 'нужно подтверждение' : '',
       row.confirmReason ?? '',
+      '',
     ];
     return `| ${cells.map(cell).join(' | ')} |`;
   });
@@ -69,7 +94,15 @@ function render() {
     '# Календари прививок и осмотров: проверка врачом',
     '',
     'Файл создаётся из `config/calendars/*.json` командой `node scripts/calendar-review.mjs`; руками не править.',
-    'Отметка «нужно подтверждение» стоит там, где возраст прочитан из источника с допущением или в нём отсутствует. Проверить врачу нужно все строки, не только отмеченные.',
+    '',
+    '**Как читать**',
+    '',
+    '- Проверить нужно все строки. Колонка «Что подтвердить» заполнена там, где возраст прочитан с допущением или не показывается; такие строки считаются отмеченными.',
+    '- «От 6 нед. до 2 мес. (не включая)»: первый день — исполнилось 6 недель, последний — день перед двумя месяцами.',
+    '- «Ровно 2 мес.»: дата, когда исполнилось 2 месяца. Приложение считает пункт текущим 30 дней и напоминает один раз.',
+    '- «Варианты»: base — отдельные вакцины, 5w1 и 6w1 — комбинированные, 6w1-2p1 — 6w1 по схеме 2+1.',
+    '- В копии этого файла впишите в «Решение врача» «верно» или исправление.',
+    '- Формулировки источника сокращены и местами пересказаны по-русски: дословный текст — по ссылкам.',
   ];
   for (const id of FILES) {
     const calendar = JSON.parse(readFileSync(new URL(`config/calendars/${id}.json`, root), 'utf8'));

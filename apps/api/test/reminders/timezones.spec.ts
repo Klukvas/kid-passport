@@ -288,6 +288,25 @@ describe('one notification', () => {
     expect((await deliveries()).map((d) => [d.status, d.attempts])).toEqual([['SENT', 2]]);
   });
 
+  it('is planned again after an outage that used up the retries', async () => {
+    await ready();
+    await t.prisma.job.updateMany({ where: { kind: 'reminders.send' }, data: { status: 'DEAD' } });
+    await reminders.plan({}, NOW);
+    await sendDue(NOW);
+    expect(push.sent).toHaveLength(1);
+  });
+
+  it('is not held up by a broken record of another family', async () => {
+    const broken = await family();
+    await visit(broken, '2027-03-10');
+    // The API refuses such a zone; a stored one must not cost the others anything.
+    await t.prisma.user.update({ where: { id: broken.owner.userId }, data: { timezone: 'PST' } });
+    await ready();
+    expect((await planned()).map((j) => j.userId)).not.toContain(broken.owner.userId);
+    await sendDue(NOW);
+    expect(push.sent).toHaveLength(1);
+  });
+
   it('is not repeated when the lead changes', async () => {
     const w = await ready();
     await sendDue(NOW);
@@ -406,17 +425,14 @@ describe('calendar reminders', () => {
   }
   const START = at('2027-03-09T07:00:05Z');
 
-  it('send one message per child and window date, and each kind once', async () => {
+  it('send one message per child and window date, vaccines and check-ups together', async () => {
     const w = await baby();
     await reminders.plan({}, at('2027-03-08T12:00:00Z'));
-    expect((await planned()).map((j) => j.occurrence)).toEqual(
-      expect.arrayContaining([
-        `vaccines:${w.childId}:2027-03-09:START`,
-        `checkups:${w.childId}:2027-03-09:START`,
-      ]),
-    );
+    expect((await planned()).map((j) => j.occurrence)).toEqual([
+      `calendar:${w.childId}:2027-03-09:START`,
+    ]);
     await sendDue(START);
-    expect((await deliveries()).map((d) => d.kind).sort()).toEqual(['CHECKUP', 'VACCINATION']);
+    expect((await deliveries()).map((d) => d.kind)).toEqual(['VACCINATION']);
     const doses = await t.prisma.reminderDeliveryDose.findMany({
       where: { childId: w.childId, doseKey: { startsWith: 'UA-' } },
     });
@@ -428,6 +444,29 @@ describe('calendar reminders', () => {
     await reminders.plan({}, at('2027-03-10T06:00:00Z'));
     await sendDue(at('2027-03-12T07:00:05Z'));
     expect(push.sent).toEqual([]);
+  });
+
+  it('are sent for the right dates after the birth date is corrected', async () => {
+    const w = await baby('2026-12-01');
+    await reminders.plan({}, at('2027-02-01T06:00:00Z'));
+    await sendDue(at('2027-02-01T07:00:05Z'));
+    expect(push.sent).toHaveLength(1);
+    push.sent.length = 0;
+    const correct = (birthDate: string) =>
+      request(t.server)
+        .patch(`/v1/families/${w.familyId}/children/${w.childId}`)
+        .set(bearer(w.owner.token))
+        .send({ birthDate });
+    await correct('2026-12-05').expect(200);
+    await reminders.plan({}, at('2027-02-05T06:00:00Z'));
+    await sendDue(at('2027-02-05T07:00:05Z'));
+    expect(push.sent).toHaveLength(1);
+    // Saving the same date again announces nothing.
+    push.sent.length = 0;
+    await correct('2026-12-05').expect(200);
+    await reminders.plan({}, at('2027-02-05T08:00:00Z'));
+    await sendDue(at('2027-02-06T07:00:05Z'));
+    expect(push.sent).toHaveLength(0);
   });
 
   it('wait for the next reminder time when the child is added inside a window', async () => {
@@ -445,18 +484,19 @@ describe('calendar reminders', () => {
       where: { id: w.childId },
       data: { calendarCountry: 'PL', birthDate: day('2026-03-09') },
     });
-    const END = `vaccines:${w.childId}:2027-06-08:END`;
+    const END = `calendar:${w.childId}:2027-06-08:END`;
     await reminders.plan({}, at('2027-06-01T06:00:00Z'));
     expect((await planned()).map((j) => [j.occurrence, j.runAt])).toContainEqual([
       END,
       '2027-06-02T06:00:00.000Z',
     ]);
-    const { body } = await request(t.server)
-      .post(`/v1/families/${w.familyId}/children/${w.childId}/vaccinations/records/bulk`)
-      .set(bearer(w.owner.token))
-      .send({ doseKeys: ['PL-MMR-1', 'PL-PCV-3'] })
-      .expect(201);
-    expect(body.records).toHaveLength(2);
+    for (const doseKey of ['PL-MMR-1', 'PL-PCV-3']) {
+      await request(t.server)
+        .post(`/v1/families/${w.familyId}/children/${w.childId}/vaccinations/records`)
+        .set(bearer(w.owner.token))
+        .send({ doseKey })
+        .expect(201);
+    }
     await sendDue(at('2027-06-02T06:00:05Z'));
     expect((await deliveries()).map((d) => d.occurrence)).not.toContain(END);
   });
@@ -466,7 +506,7 @@ describe('calendar reminders', () => {
     const w = await baby('2015-03-09');
     await reminders.plan({}, at('2027-03-08T12:00:00Z'));
     expect((await planned()).map((j) => j.occurrence)).toEqual([
-      `checkups:${w.childId}:2027-03-09:START`,
+      `calendar:${w.childId}:2027-03-09:START`,
     ]);
     const { body } = await request(t.server)
       .get(`/v1/families/${w.familyId}/children/${w.childId}/vaccinations`)
@@ -475,11 +515,15 @@ describe('calendar reminders', () => {
     expect(body.items).toContainEqual(
       expect.objectContaining({ doseKey: 'UA-HPV-1', sexUnspecified: true }),
     );
+    await sendDue(START);
+    const told = () =>
+      t.prisma.reminderDeliveryDose.count({ where: { doseKey: 'UA-HPV-1', stage: 'START' } });
+    expect(await told()).toBe(0);
+    await t.prisma.reminderDelivery.deleteMany();
     await t.prisma.child.update({ where: { id: w.childId }, data: { sex: 'FEMALE' } });
     await reminders.plan({}, at('2027-03-08T12:00:00Z'));
-    expect((await planned()).map((j) => j.occurrence)).toContain(
-      `vaccines:${w.childId}:2027-03-09:START`,
-    );
+    await sendDue(START);
+    expect(await told()).toBe(1);
   });
 
   it('stop without consent and go away with the child', async () => {

@@ -12,6 +12,8 @@ import {
   type ReminderPreference,
   type Role,
 } from '@kp/shared';
+import { describeError } from '../../core/logging/redact.js';
+import { captureSignal } from '../../core/monitoring/monitoring.js';
 import { PlanService } from '../../core/authz/plan.service.js';
 import { PrismaService } from '../../core/prisma/prisma.service.js';
 import {
@@ -109,6 +111,16 @@ function toEvents(child: ChildRow, calendarAllowed: boolean): ChildEvents {
   };
 }
 
+/** One broken record must not cost every other family its reminders. */
+function isolated<T>(work: () => T, fallback: T): T {
+  try {
+    return work();
+  } catch (error) {
+    captureSignal('reminder_data_broken', { code: describeError(error).split('\n')[0]! });
+    return fallback;
+  }
+}
+
 @Injectable()
 export class RemindersService {
   constructor(
@@ -180,7 +192,9 @@ export class RemindersService {
       );
       loaded.set(family.id, {
         members: (membersOf.get(family.id) ?? []).map(toMember),
-        children: writable.map((child) => toEvents(child, consented.has(family.id))),
+        children: writable.flatMap((child) =>
+          isolated(() => [toEvents(child, consented.has(family.id))], []),
+        ),
       });
     }
     return loaded;
@@ -209,7 +223,11 @@ export class RemindersService {
       const told = new Set(
         (toldTo.get(member.userId) ?? []).map((d) => doseMark(d.childId, d.doseKey, d.stage)),
       );
-      all.push(data.children.flatMap((child) => remindersFor(child, member, now, told, lookahead)));
+      all.push(
+        data.children.flatMap((child) =>
+          isolated(() => remindersFor(child, member, now, told, lookahead), []),
+        ),
+      );
     }
     const sent = await this.prisma.reminderDelivery.findMany({
       where: {

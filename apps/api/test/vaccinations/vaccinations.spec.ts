@@ -231,6 +231,14 @@ describe('bulk mark', () => {
     expect(await w.rows()).toHaveLength(4);
   });
 
+  it('refuses items whose time has not come', async () => {
+    const w = await setup();
+    await w.post('/records/bulk', { doseKeys: ['UA-HEPB-1', 'UA-TD-16Y'] }).expect(400);
+    expect(await w.rows()).toHaveLength(0);
+    // One by one it stays possible: a parent may know better.
+    await w.post('/records', { doseKey: 'UA-TD-16Y' }).expect(201);
+  });
+
   it('stays consistent under parallel marks and removals', async () => {
     const w = await setup();
     const first = await w.post('/records', { doseKey: 'UA-HEPB-1' }).expect(201);

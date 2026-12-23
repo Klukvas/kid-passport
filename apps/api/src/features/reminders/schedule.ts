@@ -153,8 +153,7 @@ function calendarReminders(
     const endDate = before && before > item.from ? before : null;
     const add = (stage: ReminderStage, date: PlainDateString, due: Date) => {
       if (due >= deadline || told.has(doseMark(child.childId, item.key, stage))) return;
-      const prefix = item.kind === 'CHECKUP' ? 'checkups' : 'vaccines';
-      const occurrence = `${prefix}:${child.childId}:${date}:${stage}`;
+      const occurrence = `calendar:${child.childId}:${date}:${stage}`;
       const group = groups.get(occurrence) ?? {
         occurrence,
         kind: item.kind,
@@ -165,6 +164,8 @@ function calendarReminders(
         aliases: [],
         doses: [],
       };
+      // One visit to the doctor covers both; the name goes to the vaccines.
+      if (item.kind === 'VACCINATION') group.kind = item.kind;
       if (due < group.due) group.due = due;
       if (deadline > group.deadline) group.deadline = deadline;
       group.doses.push({ doseKey: item.key, stage });

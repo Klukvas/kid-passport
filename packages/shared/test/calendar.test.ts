@@ -86,8 +86,9 @@ const in2026 = (text: string) =>
     .replace(/(DTP-2|HIB-2|PCV-2|COMBO-2) 12w/g, '$1 14w');
 const PL26_2P1 = `
 BCG-1 0d-2d, HBV-1 0d-2d
-COMBO-1 6w-2m, COMBO-2 2m-4m, COMBO-3 11m-12m, PCV-3 15m-18m
-RV-1 ?, RV-2 ?, RV-3 ?, PCV-1 ?, PCV-2 ?, MMR-1 ?
+COMBO-1 6w-2m, COMBO-2 14w-4m, COMBO-3 11m-12m
+RV-1 6w-2m, RV-2 2m-3m, RV-3 3m-4m
+PCV-1 6w-2m, PCV-2 14w-4m, PCV-3 15m-18m, MMR-1 12m-15m
 ${PL_FROM_6}`;
 
 describe('data files', () => {
@@ -163,16 +164,9 @@ describe('data files', () => {
     expect(marked.sort()).toEqual(
       [
         'UA-2026-01-01 UA-BCG-1 age_interpreted',
-        ...list(
-          'PL-PSO-2026',
-          'age_interpreted',
-          'PL-BCG-1 PL-HBV-1 PL-COMBO-1 PL-COMBO-2 PL-COMBO-3',
-        ),
-        ...list(
-          'PL-PSO-2026',
-          'age_not_in_source',
-          'PL-RV-1 PL-RV-2 PL-RV-3 PL-PCV-1 PL-PCV-2 PL-MMR-1',
-        ),
+        'UA-2026-01-01 UA-REC-PERT age_interpreted',
+        ...Array.from({ length: 14 }, (_, i) => `UA-2026-01-01 UA-CHK-${i + 4}Y age_interpreted`),
+        ...list('PL-PSO-2026', 'age_interpreted', 'PL-BCG-1 PL-HBV-1 PL-COMBO-2'),
         ...list(
           'PL-PSO-2026',
           'age_not_in_source',
@@ -195,8 +189,6 @@ describe('data files', () => {
         if (row.needsConfirmation === 'age_not_in_source') expect(row.fromAge).toBeNull();
       }
     }
-    const items = childSchedule(calendars, child('2026-10-01', { variant: '6w1-2p1' }));
-    expect(items.find((i) => i.key === 'PL-MMR-1')).toMatchObject({ from: null, remind: false });
     expect(doseState({ from: null, until: null }, '2027-01-01', false)).toBe('undated');
   });
 
@@ -294,10 +286,10 @@ describe('versions', () => {
       calendarId: 'PL-PSO-2027',
       from: '2027-02-23',
     });
-    // 14 weeks fall into 2027, 12 weeks into 2026: the newer version applies.
+    // 14 weeks fall into 2027, 12 weeks into 2026: the newer version applies once in force.
     expect(find(child('2026-09-28'), 'PL-DTP-2')).toMatchObject({
       calendarId: 'PL-PSO-2027',
-      from: '2026-12-21',
+      from: '2027-01-01',
     });
     expect(find(child('2026-12-31'), 'PL-BCG-1')!.calendarId).toBe('PL-PSO-2026');
     expect(find(child('2027-01-01'), 'PL-BCG-1')!.calendarId).toBe('PL-PSO-2027');
@@ -306,6 +298,11 @@ describe('versions', () => {
   it('keep the 2+1 scheme on the last version that plans it', () => {
     const items = childSchedule(calendars, child('2026-10-01', { variant: '6w1-2p1' }));
     expect(new Set(items.map((i) => i.calendarId))).toEqual(new Set(['PL-PSO-2026']));
+    expect(items.find((i) => i.key === 'PL-MMR-1')).toMatchObject({
+      from: '2027-10-01',
+      until: '2028-01-01',
+      remind: true,
+    });
     expect(items.some((i) => i.key === 'PL-COMBO-4')).toBe(false);
   });
 

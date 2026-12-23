@@ -27,7 +27,7 @@
       "section": "PSO 2026, cz. I.A",
       "quote": "«W ciągu 24 godzin po urodzeniu»",
       "needsConfirmation": "age_interpreted",
-      "confirmReason": "\"Within 24 hours\" read as the birth date and the next day."
+      "confirmReason": "«В течение 24 часов» прочитано как день рождения и следующий день."
     },
     {
       "key": "PL-HBV-1",
@@ -39,7 +39,7 @@
       "section": "PSO 2026, cz. I.A",
       "quote": "«W ciągu 24 godzin po urodzeniu»",
       "needsConfirmation": "age_interpreted",
-      "confirmReason": "\"Within 24 hours\" read as the birth date and the next day."
+      "confirmReason": "«В течение 24 часов» прочитано как день рождения и следующий день."
     },
     {
       "key": "PL-HBV-2",
@@ -331,21 +331,19 @@
       "to": { "months": 2 },
       "variants": ["6w1-2p1"],
       "section": "PSO 2026, wariant A.3",
-      "quote": "2. miesiąc",
-      "needsConfirmation": "age_interpreted",
-      "confirmReason": "\"2. miesiac\" of scheme A.3 read as 6 weeks to 2 months."
+      "quote": "2. miesiąc (od ukończenia 6. tygodnia)"
     },
     {
       "key": "PL-COMBO-2",
       "disease": "combined",
       "dose": 2,
-      "from": { "months": 2 },
+      "from": { "weeks": 14 },
       "to": { "months": 4 },
       "variants": ["6w1-2p1"],
       "section": "PSO 2026, wariant A.3",
-      "quote": "3.–4.",
+      "quote": "3.–4. miesiąc (po 8 tygodniach od pierwszej)",
       "needsConfirmation": "age_interpreted",
-      "confirmReason": "\"3.-4.\" read as 2 to 4 months; unclear whether the 14-week lower bound applies."
+      "confirmReason": "Нижней границы в неделях в источнике нет: 14 недель — самая ранняя первая доза (6 недель) плюс 8 недель."
     },
     {
       "key": "PL-COMBO-3",
@@ -355,9 +353,7 @@
       "to": { "months": 12 },
       "variants": ["6w1-2p1"],
       "section": "PSO 2026, wariant A.3",
-      "quote": "12. miesiąc",
-      "needsConfirmation": "age_interpreted",
-      "confirmReason": "\"12. miesiac\" read as 11 to 12 months."
+      "quote": "12. miesiąc (po ukończeniu 11. miesiąca)"
     },
     {
       "key": "PL-PCV-3",
@@ -373,74 +369,62 @@
       "key": "PL-RV-1",
       "disease": "rotavirus",
       "dose": 1,
-      "from": null,
+      "from": { "weeks": 6 },
+      "to": { "months": 2 },
       "variants": ["6w1-2p1"],
-      "remind": false,
       "section": "PSO 2026, wariant A.3",
-      "quote": null,
-      "needsConfirmation": "age_not_in_source",
-      "confirmReason": "FACTS gives no age for this dose in scheme A.3, so no date is computed."
+      "quote": "2. miesiąc (od ukończenia 6. tygodnia)"
     },
     {
       "key": "PL-RV-2",
       "disease": "rotavirus",
       "dose": 2,
-      "from": null,
+      "from": { "months": 2 },
+      "to": { "months": 3 },
       "variants": ["6w1-2p1"],
-      "remind": false,
       "section": "PSO 2026, wariant A.3",
-      "quote": null,
-      "needsConfirmation": "age_not_in_source",
-      "confirmReason": "FACTS gives no age for this dose in scheme A.3, so no date is computed."
+      "quote": "3. miesiąc (po 4 tygodniach od pierwszej)"
     },
     {
       "key": "PL-RV-3",
       "disease": "rotavirus",
       "dose": 3,
-      "from": null,
-      "note": "three_dose_scheme_only",
+      "from": { "months": 3 },
+      "to": { "months": 4 },
       "variants": ["6w1-2p1"],
-      "remind": false,
+      "note": "three_dose_scheme_only",
       "section": "PSO 2026, wariant A.3",
-      "quote": null,
-      "needsConfirmation": "age_not_in_source",
-      "confirmReason": "FACTS gives no age for this dose in scheme A.3, so no date is computed."
+      "quote": "4. miesiąc (po 4 tygodniach od drugiej)"
     },
     {
       "key": "PL-PCV-1",
       "disease": "pneumococcus",
       "dose": 1,
-      "from": null,
+      "from": { "weeks": 6 },
+      "to": { "months": 2 },
       "variants": ["6w1-2p1"],
-      "remind": false,
       "section": "PSO 2026, wariant A.3",
-      "quote": null,
-      "needsConfirmation": "age_not_in_source",
-      "confirmReason": "FACTS gives no age for this dose in scheme A.3, so no date is computed."
+      "quote": "2. miesiąc (od ukończenia 6. tygodnia)"
     },
     {
       "key": "PL-PCV-2",
       "disease": "pneumococcus",
       "dose": 2,
-      "from": null,
+      "from": { "weeks": 14 },
+      "to": { "months": 4 },
       "variants": ["6w1-2p1"],
-      "remind": false,
       "section": "PSO 2026, wariant A.3",
-      "quote": null,
-      "needsConfirmation": "age_not_in_source",
-      "confirmReason": "FACTS gives no age for this dose in scheme A.3, so no date is computed."
+      "quote": "4. miesiąc (od ukończenia 14. tygodnia, po 8 tygodniach od pierwszej)"
     },
     {
       "key": "PL-MMR-1",
       "disease": "mmr",
       "dose": 1,
-      "from": null,
+      "from": { "months": 12 },
+      "to": { "months": 15 },
       "variants": ["6w1-2p1"],
-      "remind": false,
       "section": "PSO 2026, wariant A.3",
-      "quote": null,
-      "needsConfirmation": "age_not_in_source",
-      "confirmReason": "FACTS gives no age for this dose in scheme A.3, so no date is computed."
+      "quote": "13.–15. miesiąc (od ukończenia 12. miesiąca)"
     },
     {
       "key": "PL-DTAP-B1",
@@ -514,7 +498,7 @@
       "section": "rozp. MZ, zał. 1 cz. III",
       "quote": "9. i 12. miesiąc; напоминание «9 и 12 мес»",
       "needsConfirmation": "age_interpreted",
-      "confirmReason": "Document says \"9. i 12. miesiac\", the reminder column \"9 and 12 months\"; the latter is used."
+      "confirmReason": "«9. i 12. miesiąc» прочитано как исполнившиеся 9 и 12 месяцев, а не 9-й и 12-й месяц жизни."
     },
     {
       "key": "PL-BIL-12M",
@@ -523,7 +507,7 @@
       "section": "rozp. MZ, zał. 1 cz. III",
       "quote": "9. i 12. miesiąc; напоминание «9 и 12 мес»",
       "needsConfirmation": "age_interpreted",
-      "confirmReason": "Document says \"9. i 12. miesiac\", the reminder column \"9 and 12 months\"; the latter is used."
+      "confirmReason": "«9. i 12. miesiąc» прочитано как исполнившиеся 9 и 12 месяцев, а не 9-й и 12-й месяц жизни."
     },
     {
       "key": "PL-BIL-2Y",
@@ -555,7 +539,7 @@
       "section": "rozp. MZ, zał. 1 cz. III",
       "quote": "roczne przygotowanie przedszkolne; «около 6 лет»",
       "needsConfirmation": "age_interpreted",
-      "confirmReason": "Defined by school stage; the age is only approximate."
+      "confirmReason": "В источнике указан школьный этап, возраст приблизительный."
     },
     {
       "key": "PL-BIL-K3",
@@ -565,7 +549,7 @@
       "section": "rozp. MZ, zał. 1 cz. III",
       "quote": "klasa III szkoły podstawowej; «около 9 лет»",
       "needsConfirmation": "age_interpreted",
-      "confirmReason": "Defined by school stage; the age is only approximate."
+      "confirmReason": "В источнике указан школьный этап, возраст приблизительный."
     },
     {
       "key": "PL-BIL-G1",
@@ -576,7 +560,7 @@
       "section": "rozp. MZ, zał. 1 cz. III",
       "quote": "klasa I gimnazjum; «около 13 лет»",
       "needsConfirmation": "school_stage_unmapped",
-      "confirmReason": "Gimnazjum no longer exists; the matching class is not confirmed."
+      "confirmReason": "Гимназий больше нет; какой класс им соответствует, не подтверждено."
     },
     {
       "key": "PL-BIL-PP1",
@@ -604,7 +588,7 @@
       "section": "PSO 2026",
       "quote": null,
       "needsConfirmation": "age_not_in_source",
-      "confirmReason": "FACTS lists recommended vaccines for 2027 only; no age is shown for 2026."
+      "confirmReason": "Возраст из программы 2026 года не перенесён, поэтому приложение его не показывает."
     },
     {
       "key": "PL-REC-COVID",
@@ -614,7 +598,7 @@
       "section": "PSO 2026",
       "quote": null,
       "needsConfirmation": "age_not_in_source",
-      "confirmReason": "FACTS lists recommended vaccines for 2027 only; no age is shown for 2026."
+      "confirmReason": "Возраст из программы 2026 года не перенесён, поэтому приложение его не показывает."
     },
     {
       "key": "PL-REC-MEN",
@@ -624,7 +608,7 @@
       "section": "PSO 2026",
       "quote": null,
       "needsConfirmation": "age_not_in_source",
-      "confirmReason": "FACTS lists recommended vaccines for 2027 only; no age is shown for 2026."
+      "confirmReason": "Возраст из программы 2026 года не перенесён, поэтому приложение его не показывает."
     },
     {
       "key": "PL-REC-VAR",
@@ -633,7 +617,7 @@
       "section": "PSO 2026",
       "quote": null,
       "needsConfirmation": "age_not_in_source",
-      "confirmReason": "FACTS lists recommended vaccines for 2027 only; no age is shown for 2026."
+      "confirmReason": "Возраст из программы 2026 года не перенесён, поэтому приложение его не показывает."
     },
     {
       "key": "PL-REC-HEPA",
@@ -643,7 +627,7 @@
       "section": "PSO 2026",
       "quote": null,
       "needsConfirmation": "age_not_in_source",
-      "confirmReason": "FACTS lists recommended vaccines for 2027 only; no age is shown for 2026."
+      "confirmReason": "Возраст из программы 2026 года не перенесён, поэтому приложение его не показывает."
     },
     {
       "key": "PL-REC-TBE",
@@ -653,7 +637,7 @@
       "section": "PSO 2026",
       "quote": null,
       "needsConfirmation": "age_not_in_source",
-      "confirmReason": "FACTS lists recommended vaccines for 2027 only; no age is shown for 2026."
+      "confirmReason": "Возраст из программы 2026 года не перенесён, поэтому приложение его не показывает."
     },
     {
       "key": "PL-REC-HPV",
@@ -662,7 +646,7 @@
       "section": "PSO 2026",
       "quote": null,
       "needsConfirmation": "age_not_in_source",
-      "confirmReason": "FACTS lists recommended vaccines for 2027 only; no age is shown for 2026."
+      "confirmReason": "Возраст из программы 2026 года не перенесён, поэтому приложение его не показывает."
     }
   ]
 }

@@ -230,7 +230,13 @@ export class VaccinationsService {
       const child = await this.lockForWrite(tx, scope, userId);
       await this.checkInput(tx, scope, userId, child, { doneOn });
       const items = new Map(scheduleOf(child).map((item) => [item.key, item]));
-      if (!doseKeys.every((key) => items.has(key))) throw invalid('doseKeys');
+      const today = await this.today(userId, new Date(), tx);
+      // Marking the whole list in one tap must not silence reminders that are years away.
+      const open = (key: string) => {
+        const item = items.get(key);
+        return item !== undefined && !(item.from && item.from > today);
+      };
+      if (!doseKeys.every(open)) throw invalid('doseKeys');
       const marked = await tx.vaccineRecord.findMany({
         where: { childId: scope.childId, doseKey: { in: doseKeys } },
         select: { doseKey: true },

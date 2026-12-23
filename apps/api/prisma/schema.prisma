@@ -818,7 +818,7 @@ model ReminderDelivery {
   userId       String         @db.Uuid
   kind         ReminderKind
   /// "<entity>:<id>:<local date>" for visits; calendar items are grouped:
-  /// "vaccines|checkups:<childId>:<window date>:<stage>".
+  /// "calendar:<childId>:<window date>:<stage>".
   occurrence   String
   scheduledFor DateTime       @db.Timestamptz(3)
   status       DeliveryStatus @default(SENDING)

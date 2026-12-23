@@ -1,7 +1,7 @@
 import { createServer, type IncomingHttpHeaders, type ServerResponse } from 'node:http';
 import { type AddressInfo } from 'node:net';
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ExpoPush } from '../../src/core/providers/expo-push.js';
 import { PUSH, type FakePush } from '../../src/core/providers/push.js';
 import { PushReceipts } from '../../src/features/push/push-receipts.js';
@@ -98,6 +98,17 @@ describe('Expo adapter', () => {
     ).toEqual([{ status: 'failed', deviceNotRegistered: false }]);
   });
 
+  it.each(['UND_ERR_CONNECT_TIMEOUT', 'ETIMEDOUT'])(
+    'reports a connection that never opened (%s) as failed',
+    async (code) => {
+      const cause = Object.assign(new Error('connect'), { code });
+      vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new TypeError('fetch failed', { cause }));
+      expect(await new ExpoPush({ baseUrl }).send([message('a')])).toEqual([
+        { status: 'failed', deviceNotRegistered: false },
+      ]);
+    },
+  );
+
   it.each<[string, typeof answer]>([
     ['no answer in time', () => undefined],
     ['a dropped connection', (_, response) => response.destroy()],
@@ -125,6 +136,8 @@ describe('Expo adapter', () => {
       { ticketId: 'id-0', status: 'device_not_registered' },
       { ticketId: 'id-300', status: 'device_not_registered' },
     ]);
+    answer = (_, response) => json(response, 200, { data: { a: null } });
+    expect(await push.receipts(['a'])).toEqual([{ ticketId: 'a', status: 'error' }]);
     answer = (_, response) => json(response, 500, {});
     await expect(push.receipts(['a'])).rejects.toThrow();
   });

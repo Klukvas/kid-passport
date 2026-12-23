@@ -30,7 +30,7 @@
       "section": "розділ II, глава 1, пункт 1, таблиця 1",
       "quote": "2 доби; «через 24 години від народження до виписки»",
       "needsConfirmation": "age_interpreted",
-      "confirmReason": "Source says \"2nd day of life\"; read as birth date plus 1 day."
+      "confirmReason": "В источнике «2-е сутки жизни»; датой считается следующий день после рождения."
     },
     {
       "key": "UA-HEPB-1",
@@ -273,98 +273,126 @@
       "disease": "doctorCheckup",
       "from": { "years": 4 },
       "section": "наказ МОЗ № 2003, 1937/43282",
-      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)"
+      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)",
+      "needsConfirmation": "age_interpreted",
+      "confirmReason": "В источнике «ежегодно» для 4–17 лет; датой считается день рождения."
     },
     {
       "key": "UA-CHK-5Y",
       "disease": "doctorCheckup",
       "from": { "years": 5 },
       "section": "наказ МОЗ № 2003, 1937/43282",
-      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)"
+      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)",
+      "needsConfirmation": "age_interpreted",
+      "confirmReason": "В источнике «ежегодно» для 4–17 лет; датой считается день рождения."
     },
     {
       "key": "UA-CHK-6Y",
       "disease": "doctorCheckup",
       "from": { "years": 6 },
       "section": "наказ МОЗ № 2003, 1937/43282",
-      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)"
+      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)",
+      "needsConfirmation": "age_interpreted",
+      "confirmReason": "В источнике «ежегодно» для 4–17 лет; датой считается день рождения."
     },
     {
       "key": "UA-CHK-7Y",
       "disease": "doctorCheckup",
       "from": { "years": 7 },
       "section": "наказ МОЗ № 2003, 1937/43282",
-      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)"
+      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)",
+      "needsConfirmation": "age_interpreted",
+      "confirmReason": "В источнике «ежегодно» для 4–17 лет; датой считается день рождения."
     },
     {
       "key": "UA-CHK-8Y",
       "disease": "doctorCheckup",
       "from": { "years": 8 },
       "section": "наказ МОЗ № 2003, 1937/43282",
-      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)"
+      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)",
+      "needsConfirmation": "age_interpreted",
+      "confirmReason": "В источнике «ежегодно» для 4–17 лет; датой считается день рождения."
     },
     {
       "key": "UA-CHK-9Y",
       "disease": "doctorCheckup",
       "from": { "years": 9 },
       "section": "наказ МОЗ № 2003, 1937/43282",
-      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)"
+      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)",
+      "needsConfirmation": "age_interpreted",
+      "confirmReason": "В источнике «ежегодно» для 4–17 лет; датой считается день рождения."
     },
     {
       "key": "UA-CHK-10Y",
       "disease": "doctorCheckup",
       "from": { "years": 10 },
       "section": "наказ МОЗ № 2003, 1937/43282",
-      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)"
+      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)",
+      "needsConfirmation": "age_interpreted",
+      "confirmReason": "В источнике «ежегодно» для 4–17 лет; датой считается день рождения."
     },
     {
       "key": "UA-CHK-11Y",
       "disease": "doctorCheckup",
       "from": { "years": 11 },
       "section": "наказ МОЗ № 2003, 1937/43282",
-      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)"
+      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)",
+      "needsConfirmation": "age_interpreted",
+      "confirmReason": "В источнике «ежегодно» для 4–17 лет; датой считается день рождения."
     },
     {
       "key": "UA-CHK-12Y",
       "disease": "doctorCheckup",
       "from": { "years": 12 },
       "section": "наказ МОЗ № 2003, 1937/43282",
-      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)"
+      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)",
+      "needsConfirmation": "age_interpreted",
+      "confirmReason": "В источнике «ежегодно» для 4–17 лет; датой считается день рождения."
     },
     {
       "key": "UA-CHK-13Y",
       "disease": "doctorCheckup",
       "from": { "years": 13 },
       "section": "наказ МОЗ № 2003, 1937/43282",
-      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)"
+      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)",
+      "needsConfirmation": "age_interpreted",
+      "confirmReason": "В источнике «ежегодно» для 4–17 лет; датой считается день рождения."
     },
     {
       "key": "UA-CHK-14Y",
       "disease": "doctorCheckup",
       "from": { "years": 14 },
       "section": "наказ МОЗ № 2003, 1937/43282",
-      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)"
+      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)",
+      "needsConfirmation": "age_interpreted",
+      "confirmReason": "В источнике «ежегодно» для 4–17 лет; датой считается день рождения."
     },
     {
       "key": "UA-CHK-15Y",
       "disease": "doctorCheckup",
       "from": { "years": 15 },
       "section": "наказ МОЗ № 2003, 1937/43282",
-      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)"
+      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)",
+      "needsConfirmation": "age_interpreted",
+      "confirmReason": "В источнике «ежегодно» для 4–17 лет; датой считается день рождения."
     },
     {
       "key": "UA-CHK-16Y",
       "disease": "doctorCheckup",
       "from": { "years": 16 },
       "section": "наказ МОЗ № 2003, 1937/43282",
-      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)"
+      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)",
+      "needsConfirmation": "age_interpreted",
+      "confirmReason": "В источнике «ежегодно» для 4–17 лет; датой считается день рождения."
     },
     {
       "key": "UA-CHK-17Y",
       "disease": "doctorCheckup",
       "from": { "years": 17 },
       "section": "наказ МОЗ № 2003, 1937/43282",
-      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)"
+      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)",
+      "needsConfirmation": "age_interpreted",
+      "confirmReason": "В источнике «ежегодно» для 4–17 лет; датой считается день рождения."
     },
     {
       "key": "UA-DENT-5Y",
@@ -454,7 +482,9 @@
       "disease": "pertussis",
       "fromAge": { "years": 6 },
       "section": "таблиця 2",
-      "quote": "6 и 16 лет"
+      "quote": "6 и 16 лет",
+      "needsConfirmation": "age_interpreted",
+      "confirmReason": "В источнике 6 и 16 лет; приложение показывает только первый возраст."
     }
   ]
 }

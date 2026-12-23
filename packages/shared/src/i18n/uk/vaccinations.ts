@@ -60,8 +60,8 @@ export const vaccinations = {
     tbe: 'Кліщовий енцефаліт',
     pertussis: 'Кашлюковий компонент',
     covid19: 'COVID-19',
-    doctorCheckup: 'Огляд лікаря',
-    dentalCheckup: 'Огляд стоматолога',
+    doctorCheckup: 'Огляд у лікаря',
+    dentalCheckup: 'Огляд у стоматолога',
     healthReview: 'Профілактичний огляд',
   },
 } as const;

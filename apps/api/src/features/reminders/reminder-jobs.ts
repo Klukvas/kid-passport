@@ -149,9 +149,12 @@ export class ReminderJobs {
       ),
     );
     if (jobs.length === 0) return;
-    // A finished run that sent nothing must not stand in the way, e.g. after zone A, B, A.
+    // A run that sent nothing must not stand in the way, e.g. after zone A, B, A or a long outage.
     await this.prisma.job.deleteMany({
-      where: { dedupeKey: { in: jobs.map((job) => job.dedupeKey) }, status: 'DONE' },
+      where: {
+        dedupeKey: { in: jobs.map((job) => job.dedupeKey) },
+        status: { in: ['DONE', 'DEAD'] },
+      },
     });
     await this.prisma.job.createMany({ data: jobs, skipDuplicates: true });
   }

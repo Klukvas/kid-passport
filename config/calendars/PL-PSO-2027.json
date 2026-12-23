@@ -389,7 +389,7 @@
       "section": "rozp. MZ, zał. 1 cz. III",
       "quote": "9. i 12. miesiąc; напоминание «9 и 12 мес»",
       "needsConfirmation": "age_interpreted",
-      "confirmReason": "Document says \"9. i 12. miesiac\", the reminder column \"9 and 12 months\"; the latter is used."
+      "confirmReason": "«9. i 12. miesiąc» прочитано как исполнившиеся 9 и 12 месяцев, а не 9-й и 12-й месяц жизни."
     },
     {
       "key": "PL-BIL-12M",
@@ -398,7 +398,7 @@
       "section": "rozp. MZ, zał. 1 cz. III",
       "quote": "9. i 12. miesiąc; напоминание «9 и 12 мес»",
       "needsConfirmation": "age_interpreted",
-      "confirmReason": "Document says \"9. i 12. miesiac\", the reminder column \"9 and 12 months\"; the latter is used."
+      "confirmReason": "«9. i 12. miesiąc» прочитано как исполнившиеся 9 и 12 месяцев, а не 9-й и 12-й месяц жизни."
     },
     {
       "key": "PL-BIL-2Y",
@@ -430,7 +430,7 @@
       "section": "rozp. MZ, zał. 1 cz. III",
       "quote": "roczne przygotowanie przedszkolne; «около 6 лет»",
       "needsConfirmation": "age_interpreted",
-      "confirmReason": "Defined by school stage; the age is only approximate."
+      "confirmReason": "В источнике указан школьный этап, возраст приблизительный."
     },
     {
       "key": "PL-BIL-K3",
@@ -440,7 +440,7 @@
       "section": "rozp. MZ, zał. 1 cz. III",
       "quote": "klasa III szkoły podstawowej; «около 9 лет»",
       "needsConfirmation": "age_interpreted",
-      "confirmReason": "Defined by school stage; the age is only approximate."
+      "confirmReason": "В источнике указан школьный этап, возраст приблизительный."
     },
     {
       "key": "PL-BIL-G1",
@@ -451,7 +451,7 @@
       "section": "rozp. MZ, zał. 1 cz. III",
       "quote": "klasa I gimnazjum; «около 13 лет»",
       "needsConfirmation": "school_stage_unmapped",
-      "confirmReason": "Gimnazjum no longer exists; the matching class is not confirmed."
+      "confirmReason": "Гимназий больше нет; какой класс им соответствует, не подтверждено."
     },
     {
       "key": "PL-BIL-PP1",
@@ -495,7 +495,7 @@
       "section": "PSO 2027, cz. II.A",
       "quote": "с 6 или 8 нед",
       "needsConfirmation": "age_interpreted",
-      "confirmReason": "\"6 or 8 weeks\" depends on the product; 6 weeks is shown."
+      "confirmReason": "«6 или 8 недель» зависит от препарата; показывается 6 недель."
     },
     {
       "key": "PL-REC-VAR",

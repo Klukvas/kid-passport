@@ -225,7 +225,8 @@ describe('withdrawing', () => {
         params: { userId: second.userId, consentKind: 'HEALTH_DATA', erasure: 'done' },
       },
     ]);
-    await t.app.get(JobRunner).tick();
+    // One tick takes a few jobs, and other tests may have left some in front.
+    while ((await t.app.get(JobRunner).tick()) > 0);
     const letters = fakeMail(t).messages.filter((m) => m.to === owner.email);
     expect(letters).toHaveLength(1);
     expect(letters[0]!.text).not.toContain('Test child');

@@ -72,7 +72,8 @@ const inVariant = (row: CalendarRow, variant: CalendarVariant) =>
 
 /**
  * Items of the child's calendar, the version chosen per item by the date of the event: a newer
- * version applies when either it or the older one puts the start of the window into its period.
+ * version applies when either it or the older one puts the start of the window into its period,
+ * and never from a day before it is in force.
  * A variant that a newer version no longer lists stays on the last version that has it.
  */
 export function childSchedule(
@@ -105,7 +106,7 @@ export function childSchedule(
         disease: row.disease,
         dose: row.dose,
         booster: row.booster,
-        from,
+        from: older && from && from < calendar.validFrom ? calendar.validFrom : from,
         until: row.to && dateAtAge(child.birthDate, row.to),
         sexUnspecified: row.sex !== null && child.sex === null,
         note: row.note,

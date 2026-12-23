@@ -14,10 +14,7 @@ export class ReminderData implements OnModuleInit {
       await tx.reminderDelivery.deleteMany({
         where: {
           familyId,
-          OR: [
-            { occurrence: { startsWith: `vaccines:${childId}:` } },
-            { occurrence: { startsWith: `checkups:${childId}:` } },
-          ],
+          occurrence: { startsWith: `calendar:${childId}:` },
         },
       });
       await tx.reminderDeliveryDose.deleteMany({ where: { familyId, childId } });

@@ -3,7 +3,8 @@ import { type PushMessage, type PushProvider, type PushReceipt, type PushTicket 
 /** Limits of the service per request. */
 export const SEND_CHUNK = 100;
 export const RECEIPT_CHUNK = 300;
-const TIMEOUT_MS = 10_000;
+/** Longer than the 10 s fetch gives a connection, so one that never opens is told from no answer. */
+const TIMEOUT_MS = 20_000;
 
 /** Errors raised before a byte of the request could leave. */
 const NOT_CONNECTED = new Set([
@@ -11,6 +12,7 @@ const NOT_CONNECTED = new Set([
   'ENOTFOUND',
   'EAI_AGAIN',
   'ENETUNREACH',
+  'ETIMEDOUT',
   'EHOSTUNREACH',
   'UND_ERR_CONNECT_TIMEOUT',
   'CERT_HAS_EXPIRED',
@@ -72,10 +74,10 @@ export class ExpoPush implements PushProvider {
     for (const ids of chunks(ticketIds, RECEIPT_CHUNK)) {
       const response = await this.post('getReceipts', { ids });
       if (!response.ok) throw new Error(`push receipts: status ${response.status}`);
-      const { data } = (await response.json()) as { data?: Record<string, ExpoResult> };
+      const { data } = (await response.json()) as { data?: Record<string, ExpoResult | null> };
       for (const [ticketId, result] of Object.entries(data ?? {})) {
-        const gone = result.details?.error === 'DeviceNotRegistered';
-        const status = result.status === 'ok' ? 'ok' : gone ? 'device_not_registered' : 'error';
+        const gone = result?.details?.error === 'DeviceNotRegistered';
+        const status = result?.status === 'ok' ? 'ok' : gone ? 'device_not_registered' : 'error';
         receipts.push({ ticketId, status });
       }
     }
