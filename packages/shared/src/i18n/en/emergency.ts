@@ -42,5 +42,12 @@ export const emergency = {
     unavailableTitle: 'Page unavailable',
     unavailableText: 'The link does not exist or no longer works.',
     language: 'Page language',
+    overline: 'Emergency information about a child',
+    call: 'Call',
+    validUntil: 'The link is valid until {{date}}.',
+    noContacts: 'No contacts recorded.',
+    notSpecified: 'Not specified',
+    errorText: 'The page could not be shown. Please try again.',
+    busyText: 'Too many requests. Try again in a minute.',
   },
 } as const;

@@ -1,37 +1,15 @@
 import { randomUUID } from 'node:crypto';
-import { type OnModuleInit, Injectable } from '@nestjs/common';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { JobRunner } from '../../src/core/jobs/job-runner.js';
-import { ConsentEraser, type ErasureScope } from '../../src/core/registries/registries.js';
 import { ConsentsService } from '../../src/features/consents/consents.service.js';
 import { startApp, type TestApp } from '../helpers/app.js';
 import { bearer, fakeMail } from '../helpers/auth.js';
 import { createKeyedFamily, createPerson, type Person } from '../helpers/family.js';
 
-/** Stands in for the health package: erases allergies by the scope it is given. */
-@Injectable()
-class AllergyEraser implements OnModuleInit {
-  constructor(private readonly eraser: ConsentEraser) {}
-
-  onModuleInit(): void {
-    const where = (scope: ErasureScope) => ({
-      familyId: scope.familyId,
-      ...('consentUserId' in scope && { consentUserId: scope.consentUserId }),
-      ...(scope.createdBefore && { createdAt: { lt: scope.createdBefore } }),
-    });
-    this.eraser.register({
-      kind: 'HEALTH_DATA',
-      section: 'allergies',
-      count: (db, scope) => db.allergy.count({ where: where(scope) }),
-      erase: async (tx, scope) => (await tx.allergy.deleteMany({ where: where(scope) })).count,
-    });
-  }
-}
-
 let t: TestApp;
 beforeAll(async () => {
-  t = await startApp({ providers: [AllergyEraser] });
+  t = await startApp();
 });
 afterAll(() => t.close());
 
@@ -179,11 +157,18 @@ describe('withdrawing', () => {
   it('first only counts, then lets a second parent erase what they created', async () => {
     const { familyId, owner, second } = await withData();
     const preview = await withdraw(familyId, second).expect(200);
-    expect(preview.body).toEqual({ withdrawn: false, counts: { allergies: 1 } });
+    expect(preview.body).toEqual({
+      withdrawn: false,
+      counts: { allergies: 1, medications: 0, conditions: 0, visits: 0, bloodGroup: 0, notes: 0 },
+    });
     expect(await allergies(familyId)).toHaveLength(2);
 
     const done = await withdraw(familyId, second, true).expect(200);
-    expect(done.body).toEqual({ withdrawn: true, erasure: 'done', counts: { allergies: 1 } });
+    expect(done.body).toEqual({
+      withdrawn: true,
+      erasure: 'done',
+      counts: { allergies: 1, medications: 0, conditions: 0, visits: 0, bloodGroup: 0, notes: 0 },
+    });
     expect(await allergies(familyId)).toEqual([{ consentUserId: owner.userId }]);
     await withdraw(familyId, second, true).expect(404);
     await withdraw(familyId, second).expect(404);
@@ -192,7 +177,14 @@ describe('withdrawing', () => {
   it('lets the owner erase the data of the whole family', async () => {
     const { familyId, owner } = await withData();
     const preview = await withdraw(familyId, owner, false).expect(200);
-    expect(preview.body.counts).toEqual({ allergies: 2 });
+    expect(preview.body.counts).toEqual({
+      allergies: 2,
+      medications: 0,
+      conditions: 0,
+      visits: 0,
+      bloodGroup: 0,
+      notes: 0,
+    });
     await withdraw(familyId, owner, true).expect(200);
     expect(await allergies(familyId)).toEqual([]);
   });
@@ -250,7 +242,7 @@ describe('withdrawing', () => {
     expect(withdrawal!.body).toEqual({
       withdrawn: true,
       erasure: 'done',
-      counts: { allergies: 1 },
+      counts: { allergies: 1, medications: 0, conditions: 0, visits: 0, bloodGroup: 0, notes: 0 },
     });
     expect(await allergies(familyId)).toEqual([]);
     await expect(write(family, owner)).rejects.toMatchObject({ code: 'CONSENT_REQUIRED' });
@@ -266,7 +258,7 @@ describe('withdrawing', () => {
     expect(done.body).toEqual({
       withdrawn: true,
       erasure: 'scheduled',
-      counts: { allergies: 2 },
+      counts: { allergies: 2, medications: 0, conditions: 0, visits: 0, bloodGroup: 0, notes: 0 },
     });
     const [notice] = await t.prisma.notice.findMany({ where: { familyId } });
     expect(notice!.params).toMatchObject({ erasure: 'scheduled' });

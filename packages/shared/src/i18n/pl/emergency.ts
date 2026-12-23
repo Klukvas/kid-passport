@@ -44,5 +44,12 @@ export const emergency = {
     unavailableTitle: 'Strona niedostępna',
     unavailableText: 'Link nie istnieje lub już nie działa.',
     language: 'Język strony',
+    overline: 'Informacje ratunkowe o dziecku',
+    call: 'Zadzwoń',
+    validUntil: 'Link ważny do {{date}}.',
+    noContacts: 'Nie podano kontaktów.',
+    notSpecified: 'Nie podano',
+    errorText: 'Nie udało się wyświetlić strony. Spróbuj ponownie.',
+    busyText: 'Zbyt wiele zapytań. Spróbuj za minutę.',
   },
 } as const;
