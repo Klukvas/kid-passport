@@ -18,7 +18,8 @@
     "dev:services": "scripts/dev-services.sh up",
     "dev:api": "pnpm build:libs && pnpm --filter api dev",
     "dev:web": "pnpm build:libs && pnpm --filter web dev",
-    "dev:mobile": "pnpm build:libs && pnpm --filter mobile dev"
+    "dev:mobile": "pnpm build:libs && pnpm --filter mobile dev",
+    "e2e": "node e2e/run.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

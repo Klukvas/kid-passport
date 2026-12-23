@@ -112,7 +112,7 @@ export function QrCard({
         </AppText>
       ) : null}
       <Segmented
-        label={t('emergency:link.duration')}
+        label={t('card.newLinkDuration')}
         value={ttl}
         onChange={onTtlChange}
         options={[

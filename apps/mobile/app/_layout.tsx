@@ -25,7 +25,21 @@ function applyTestParameters(): void {
   if (scale >= 1 && scale <= 2) textScaleOverride.set(scale);
 }
 
-if (__DEV__ || process.env.EXPO_PUBLIC_GALLERY === '1') applyTestParameters();
+/** Lets end-to-end runs of the web build see what is cached; the screens do not show it. */
+function exposeTestProbe(): void {
+  if (Platform.OS !== 'web') return;
+  Object.assign(window, {
+    kpTest: {
+      cachedFamilies: () => Object.keys(familyCache.families()),
+      cachedQueries: () => queryClient.getQueryCache().getAll().length,
+    },
+  });
+}
+
+if (__DEV__ || process.env.EXPO_PUBLIC_GALLERY === '1') {
+  applyTestParameters();
+  exposeTestProbe();
+}
 
 let started: Promise<unknown> | null = null;
 

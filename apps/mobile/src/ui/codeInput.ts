@@ -3,10 +3,7 @@
  * review code, which may contain letters.
  */
 export function normaliseCode(text: string, length: 6 | 12): string {
-  return length === 6
-    ? text.replace(/\D/g, '').slice(0, 6)
-    : text.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64);
+  return text.replace(/\D/g, '').slice(0, length);
 }
 
-export const isCodeComplete = (code: string, length: 6 | 12): boolean =>
-  length === 6 ? code.length === 6 : code.length >= 12;
+export const isCodeComplete = (code: string, length: 6 | 12) => code.length === length;

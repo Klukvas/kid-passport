@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query';
 import { Redirect, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useText } from '../../core/i18n/useText';
-import { ApiError, errorMessageKey } from '../../core/api/errors';
+import { ApiError, errorMessageKey, isWrongCode } from '../../core/api/errors';
 import { AppText } from '../../ui/AppText';
 import { Button } from '../../ui/Button';
 import { CodeField } from '../../ui/CodeField';
@@ -11,8 +11,6 @@ import { Screen } from '../../ui/Screen';
 import { useToast } from '../../ui/Toast';
 import { requestCode, verifyCode } from './api';
 import { challenge, type Challenge } from './challenge';
-
-const WRONG_CODE = new Set(['VALIDATION', 'UNAUTHENTICATED', 'NOT_FOUND']);
 
 export function CodeForm() {
   const current = challenge.use();
@@ -58,7 +56,7 @@ function Form({ current }: { current: Challenge }) {
   const failure = verify.error ?? resend.error;
   const error = !failure
     ? null
-    : failure === verify.error && failure instanceof ApiError && WRONG_CODE.has(failure.code)
+    : failure === verify.error && isWrongCode(failure)
       ? t('auth:codeWrong')
       : t(errorMessageKey(failure));
 

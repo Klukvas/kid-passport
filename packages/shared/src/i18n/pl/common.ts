@@ -86,5 +86,6 @@ export const common = {
     opensLabel: 'Otwarcia',
     choose: 'Wybierz',
     required: 'wymagane',
+    newLinkDuration: 'Jak długo będzie działać nowy link',
   },
 } as const;

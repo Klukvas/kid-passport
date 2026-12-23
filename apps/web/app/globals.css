@@ -77,6 +77,10 @@ p {
   margin: 0 auto;
   padding: var(--space-6) var(--space-5) var(--space-12);
 }
+.lines {
+  white-space: pre-line;
+}
+
 .muted {
   color: var(--ink-muted);
 }

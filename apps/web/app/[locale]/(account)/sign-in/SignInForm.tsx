@@ -8,7 +8,7 @@ import {
 } from '@kp/shared';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
-import { api, ApiError, errorKey } from '../../../../lib/api';
+import { api, errorKey, isWrongCode } from '../../../../lib/api';
 import { translator } from '../../../../lib/i18n';
 import { type Locale } from '../../../../lib/locale';
 
@@ -42,11 +42,9 @@ export function SignInForm({ locale }: { locale: Locale }) {
     try {
       await task();
     } catch (failure) {
-      const wrongCode =
-        challenge !== null &&
-        failure instanceof ApiError &&
-        ['VALIDATION', 'UNAUTHENTICATED', 'NOT_FOUND'].includes(failure.code);
-      setError(wrongCode ? t('auth:codeWrong') : t(errorKey(failure)));
+      setError(
+        challenge !== null && isWrongCode(failure) ? t('auth:codeWrong') : t(errorKey(failure)),
+      );
     } finally {
       setBusy(false);
     }
@@ -80,7 +78,7 @@ export function SignInForm({ locale }: { locale: Locale }) {
         body: {
           challengeId: challenge.challengeId,
           email: challenge.email,
-          code: code.replace(/\s/g, ''),
+          code: code.replace(/\D/g, ''),
           client: 'web',
           locale,
           ...(timezone.success ? { timezone: timezone.data } : {}),
@@ -94,7 +92,7 @@ export function SignInForm({ locale }: { locale: Locale }) {
   return (
     <>
       <h1>{challenge ? t('auth:codeTitle') : t('auth:emailTitle')}</h1>
-      <p className="muted">
+      <p className="muted lines">
         {challenge ? t('auth:codeSentTo', { email: challenge.email }) : t('auth:emailHint')}
       </p>
       {challenge?.codeLength === 12 ? <p>{t('auth:codeLong', { length: 12 })}</p> : null}
@@ -109,7 +107,7 @@ export function SignInForm({ locale }: { locale: Locale }) {
               value={code}
               onChange={(e) => setCode(e.target.value)}
               autoComplete="one-time-code"
-              inputMode={challenge.codeLength === 6 ? 'numeric' : 'text'}
+              inputMode="numeric"
               aria-invalid={Boolean(error)}
               autoFocus
             />

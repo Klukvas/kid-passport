@@ -43,7 +43,7 @@ it('locks only after a minute in the background', () => {
 
 it('cleans pasted codes', () => {
   expect(normaliseCode(' 123 456 7', 6)).toBe('123456');
-  expect(normaliseCode('1234 5678-9012', 12)).toBe('12345678-9012');
+  expect(normaliseCode('1234 5678-9012a', 12)).toBe('123456789012');
   expect(isCodeComplete('12345', 6)).toBe(false);
   expect(isCodeComplete('123456789012', 12)).toBe(true);
 });

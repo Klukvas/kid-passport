@@ -86,5 +86,6 @@ export const common = {
     opensLabel: 'Відкриттів',
     choose: 'Обрати',
     required: 'обов’язково',
+    newLinkDuration: 'Скільки діятиме нове посилання',
   },
 } as const;

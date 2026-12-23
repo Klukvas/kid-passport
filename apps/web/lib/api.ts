@@ -45,6 +45,12 @@ export async function api<S extends z.ZodType = z.ZodUndefined>(
   return parsed.data;
 }
 
+/** How the API answers a wrong, used or expired login code. */
+export const isWrongCode = (error: unknown) =>
+  error instanceof ApiError &&
+  error.code === 'VALIDATION' &&
+  error.fields.some((field) => field.code === 'invalid_code');
+
 export function errorKey(error: unknown) {
   const code = error instanceof ApiError ? error.code : null;
   if (code === 'NETWORK') return 'common:states.offline' as const;

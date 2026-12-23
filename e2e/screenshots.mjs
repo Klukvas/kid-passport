@@ -10,7 +10,8 @@ import { serveMobile } from './support/serve.mjs';
 
 const out = fileURLToPath(new URL('../docs/plan/evidence/0D/', import.meta.url));
 const base = `http://127.0.0.1:${PORTS.mobile}`;
-const only = process.argv[2];
+// Optional filters: a variant tag prefix, then screen names such as `code,gallery-qr`.
+const [only, screens] = [process.argv[2], process.argv[3]?.split(',')];
 mkdirSync(out, { recursive: true });
 
 const SIZES = { 375: [375, 812], 430: [430, 932], tablet: [820, 1180] };
@@ -45,6 +46,7 @@ async function open({ size, scheme, scale, locale = 'uk-UA', mock }) {
 
 /** The app scrolls inside its own view, so the viewport grows to show all of it. */
 async function shoot({ page, width, height }, name) {
+  if (screens && !screens.some((screen) => name.startsWith(`${screen}-`))) return;
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(350);
   const overflow = await page.evaluate(() =>

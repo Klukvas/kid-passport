@@ -1,4 +1,22 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { mailedCode, otherCode, uniqueEmail } from '../support/api';
+
+const FOREIGN = 'https://attacker.example';
+
+async function askForCode(page: Page, email: string) {
+  await page.goto('/uk/sign-in');
+  await page.getByLabel('Електронна пошта').fill(email);
+  await page.getByRole('button', { name: 'Отримати код' }).click();
+  await expect(page.getByLabel('Код із листа')).toHaveAttribute('inputmode', 'numeric');
+}
+
+async function enterCode(page: Page, code: string) {
+  await page.getByLabel('Код із листа').fill(code);
+  await page.getByRole('button', { name: 'Увійти' }).click();
+}
+
+const sessionCookie = async (page: Page) =>
+  (await page.context().cookies()).find((cookie) => cookie.name === '__Host-kp_session');
 
 test('routes by language and sends security headers', async ({ page }) => {
   const response = await page.goto('/');
@@ -19,42 +37,47 @@ test('plain pages lead nowhere but to other languages', async ({ page }) => {
 });
 
 test('signs in with a cookie session and signs out with the CSRF token', async ({ page }) => {
-  const ID = '11111111-1111-4111-8111-111111111111';
-  let csrfSent: string | undefined;
-  await page.route('**/api/auth/code', (route) =>
-    route.fulfill({ status: 202, json: { challengeId: ID, codeLength: 6 } }),
-  );
-  await page.route('**/api/auth/verify', (route) => {
-    expect(route.request().postDataJSON()).toMatchObject({ client: 'web', code: '123456' });
-    return route.fulfill({
-      json: {
-        csrfToken: 'synthetic-csrf',
-        user: {
-          id: ID,
-          email: 'oksana@example.com',
-          locale: 'uk',
-          timezone: 'Europe/Kyiv',
-          reminderTime: '09:00',
-          marketingOptIn: false,
-        },
-      },
-    });
-  });
-  await page.route('**/api/auth/csrf', (route) =>
-    route.fulfill({ json: { csrfToken: 'synthetic-csrf' } }),
-  );
-  await page.route('**/api/auth/logout', (route) => {
-    csrfSent = route.request().headers()['x-csrf-token'];
-    return route.fulfill({ status: 204 });
-  });
-
-  await page.goto('/uk/sign-in');
-  await page.getByLabel('Електронна пошта').fill('oksana@example.com');
-  await page.getByRole('button', { name: 'Отримати код' }).click();
-  await page.getByLabel('Код із листа').fill('123456');
-  await page.getByRole('button', { name: 'Увійти' }).click();
+  const email = uniqueEmail();
+  await askForCode(page, email);
+  const code = await mailedCode(email);
+  await enterCode(page, otherCode(code));
+  await expect(page.getByRole('alert').filter({ hasText: 'Код не підходить' })).toBeVisible();
+  await enterCode(page, code);
   await expect(page).toHaveURL(/\/uk\/account$/);
+  expect(await sessionCookie(page)).toMatchObject({ httpOnly: true, secure: true, path: '/' });
+
+  const logout = page.waitForRequest('**/api/auth/logout');
   await page.getByRole('button', { name: 'Вийти' }).click();
+  expect((await logout).headers()['x-csrf-token']).toBeTruthy();
   await expect(page).toHaveURL(/\/uk\/sign-in$/);
-  expect(csrfSent).toBe('synthetic-csrf');
+  expect(await sessionCookie(page)).toBeUndefined();
+  await page.goto('/uk/account');
+  await expect(page).toHaveURL(/\/uk\/sign-in$/);
+});
+
+test('refuses a foreign origin and a missing CSRF token', async ({ page }) => {
+  const email = uniqueEmail();
+  await askForCode(page, email);
+  const code = await mailedCode(email);
+  const challenge = await page.request.post('/api/auth/verify', {
+    headers: { origin: FOREIGN },
+    data: { challengeId: '11111111-1111-4111-8111-111111111111', email, code, client: 'web' },
+  });
+  expect(challenge.status()).toBe(403);
+  expect(await sessionCookie(page)).toBeUndefined();
+
+  await enterCode(page, code);
+  await expect(page).toHaveURL(/\/uk\/account$/);
+  const origin = new URL(page.url()).origin;
+  const tokenResponse = await page.request.get('/api/auth/csrf');
+  const { csrfToken } = (await tokenResponse.json()) as { csrfToken: string };
+
+  const foreign = await page.request.post('/api/auth/logout', {
+    headers: { origin: FOREIGN, 'x-csrf-token': csrfToken },
+  });
+  expect(foreign.status()).toBe(403);
+  const forged = await page.request.post('/api/auth/logout', { headers: { origin } });
+  expect(forged.status()).toBe(403);
+  // Both were refused, so the session still works.
+  expect((await page.request.get('/api/auth/csrf')).status()).toBe(200);
 });

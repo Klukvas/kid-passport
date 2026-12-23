@@ -51,18 +51,28 @@ function setup(handler: (path: string, token: string | null) => Response | Promi
 
 const schema = z.object({ ok: z.boolean() });
 
-it('refreshes once for parallel requests and retries them with the new token', async () => {
-  const { client, calls, tokens, onRevoked } = setup(async (url, token) => {
-    if (url === '/v1/auth/refresh') return reply(200, pair(2));
-    return token === 'Bearer access-2'
-      ? reply(200, { ok: true })
-      : failure(401, 'ACCESS_TOKEN_EXPIRED');
+// An expired token and one superseded by a rotation answer differently.
+describe.each(['ACCESS_TOKEN_EXPIRED', 'UNAUTHENTICATED'])('on 401 %s', (code) => {
+  it('refreshes once for parallel requests and retries them with the new token', async () => {
+    const { client, calls, tokens, onRevoked } = setup(async (url, token) => {
+      if (url === '/v1/auth/refresh') return reply(200, pair(2));
+      return token === 'Bearer access-2' ? reply(200, { ok: true }) : failure(401, code);
+    });
+    const results = await Promise.all([1, 2, 3].map(() => client.request('/me', { schema })));
+    expect(results).toEqual([{ ok: true }, { ok: true }, { ok: true }]);
+    expect(calls.filter((url) => url === '/v1/auth/refresh')).toHaveLength(1);
+    expect(tokens()).toEqual(pair(2));
+    expect(onRevoked).not.toHaveBeenCalled();
   });
-  const results = await Promise.all([1, 2, 3].map(() => client.request('/me', { schema })));
-  expect(results).toEqual([{ ok: true }, { ok: true }, { ok: true }]);
-  expect(calls.filter((url) => url === '/v1/auth/refresh')).toHaveLength(1);
-  expect(tokens()).toEqual(pair(2));
-  expect(onRevoked).not.toHaveBeenCalled();
+
+  it('retries only once and keeps the session when the answer does not change', async () => {
+    const { client, calls, onRevoked } = setup((url) =>
+      url === '/v1/auth/refresh' ? reply(200, pair(2)) : failure(401, code),
+    );
+    await expect(client.request('/me', { schema })).rejects.toMatchObject({ code });
+    expect(calls).toEqual(['/v1/me', '/v1/auth/refresh', '/v1/me']);
+    expect(onRevoked).not.toHaveBeenCalled();
+  });
 });
 
 it.each([

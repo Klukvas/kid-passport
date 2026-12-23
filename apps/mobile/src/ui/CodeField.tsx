@@ -21,7 +21,7 @@ export function CodeField({ length, value, onChange, ...props }: CodeFieldProps)
       onChangeText={(text) => onChange(normaliseCode(text, length))}
       autoComplete={Platform.OS === 'android' ? 'sms-otp' : 'one-time-code'}
       textContentType="oneTimeCode"
-      keyboardType={length === 6 ? 'number-pad' : 'default'}
+      keyboardType="number-pad"
       autoCapitalize="none"
       autoCorrect={false}
       style={{
