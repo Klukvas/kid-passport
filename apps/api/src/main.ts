@@ -1,9 +1,12 @@
 import 'reflect-metadata';
-import { Module } from '@nestjs/common';
-import { NestFactory } from '@nestjs/core';
+import { createApp } from './app.js';
+import { loadRootDotenv } from './core/config/dotenv.js';
+import { loadEnv } from './core/config/env.js';
+import { initMonitoring } from './core/monitoring/monitoring.js';
 
-@Module({})
-class AppModule {}
-
-const app = await NestFactory.create(AppModule);
-await app.listen(Number(process.env.PORT ?? 3001));
+loadRootDotenv();
+const env = loadEnv(process.env);
+initMonitoring(env.SENTRY_DSN, env.NODE_ENV);
+const app = await createApp(env);
+app.enableShutdownHooks();
+await app.listen(env.PORT);
