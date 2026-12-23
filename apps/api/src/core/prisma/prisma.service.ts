@@ -51,9 +51,10 @@ export class PrismaService extends PrismaClient implements OnApplicationShutdown
   }
 }
 
-/** A small pool of its own for the emergency page: whatever holds up the API leaves it free. */
+/** A small pool of its own for the emergency page: whatever holds up the API leaves it free.
+ * Its user closes it, after the openings still in line are recorded. */
 @Injectable()
-export class PublicPagePrisma extends PrismaClient implements OnApplicationShutdown {
+export class PublicPagePrisma extends PrismaClient {
   constructor(@Inject(ENV) env: Env) {
     super({
       adapter: adapterFor(env.DATABASE_URL, {
@@ -64,10 +65,6 @@ export class PublicPagePrisma extends PrismaClient implements OnApplicationShutd
         statementMs: env.DB_PUBLIC_TIMEOUT_MS,
       }),
     });
-  }
-
-  async onApplicationShutdown(): Promise<void> {
-    await this.$disconnect();
   }
 }
 

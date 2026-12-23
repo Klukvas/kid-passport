@@ -1,7 +1,11 @@
+import { ACCESS_HEADER } from '@kp/shared';
+import { Client } from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { hashToken } from '../../src/core/auth/tokens.js';
 import { FamilyCryptoService } from '../../src/core/crypto/family-crypto.service.js';
 import { isDatabaseBusy } from '../../src/core/prisma/prisma.service.js';
+import { PublicService } from '../../src/features/emergency/public.service.js';
 import { resetLimits } from '../helpers/auth.js';
 import { openBlocker } from '../health/block.js';
 import { seedAllergy, seedContact, seedLink } from '../health/seed.js';
@@ -187,6 +191,8 @@ describe('long limits', () => {
       const answer = await write;
       await lock;
       expect(answer.status).toBe(201);
+      // A header from before the write could make the device erase what it has just got.
+      expect(answer.headers).not.toHaveProperty(ACCESS_HEADER.toLowerCase());
     } finally {
       await members.commit();
       await row.close();
@@ -204,5 +210,25 @@ describe('long limits', () => {
       return tx.$queryRawUnsafe('SELECT 1 FROM pg_sleep(1)');
     });
     await expect(slow.catch(isDatabaseBusy)).resolves.toBe(true);
+  });
+
+  it('records the openings still in line before it shuts down', async () => {
+    const own = await startApp();
+    const w = await familyWorld(own);
+    const link = await own.prisma.emergencyLink.findFirstOrThrow({
+      where: { tokenHash: hashToken(await seedLink(own, w)) },
+    });
+    const observer = new Client({ connectionString: own.env.DATABASE_URL });
+    await observer.connect();
+    const service = own.app.get(PublicService, { strict: false });
+    const openings = Array.from({ length: 80 }, () => service.recordOpening(link, '192.0.2.1'));
+    await own.app.close();
+    const { rows } = await observer.query(
+      `SELECT "openCount" AS opened FROM emergency_links WHERE id = $1`,
+      [link.id],
+    );
+    await observer.end();
+    await Promise.all(openings);
+    expect(rows).toEqual([{ opened: 80 }]);
   });
 });
