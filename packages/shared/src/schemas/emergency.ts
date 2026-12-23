@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { emergencyCardView, type Role } from '../permissions/matrix.js';
-import { bloodGroupSchema, idSchema, instantSchema, phoneSchema, requiredText } from './common.js';
+import { bloodGroupSchema, idSchema, instantSchema, phoneSchema, requiredLine } from './common.js';
 
 export const CONTACT_RELATIONS = [
   'mother',
@@ -15,7 +15,7 @@ export const contactRelationSchema = z.enum(CONTACT_RELATIONS);
 export const createContactSchema = z.strictObject({
   /** Null or absent: shown for every child of the family. */
   childId: idSchema.nullable().optional(),
-  name: requiredText(120),
+  name: requiredLine(120),
   relationKey: contactRelationSchema,
   phone: phoneSchema,
   position: z.number().int().min(0).max(1000).optional(),

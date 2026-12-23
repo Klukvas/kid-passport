@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import {
+  putNotesSchema,
   FIELD_ERROR_CODES,
   childCalendarSchema,
   childResponseSchemaFor,
@@ -209,5 +210,14 @@ describe('toFieldErrors', () => {
       { path: 'extra', code: 'invalid' },
     ]);
     for (const { code } of errors) expect(FIELD_ERROR_CODES).toContain(code);
+  });
+});
+
+describe('control characters', () => {
+  it('refuses line breaks in names but keeps them in notes', () => {
+    expect(createDoctorSchema.safeParse({ name: 'Anna\nNowak' }).success).toBe(false);
+    expect(createDoctorSchema.safeParse({ name: 'Anna Nowak' }).success).toBe(true);
+    expect(putNotesSchema.parse({ notes: 'one\ntwo' })).toEqual({ notes: 'one\ntwo' });
+    expect(putNotesSchema.safeParse({ notes: 'a\u0000b' }).success).toBe(false);
   });
 });

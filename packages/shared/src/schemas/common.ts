@@ -21,17 +21,36 @@ export const phoneSchema = z
   .regex(/^\+?[\d ().-]+$/, 'invalid_phone')
   .refine((value) => value.replace(/\D/g, '').length >= 3, 'invalid_phone');
 
-export const requiredText = (max: number) =>
-  z.string().trim().min(1, 'required').max(max, 'too_long');
-/** Optional free text: an empty string or null clears the value. */
-export const optionalText = (max: number) =>
-  z
-    .string()
-    .trim()
+/** C0, DEL and C1. Line breaks and tabs are text only in a multiline field. */
+function isControl(code: number, multiline: boolean): boolean {
+  if (multiline && (code === 9 || code === 10 || code === 13)) return false;
+  return code < 32 || (code >= 127 && code <= 159);
+}
+
+/** Refuses control characters, NUL included. */
+export const withoutControls = (schema: z.ZodString, { multiline = false } = {}) =>
+  schema.refine(
+    (value) => !Array.from(value).some((char) => isControl(char.charCodeAt(0), multiline)),
+    'invalid',
+  );
+
+const freeText = (multiline: boolean) => withoutControls(z.string().trim(), { multiline });
+const required = (max: number, multiline: boolean) =>
+  freeText(multiline).min(1, 'required').max(max, 'too_long');
+const optional = (max: number, multiline: boolean) =>
+  freeText(multiline)
     .max(max, 'too_long')
     .nullable()
     .transform((value) => value || null)
     .optional();
+
+/** Notes and descriptions: line breaks are kept. */
+export const requiredText = (max: number) => required(max, true);
+/** Optional text: an empty string or null clears the value. */
+export const optionalText = (max: number) => optional(max, true);
+/** Names and other single-line fields. */
+export const requiredLine = (max: number) => required(max, false);
+export const optionalLine = (max: number) => optional(max, false);
 
 export const LOCALES = ['uk', 'pl', 'en'] as const;
 export const localeSchema = z.enum(LOCALES);

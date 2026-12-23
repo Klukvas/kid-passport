@@ -23,6 +23,14 @@ export const consents = {
   recordsToDelete_one: '{{count}} entry will be deleted.',
   recordsToDelete_other: '{{count}} entries will be deleted.',
   withdrawnNoticeTitle: 'Consent withdrawn',
-  withdrawnNoticeText:
-    'The other parent withdrew a consent. Entries kept only on that basis have been deleted.',
+  withdrawnNoticeText: {
+    done: 'The other parent withdrew a consent. Entries kept only on that basis have been deleted.',
+    scheduled:
+      'The other parent withdrew a consent. Entries kept only on that basis will be deleted within 24 hours.',
+  },
+  withdrawnResult: {
+    done: 'Consent withdrawn.',
+    scheduled:
+      'Consent withdrawn. The entries will be deleted within 24 hours, once the data copy for the removed family member is ready.',
+  },
 } as const;

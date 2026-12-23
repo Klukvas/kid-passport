@@ -6,6 +6,7 @@ import {
   localeSchema,
   timeZoneSchema,
   localTimeSchema,
+  withoutControls,
 } from './common.js';
 
 export const userSchema = z.object({
@@ -30,7 +31,7 @@ export const verifyCodeSchema = z.strictObject({
   email: emailSchema,
   code: z.string().regex(/^(\d{6}|\d{12})$/, 'invalid_code'),
   client: z.enum(['mobile', 'web']),
-  deviceLabel: z.string().trim().max(80, 'too_long').optional(),
+  deviceLabel: withoutControls(z.string().trim()).max(80, 'too_long').optional(),
   locale: localeSchema.optional(),
   timezone: timeZoneSchema.optional(),
 });

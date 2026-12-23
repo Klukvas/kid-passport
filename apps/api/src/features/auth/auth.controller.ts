@@ -43,8 +43,10 @@ export class AuthController {
       body.locale,
       request.ip ?? '',
     );
-    // "close" also fires when the client gave up before reading the answer.
-    response.once('close', deliver);
+    // "close" also fires when the client gave up before reading the answer, but only once: a
+    // client that left before this line would never get the letter.
+    if (response.closed) deliver();
+    else response.once('close', deliver);
     return serialize(requestCodeResponseSchema, { challengeId, codeLength });
   }
 

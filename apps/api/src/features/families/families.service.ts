@@ -27,6 +27,17 @@ const DOUBLE_SUBMIT_MS = 10 * 60_000;
 type CreateFamily = z.output<ReturnType<typeof createFamilySchemaFor>>;
 type Created = { family: Family; child: ChildDetail };
 type Viewer = Pick<Membership, 'role' | 'isOwner'>;
+type OwnedMembership = Membership & { family: FamilyRow & { children: Child[] } };
+
+/** Every field of the child in the request; the record type makes a new one a compile error. */
+const CHILD_INPUTS = Object.keys({
+  firstName: true,
+  lastName: true,
+  birthDate: true,
+  sex: true,
+  calendarCountry: true,
+  calendarVariant: true,
+} satisfies Record<keyof CreateFamily['child'], true>) as (keyof CreateFamily['child'])[];
 
 const familyName = (id: string) => ({ table: 'families', column: 'nameEnc', rowId: id });
 const displayName = (id: string) => ({ table: 'memberships', column: 'displayNameEnc', rowId: id });
@@ -54,10 +65,15 @@ export class FamiliesService {
     return this.prisma.$transaction(async (tx) => {
       // Two submissions of one user run one after the other.
       await tx.$queryRaw`SELECT id FROM users WHERE id = ${userId}::uuid FOR NO KEY UPDATE`;
-      return (
-        (await this.findDuplicate(tx, userId, input, today)) ??
-        (await this.insert(tx, userId, input, today))
-      );
+      // One owned family per user: each one has a free active child of its own.
+      const owned = await tx.membership.findFirst({
+        where: { userId, isOwner: true, family: { status: { not: 'PURGING' } } },
+        include: { family: { include: { children: true } } },
+      });
+      if (!owned) return this.insert(tx, userId, input, today);
+      const repeated = await this.asDoubleSubmission(tx, owned, input, today);
+      if (!repeated) throw new ApiError('CONFLICT');
+      return repeated;
     });
   }
 
@@ -103,33 +119,26 @@ export class FamiliesService {
     };
   }
 
-  private async findDuplicate(
+  /** The owned family, if this request is the one that has just created it. */
+  private async asDoubleSubmission(
     tx: Tx,
-    userId: string,
+    { id, role, isOwner, displayNameEnc, family }: OwnedMembership,
     input: CreateFamily,
     today: PlainDateString,
   ): Promise<Created | null> {
-    const recent = await tx.membership.findMany({
-      where: {
-        userId,
-        isOwner: true,
-        status: 'ACTIVE',
-        family: { status: 'ACTIVE', createdAt: { gt: new Date(Date.now() - DOUBLE_SUBMIT_MS) } },
-      },
-      include: { family: { include: { children: true } } },
-    });
-    for (const { role, isOwner, family } of recent) {
-      const cipher = await this.crypto.forFamily(family.id, tx);
-      for (const child of family.children) {
-        const detail = childDetail(child, cipher, today);
-        const same =
-          detail.firstName === input.child.firstName &&
-          detail.lastName === (input.child.lastName ?? null) &&
-          detail.birthDate === input.child.birthDate;
-        if (same) return { family: this.view(family, { role, isOwner }, cipher), child: detail };
-      }
-    }
-    return null;
+    if (family.status !== 'ACTIVE') return null;
+    if (family.createdAt.getTime() <= Date.now() - DOUBLE_SUBMIT_MS) return null;
+    const cipher = await this.crypto.forFamily(family.id, tx);
+    const view = this.view(family, { role, isOwner }, cipher);
+    const shownAs = cipher.decryptOptional(displayName(id), displayNameEnc);
+    if (view.name !== (input.name ?? null) || shownAs !== (input.displayName ?? null)) return null;
+    const child = family.children
+      .filter((candidate) => candidate.status === 'ACTIVE')
+      .map((candidate) => childDetail(candidate, cipher, today))
+      .find((detail) =>
+        CHILD_INPUTS.every((field) => detail[field] === (input.child[field] ?? null)),
+      );
+    return child ? { family: view, child } : null;
   }
 
   private async insert(

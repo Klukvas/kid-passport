@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startApp, type TestApp } from '../helpers/app.js';
+import { MeService } from '../../src/features/me/me.service.js';
 import { bearer } from '../helpers/auth.js';
 import { later } from '../helpers/factories.js';
 import { createKeyedFamily, createPerson, type Person } from '../helpers/family.js';
@@ -85,6 +86,30 @@ describe('families of the user', () => {
   });
 });
 
+describe('entitlements of relatives and nannies', () => {
+  it.each(['RELATIVE', 'NANNY'] as const)('hide the billing details from a %s', async (role) => {
+    const { familyId, childId } = await createKeyedFamily(t);
+    await t.prisma.familyEntitlement.create({
+      data: { familyId, planKey: 'family', accessUntil: later(), doubleSubscription: true },
+    });
+    const parent = await createPerson(t, { familyId, role: 'PARENT', isOwner: true });
+    const other = await createPerson(t, { familyId, role });
+    const read = async (who: Person) =>
+      (await as(who, 'get', '/entitlements').expect(200)).body.families[0];
+    expect(await read(other)).toMatchObject({
+      familyId,
+      plan: 'family',
+      activeChildId: childId,
+      accessUntil: null,
+      multipleSubscriptions: null,
+    });
+    expect(await read(parent)).toMatchObject({
+      accessUntil: expect.any(String),
+      multipleSubscriptions: true,
+    });
+  });
+});
+
 describe('push token', () => {
   it('moves to the user who registered it last', async () => {
     const first = await createPerson(t);
@@ -102,6 +127,41 @@ describe('push token', () => {
 
     await request(t.server).post('/v1/auth/logout').set(bearer(second.token)).expect(200);
     expect(await t.prisma.device.count({ where: { sessionId: second.sessionId } })).toBe(0);
+  });
+});
+
+describe('device and revocation', () => {
+  const body = { platform: 'ios', expoPushToken: 'ExponentPushToken[revoked]' } as const;
+
+  // The guard passed, then the session was revoked.
+  it('registers no device on a revoked session', async () => {
+    const person = await createPerson(t);
+    await request(t.server).post('/v1/auth/logout').set(bearer(person.token)).expect(200);
+    await expect(
+      t.app.get(MeService).putDevice(person.userId, person.sessionId, body),
+    ).rejects.toMatchObject({ code: 'SESSION_REVOKED' });
+    expect(await t.prisma.device.count({ where: { sessionId: person.sessionId } })).toBe(0);
+  });
+
+  it('revokes a session and drops its device together or not at all', async () => {
+    const person = await createPerson(t);
+    await as(person, 'put', '/devices/current')
+      .send({ platform: 'ios', expoPushToken: 'ExponentPushToken[atomic]' })
+      .expect(200);
+    await t.prisma.$executeRawUnsafe(`
+      CREATE FUNCTION refuse_delete() RETURNS trigger LANGUAGE plpgsql
+      AS $$ BEGIN RAISE EXCEPTION 'refused'; END $$`);
+    await t.prisma.$executeRawUnsafe(
+      'CREATE TRIGGER refuse BEFORE DELETE ON devices FOR EACH ROW EXECUTE FUNCTION refuse_delete()',
+    );
+    try {
+      await request(t.server).post('/v1/auth/logout').set(bearer(person.token)).expect(500);
+    } finally {
+      await t.prisma.$executeRawUnsafe('DROP TRIGGER refuse ON devices');
+      await t.prisma.$executeRawUnsafe('DROP FUNCTION refuse_delete');
+    }
+    const session = await t.prisma.session.findUniqueOrThrow({ where: { id: person.sessionId } });
+    expect(session.revokedAt).toBeNull();
   });
 });
 

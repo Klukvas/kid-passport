@@ -11,6 +11,7 @@ import {
 } from '@kp/shared';
 import { type z } from 'zod';
 import { FamilyCryptoService } from '../../core/crypto/family-crypto.service.js';
+import { ApiError } from '../../core/http/errors.js';
 import { PrismaService } from '../../core/prisma/prisma.service.js';
 import { type User } from '../../generated/prisma/client.js';
 
@@ -60,18 +61,20 @@ export class MeService {
 
   async entitlements(userId: string): Promise<FamilyEntitlement[]> {
     const now = new Date();
-    return (await this.memberships(userId)).map(({ family }) => {
+    return (await this.memberships(userId)).map(({ family, role }) => {
+      // Billing details are for parents only.
+      const parent = role === 'PARENT';
       const accessUntil = family.entitlement?.accessUntil ?? null;
       const plan = planOf({ accessUntil, now });
       return {
         familyId: family.id,
         plan,
-        accessUntil: accessUntil?.toISOString() ?? null,
+        accessUntil: parent ? (accessUntil?.toISOString() ?? null) : null,
         activeChildId: effectiveActiveChildId({
           activeChildId: family.activeChildId,
           children: family.children,
         }),
-        multipleSubscriptions: family.entitlement?.doubleSubscription ?? false,
+        multipleSubscriptions: parent ? (family.entitlement?.doubleSubscription ?? false) : null,
         limits: planLimits[plan],
       };
     });
@@ -84,7 +87,10 @@ export class MeService {
     { platform, expoPushToken }: z.output<typeof putDeviceSchema>,
   ): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM sessions WHERE id = ${sessionId}::uuid FOR UPDATE`;
+      // The guard ran before this lock: a revocation may have committed in between.
+      const [session] = await tx.$queryRaw<{ revokedAt: Date | null }[]>`
+        SELECT "revokedAt" FROM sessions WHERE id = ${sessionId}::uuid FOR UPDATE`;
+      if (!session || session.revokedAt) throw new ApiError('SESSION_REVOKED');
       if (expoPushToken) {
         const lock = createHash('sha256').update(expoPushToken).digest('hex');
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lock}, 0))`;
