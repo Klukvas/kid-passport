@@ -120,6 +120,15 @@ describe('plan and child status', () => {
 });
 
 describe('view log', () => {
+  it('folds views whatever the letter case of the ids in the address', async () => {
+    const w = await familyWorld(t);
+    const relative = client(t, w.relative);
+    await relative.get(`${w.child}/allergies`).expect(200);
+    const upper = `/v1/families/${w.familyId.toUpperCase()}/children/${w.childId.toUpperCase()}`;
+    await relative.get(`${upper}/allergies`).expect(200);
+    expect(await t.prisma.auditLog.count({ where: { familyId: w.familyId } })).toBe(1);
+  });
+
   it('logs a view once per 15 minutes, ids and enums only', async () => {
     const w = await familyWorld(t);
     const relative = client(t, w.relative);

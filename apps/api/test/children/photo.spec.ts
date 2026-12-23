@@ -205,6 +205,25 @@ describe('failed uploads leave nothing behind', () => {
     expect((await download(w).expect(200)).body).toEqual(JPEG);
   });
 
+  it('keeps an attached photo when the commit reports an error', async () => {
+    const w = await familyWorld(t);
+    const original = t.prisma.$transaction.bind(t.prisma) as (...args: unknown[]) => Promise<never>;
+    let calls = 0;
+    const commit = vi.spyOn(t.prisma, '$transaction').mockImplementation((async (
+      ...args: unknown[]
+    ) => {
+      const result = await original(...args);
+      // The second transaction attaches the file: committed, but the answer is lost.
+      calls += 1;
+      if (calls === 2) throw new Error('connection lost');
+      return result;
+    }) as never);
+    await upload(w).expect(500);
+    commit.mockRestore();
+    expect(await files(w.familyId)).toMatchObject([{ status: 'READY' }]);
+    expect((await download(w).expect(200)).body).toEqual(JPEG);
+  });
+
   it('an object that cannot be deleted is retried by the job', async () => {
     const w = await familyWorld(t);
     await upload(w).expect(200);

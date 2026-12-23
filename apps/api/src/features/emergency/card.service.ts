@@ -20,7 +20,10 @@ export class CardService {
   ) {}
 
   async read({ familyId, role }: MembershipContext, childId: string): Promise<EmergencyCard> {
-    const child = await this.prisma.child.findFirst({ where: { id: childId, familyId } });
+    const child = await this.prisma.child.findFirst({
+      where: { id: childId, familyId },
+      include: { photo: { select: { createdAt: true } } },
+    });
     if (!child) throw new ApiError('NOT_FOUND');
     const cipher = await this.crypto.forFamily(familyId);
     const scope = { familyId, childId: child.id };
@@ -29,8 +32,11 @@ export class CardService {
     // A reduced card neither reads nor decrypts what it cannot show.
     const full = emergencyCardView(role) === 'full';
     const medications = full ? await loadMedications(this.prisma, cipher, scope) : null;
+    // Only what this role sees: the row of the child also changes for hidden fields.
     const updated = [
-      child.updatedAt,
+      child.createdAt,
+      ...(child.photo ? [child.photo.createdAt] : []),
+      ...(full && child.bloodGroupSetAt ? [child.bloodGroupSetAt] : []),
       ...allergies.updated,
       ...contacts.updated,
       ...(medications?.updated ?? []),

@@ -17,6 +17,7 @@ export const errors = {
   CHILD_READ_ONLY: 'Dane tego dziecka są teraz tylko do odczytu.',
   RATE_LIMITED: 'Zbyt wiele prób. Spróbuj później.',
   PROVIDER_UNAVAILABLE: 'Usługa jest chwilowo niedostępna. Spróbuj później.',
+  UNAVAILABLE: 'Usługa jest przeciążona. Spróbuj za chwilę.',
   INTERNAL: 'Coś poszło nie tak po naszej stronie. Spróbuj później.',
   unknown: 'Coś poszło nie tak. Spróbuj ponownie.',
   fields: {
@@ -24,6 +25,7 @@ export const errors = {
     invalid: 'Sprawdź wartość.',
     too_short: 'Za krótkie.',
     too_long: 'Za długie.',
+    limit_reached: 'Zbyt wiele wpisów.',
     invalid_email: 'Sprawdź adres e-mail.',
     invalid_code: 'Wpisz cały kod z wiadomości.',
     invalid_date: 'Sprawdź datę.',

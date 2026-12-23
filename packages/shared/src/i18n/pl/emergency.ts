@@ -2,7 +2,7 @@ export const emergency = {
   title: 'Karta ratunkowa',
   open: 'Otwórz kartę ratunkową',
   allergies: 'Alergie',
-  noAllergies: 'Nie podano alergii',
+  noAllergies: 'Nie podano alergii.',
   medications: 'Stałe leki',
   bloodGroup: 'Grupa krwi',
   contacts: 'Do kogo dzwonić',

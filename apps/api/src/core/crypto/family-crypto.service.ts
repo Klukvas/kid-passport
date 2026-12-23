@@ -111,7 +111,12 @@ export class FamilyCryptoService implements OnModuleInit, OnModuleDestroy {
     return new FamilyCipher(familyId, dek);
   }
 
-  async forFamily(familyId: string, db: Db = this.prisma): Promise<FamilyCipher> {
+  /** `committed`: what `db` shows is committed, so the key may be cached. */
+  async forFamily(
+    familyId: string,
+    db: Db = this.prisma,
+    committed = db === this.prisma,
+  ): Promise<FamilyCipher> {
     const id = familyId.toLowerCase();
     const cached = this.cache.get(id);
     if (cached && cached.expiresAt > Date.now()) return new FamilyCipher(id, cached.dek);
@@ -120,7 +125,7 @@ export class FamilyCryptoService implements OnModuleInit, OnModuleDestroy {
     const dek = this.unwrap(id, row.masterKeyId, row.wrappedDek);
     // The lifetime is not extended on use: a deleted family's key leaves memory within the TTL.
     // A transaction may show a key that is rolled back later.
-    if (db === this.prisma && this.generations.get(id) === generation) {
+    if (committed && this.generations.get(id) === generation) {
       this.cache.set(id, { dek, expiresAt: Date.now() + DEK_TTL_MS });
     }
     return new FamilyCipher(id, dek);

@@ -17,6 +17,7 @@ export const errors = {
   CHILD_READ_ONLY: 'This child’s data is currently read only.',
   RATE_LIMITED: 'Too many attempts. Try again later.',
   PROVIDER_UNAVAILABLE: 'The service is temporarily unavailable. Try again later.',
+  UNAVAILABLE: 'The service is busy right now. Try again in a minute.',
   INTERNAL: 'Something went wrong on our side. Try again later.',
   unknown: 'Something went wrong. Try again.',
   fields: {
@@ -24,6 +25,7 @@ export const errors = {
     invalid: 'Check this value.',
     too_short: 'Too short.',
     too_long: 'Too long.',
+    limit_reached: 'Too many entries.',
     invalid_email: 'Check the e-mail address.',
     invalid_code: 'Enter the full code from the e-mail.',
     invalid_date: 'Check the date.',

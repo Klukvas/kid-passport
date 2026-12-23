@@ -74,7 +74,8 @@ export class VisitsController {
   async remove(
     @CurrentMembership() { familyId }: MembershipContext,
     @Param(zod(childItemParamsSchema)) { childId, itemId }: ItemParams,
+    @CurrentAuth() { userId }: AuthContext,
   ) {
-    await this.visits.remove({ familyId, childId }, itemId);
+    await this.visits.remove({ familyId, childId }, userId, itemId);
   }
 }

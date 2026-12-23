@@ -44,17 +44,14 @@ export class PublicController {
     };
     try {
       const address = request.ip ?? '';
-      const wait = await this.links.throttled('requests', address);
-      if (wait !== null) return refuse(wait);
       const link = await this.links.find(token);
       if (!link) {
-        // Only misses are counted here, after the lookup: a working link is never held back.
-        const missWait = await this.links.throttled('unknown', address);
-        if (missWait !== null) return refuse(missWait);
+        const wait = await this.links.refuseUnknown(address);
+        if (wait !== null) return refuse(wait);
         return send(404, noticePage(locale, nonce, 'unavailable'));
       }
       const { card, timeZone } = await this.links.card(link);
-      if (request.method !== 'HEAD') await this.links.recordOpening(link);
+      if (request.method !== 'HEAD') await this.links.recordOpening(link, address);
       send(200, cardPage(locale, nonce, card, timeZone));
     } catch (error) {
       this.logger.error(`request ${request.requestId}: ${describeError(error)}`);

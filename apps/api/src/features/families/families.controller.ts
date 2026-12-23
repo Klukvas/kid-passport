@@ -33,9 +33,10 @@ export class FamiliesController {
   @Patch(':familyId')
   async update(
     @CurrentMembership() membership: MembershipContext,
+    @CurrentAuth() { userId }: AuthContext,
     @Body(zod(updateFamilySchema)) body: z.output<typeof updateFamilySchema>,
   ) {
-    const family = await this.families.update(membership.familyId, membership, body);
+    const family = await this.families.update(membership.familyId, membership, userId, body);
     return serialize(familySchema, family);
   }
 }
