@@ -5,7 +5,7 @@ import { hashToken } from '../../core/auth/tokens.js';
 import { AppHmac } from '../../core/crypto/app-hmac.js';
 import { FamilyCryptoService } from '../../core/crypto/family-crypto.service.js';
 import { captureSignal } from '../../core/monitoring/monitoring.js';
-import { PrismaService, type Tx } from '../../core/prisma/prisma.service.js';
+import { PublicPagePrisma, type PrismaService, type Tx } from '../../core/prisma/prisma.service.js';
 import { addressSubject } from '../../core/rate-limit/address-subject.js';
 import { RateLimiter } from '../../core/rate-limit/rate-limiter.js';
 import {
@@ -19,8 +19,11 @@ import { Gate } from './gate.js';
 
 /** How long the card waits for a limiter, a counter or the log before it is served anyway. */
 const ACCOUNTING_MS = 1500;
-/** Of the ten connections of the pool, accounting never holds more than three times this. */
-const CONNECTIONS_PER_PART = 2;
+/**
+ * One connection of the page's own pool for each part of the accounting, so that at least one is
+ * left for reading the card while all three hang.
+ */
+const CONNECTIONS_PER_PART = 1;
 type Part = 'limit' | 'counter' | 'audit';
 
 export const LIMITS = {
@@ -39,7 +42,7 @@ export interface FoundLink {
 @Injectable()
 export class PublicService {
   constructor(
-    private readonly prisma: PrismaService,
+    private readonly db: PublicPagePrisma,
     private readonly crypto: FamilyCryptoService,
     private readonly hmac: AppHmac,
     private readonly audit: AuditService,
@@ -63,7 +66,7 @@ export class PublicService {
   /** Null for unknown, revoked and expired links and for children or families being deleted. */
   async find(token: string): Promise<FoundLink | null> {
     if (!publicEmergencyParamsSchema.safeParse({ token }).success) return null;
-    return this.prisma.emergencyLink.findFirst({
+    return this.db.emergencyLink.findFirst({
       where: {
         tokenHash: hashToken(token),
         revokedAt: null,
@@ -79,22 +82,22 @@ export class PublicService {
 
   /** The card and the time zone to write its dates in: the one of whoever made the link. */
   async card({ familyId, childId, expiresAt, createdById }: FoundLink) {
-    const child = await this.prisma.child.findFirstOrThrow({
+    const child = await this.db.child.findFirstOrThrow({
       where: { id: childId, familyId },
       select: { id: true, firstNameEnc: true, bloodGroupEnc: true },
     });
-    const cipher = await this.crypto.forFamily(familyId);
+    const cipher = await this.crypto.forFamily(familyId, this.db, true);
     const scope = { familyId, childId };
     const card = publicEmergencyCardSchema.parse({
       firstName: firstNameOf(cipher, child),
-      allergies: (await loadAllergies(this.prisma, cipher, scope)).items,
-      medications: (await loadMedications(this.prisma, cipher, scope)).items,
+      allergies: (await loadAllergies(this.db, cipher, scope)).items,
+      medications: (await loadMedications(this.db, cipher, scope)).items,
       bloodGroup: bloodGroupOf(cipher, child),
-      contacts: (await loadContacts(this.prisma, cipher, scope)).items,
+      contacts: (await loadContacts(this.db, cipher, scope)).items,
       expiresAt: expiresAt.toISOString(),
     });
     const creator = createdById
-      ? await this.prisma.user.findUnique({
+      ? await this.db.user.findUnique({
           where: { id: createdById },
           select: { timezone: true },
         })
@@ -154,7 +157,7 @@ export class PublicService {
     const attempt = async () => {
       const leave = await this.gates[part].enter(ACCOUNTING_MS);
       try {
-        return await this.prisma.$transaction(async (tx) => {
+        return await this.db.$transaction(async (tx) => {
           await tx.$executeRawUnsafe(`SET LOCAL statement_timeout = ${ACCOUNTING_MS}`);
           return run(tx);
         });

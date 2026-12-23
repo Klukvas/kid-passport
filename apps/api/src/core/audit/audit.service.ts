@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { type Role } from '@kp/shared';
 import { type AuditAction, type Prisma } from '../../generated/prisma/client.js';
-import { PrismaService, type Db } from '../prisma/prisma.service.js';
+import { allowLongStatements, PrismaService, type Db, type Tx } from '../prisma/prisma.service.js';
 
 const VIEW_WINDOW_MS = 15 * 60_000;
+const PURGE_LIMITS = { statementMs: 300_000, lockMs: 30_000 };
 
 export interface AuditEntry {
   familyId: string;
@@ -39,12 +40,23 @@ export class AuditService {
   }
 
   async purgeExpired(): Promise<void> {
-    await this.prisma.$queryRaw`SELECT audit_purge_expired()`;
+    await this.purge((tx) => tx.$queryRaw`SELECT audit_purge_expired()::text`);
   }
 
   /** The database refuses unless the family is in PURGING. */
   async purgeFamily(familyId: string): Promise<void> {
-    await this.prisma.$queryRaw`SELECT audit_purge_family(${familyId}::uuid)`;
+    await this.purge((tx) => tx.$queryRaw`SELECT audit_purge_family(${familyId}::uuid)::text`);
+  }
+
+  /** A purge deletes many rows at once, so it gets more time than a request. */
+  private async purge(run: (tx: Tx) => Promise<unknown>): Promise<void> {
+    await this.prisma.$transaction(
+      async (tx) => {
+        await allowLongStatements(tx, PURGE_LIMITS);
+        await run(tx);
+      },
+      { timeout: PURGE_LIMITS.statementMs },
+    );
   }
 }
 
