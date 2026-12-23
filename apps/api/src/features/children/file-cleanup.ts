@@ -55,11 +55,15 @@ export class FileCleanup {
     return id;
   }
 
-  /** Best effort, right away; what fails here is left to the job. */
+  /**
+   * Best effort, right away; what fails here is left to the job. Only an upload that never got
+   * attached is given up here: after a commit that reported an error the file may be in use.
+   * A released file is already marked for removal.
+   */
   async discard(fileId: string): Promise<void> {
     try {
       await this.prisma.storedFile.updateMany({
-        where: { id: fileId },
+        where: { id: fileId, status: 'UPLOADING' },
         data: { status: 'DELETING' },
       });
       await this.erase(fileId);

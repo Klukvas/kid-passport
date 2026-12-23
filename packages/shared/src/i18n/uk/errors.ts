@@ -24,6 +24,7 @@ export const errors = {
     invalid: 'Перевірте значення.',
     too_short: 'Занадто коротко.',
     too_long: 'Занадто довго.',
+    limit_reached: 'Забагато записів.',
     invalid_email: 'Перевірте адресу електронної пошти.',
     invalid_code: 'Введіть код із листа повністю.',
     invalid_date: 'Перевірте дату.',

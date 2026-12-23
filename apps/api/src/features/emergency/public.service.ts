@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { publicEmergencyCardSchema, publicEmergencyParamsSchema } from '@kp/shared';
 import { AuditService } from '../../core/audit/audit.service.js';
 import { hashToken } from '../../core/auth/tokens.js';
+import { AppHmac } from '../../core/crypto/app-hmac.js';
 import { FamilyCryptoService } from '../../core/crypto/family-crypto.service.js';
 import { captureSignal } from '../../core/monitoring/monitoring.js';
 import { PrismaService, type Tx } from '../../core/prisma/prisma.service.js';
@@ -14,9 +15,13 @@ import {
   loadContacts,
   loadMedications,
 } from './card-data.js';
+import { Gate } from './gate.js';
 
 /** How long the card waits for a limiter, a counter or the log before it is served anyway. */
 const ACCOUNTING_MS = 1500;
+/** Of the ten connections of the pool, accounting never holds more than three times this. */
+const CONNECTIONS_PER_PART = 2;
+type Part = 'limit' | 'counter' | 'audit';
 
 export const LIMITS = {
   requests: { action: 'emergency-ip', limit: 60, windowSeconds: 60 },
@@ -36,15 +41,22 @@ export class PublicService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly crypto: FamilyCryptoService,
-    private readonly limiter: RateLimiter,
+    private readonly hmac: AppHmac,
     private readonly audit: AuditService,
   ) {}
 
-  /** Seconds to wait when the address is over the limit; null lets the request pass. */
-  async throttled(limit: keyof typeof LIMITS, address: string): Promise<number | null> {
-    const state = await this.bestEffort('limit', () =>
-      this.limiter.hit({ ...LIMITS[limit], subject: addressSubject(address) }),
-    );
+  private readonly gates: Record<Part, Gate> = {
+    limit: new Gate(CONNECTIONS_PER_PART),
+    counter: new Gate(CONNECTIONS_PER_PART),
+    audit: new Gate(CONNECTIONS_PER_PART),
+  };
+
+  /**
+   * Seconds to wait for an address that keeps trying unknown tokens; null lets it pass. A working
+   * link is never refused, so this is asked only after the lookup has missed.
+   */
+  async refuseUnknown(address: string): Promise<number | null> {
+    const state = await this.hit('unknown', address);
     return state && !state.allowed ? state.retryAfterSeconds : null;
   }
 
@@ -90,48 +102,69 @@ export class PublicService {
     return { card, timeZone: creator?.timezone ?? 'Europe/Kyiv' };
   }
 
-  /** Counter and log are independent: one that fails does not stop the other. */
-  async recordOpening({ id, familyId, childId }: FoundLink): Promise<void> {
+  /**
+   * Counter, log and the rate of one address are independent: one that fails does not stop the
+   * others. Many openings from one address only raise a signal.
+   */
+  async recordOpening({ id, familyId, childId }: FoundLink, address: string): Promise<void> {
+    const rate = async () => {
+      const state = await this.hit('requests', address);
+      if (state && !state.allowed) captureSignal('emergency_rate_exceeded');
+    };
     await Promise.all([
-      this.bestEffort('counter', () =>
-        this.bounded((tx) =>
-          tx.emergencyLink.updateMany({
-            where: { id },
-            data: { openCount: { increment: 1 }, lastOpenedAt: new Date() },
-          }),
-        ),
+      rate(),
+      this.bestEffort('counter', (tx) =>
+        tx.emergencyLink.updateMany({
+          where: { id },
+          data: { openCount: { increment: 1 }, lastOpenedAt: new Date() },
+        }),
       ),
-      this.bestEffort('audit', () =>
-        this.bounded((tx) =>
-          this.audit.record(
-            {
-              familyId,
-              childId,
-              action: 'EMERGENCY_LINK_OPENED',
-              target: 'emergencyLink',
-              targetId: id,
-            },
-            tx,
-          ),
+      this.bestEffort('audit', (tx) =>
+        this.audit.record(
+          {
+            familyId,
+            childId,
+            action: 'EMERGENCY_LINK_OPENED',
+            target: 'emergencyLink',
+            targetId: id,
+          },
+          tx,
         ),
       ),
     ]);
   }
 
-  /** A statement that hangs is cancelled by the database, which frees the connection. */
-  private bounded<T>(run: (tx: Tx) => Promise<T>): Promise<T> {
-    return this.prisma.$transaction(async (tx) => {
-      await tx.$executeRawUnsafe(`SET LOCAL statement_timeout = ${ACCOUNTING_MS}`);
-      return run(tx);
-    });
+  private hit(limit: keyof typeof LIMITS, address: string) {
+    return this.bestEffort('limit', (tx) =>
+      // The limiter on the connection of this transaction, so that its timeout applies.
+      new RateLimiter(tx as PrismaService, this.hmac).hit({
+        ...LIMITS[limit],
+        subject: addressSubject(address),
+      }),
+    );
   }
 
-  /** The card matters more than the accounting (plan 2.9): a failure only raises a signal. */
-  private async bestEffort<T>(part: string, run: () => Promise<T>): Promise<T | null> {
+  /**
+   * The card matters more than the accounting (plan 2.9): a failure only raises a signal. A
+   * statement that hangs is cancelled by the database, and each part holds few connections at a
+   * time, so an outage of the accounting leaves the pool to the rest of the API.
+   */
+  private async bestEffort<T>(part: Part, run: (tx: Tx) => Promise<T>): Promise<T | null> {
     let timer: NodeJS.Timeout | undefined;
+    const attempt = async () => {
+      const leave = await this.gates[part].enter(ACCOUNTING_MS);
+      try {
+        return await this.prisma.$transaction(async (tx) => {
+          await tx.$executeRawUnsafe(`SET LOCAL statement_timeout = ${ACCOUNTING_MS}`);
+          return run(tx);
+        });
+      } finally {
+        leave();
+      }
+    };
     try {
       return await Promise.race([
-        run(),
+        attempt(),
         new Promise<never>((_, reject) => {
           timer = setTimeout(() => reject(new Error('timeout')), ACCOUNTING_MS);
         }),

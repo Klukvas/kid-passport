@@ -31,7 +31,8 @@ export class ResponseInterceptor implements NestInterceptor {
         if (declaration?.type === 'policy' && declaration.audit && auth && membership) {
           await this.audit.recordView({
             familyId: membership.familyId,
-            childId: request.params.childId as string | undefined,
+            // As written in the database: the id is part of the key that folds repeated views.
+            childId: (request.params.childId as string | undefined)?.toLowerCase(),
             actorUserId: auth.userId,
             actorRole: membership.role,
             target: declaration.audit,

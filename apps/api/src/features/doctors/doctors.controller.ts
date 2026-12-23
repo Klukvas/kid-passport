@@ -8,7 +8,12 @@ import {
 } from '@kp/shared';
 import { type z } from 'zod';
 import { Policy } from '../../core/authz/declarations.js';
-import { CurrentMembership, type MembershipContext } from '../../core/http/request.js';
+import {
+  CurrentAuth,
+  CurrentMembership,
+  type AuthContext,
+  type MembershipContext,
+} from '../../core/http/request.js';
 import { serialize } from '../../core/http/serialize.js';
 import { zod } from '../../core/http/zod.pipe.js';
 import { DoctorsService } from './doctors.service.js';
@@ -29,9 +34,10 @@ export class DoctorsController {
   @Post()
   async create(
     @CurrentMembership() { familyId }: MembershipContext,
+    @CurrentAuth() { userId }: AuthContext,
     @Body(zod(createDoctorSchema)) body: z.output<typeof createDoctorSchema>,
   ) {
-    return serialize(doctorSchema, await this.doctors.create(familyId, body));
+    return serialize(doctorSchema, await this.doctors.create(familyId, userId, body));
   }
 
   @Policy('doctors.write', { plan: 'ANY' })
@@ -39,9 +45,10 @@ export class DoctorsController {
   async update(
     @CurrentMembership() { familyId }: MembershipContext,
     @Param(zod(familyItemParamsSchema)) { itemId }: ItemParams,
+    @CurrentAuth() { userId }: AuthContext,
     @Body(zod(updateDoctorSchema)) body: z.output<typeof updateDoctorSchema>,
   ) {
-    return serialize(doctorSchema, await this.doctors.update(familyId, itemId, body));
+    return serialize(doctorSchema, await this.doctors.update(familyId, userId, itemId, body));
   }
 
   /** A doctor that visits refer to is only hidden, so that the history keeps the name. */
@@ -51,7 +58,8 @@ export class DoctorsController {
   async remove(
     @CurrentMembership() { familyId }: MembershipContext,
     @Param(zod(familyItemParamsSchema)) { itemId }: ItemParams,
+    @CurrentAuth() { userId }: AuthContext,
   ) {
-    await this.doctors.remove(familyId, itemId);
+    await this.doctors.remove(familyId, userId, itemId);
   }
 }

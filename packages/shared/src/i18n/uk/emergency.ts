@@ -2,7 +2,7 @@ export const emergency = {
   title: 'Екстрена картка',
   open: 'Відкрити екстрену картку',
   allergies: 'Алергії',
-  noAllergies: 'Алергії не вказані',
+  noAllergies: 'Алергії не вказані.',
   medications: 'Постійні ліки',
   bloodGroup: 'Група крові',
   contacts: 'Кому телефонувати',

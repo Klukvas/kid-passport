@@ -151,7 +151,7 @@ export class ChildrenController {
     @Param(zod(childParamsSchema)) { childId }: ChildParams,
     @Req() request: Request,
   ) {
-    await this.photos.replace(membership.familyId, childId, request);
+    await this.photos.replace(membership.familyId, childId, auth.userId, request);
     const child = await this.children.read(membership, auth.userId, childId);
     return serialize(childResponseSchemaFor(membership.role), child);
   }
@@ -162,7 +162,8 @@ export class ChildrenController {
   async deletePhoto(
     @CurrentMembership() membership: MembershipContext,
     @Param(zod(childParamsSchema)) { childId }: ChildParams,
+    @CurrentAuth() { userId }: AuthContext,
   ) {
-    await this.photos.remove(membership.familyId, childId);
+    await this.photos.remove(membership.familyId, childId, userId);
   }
 }

@@ -55,6 +55,27 @@ describe('card in the app', () => {
   });
 });
 
+describe('the time of the last change', () => {
+  it('does not move for edits of what the role cannot see', async () => {
+    const w = await filled();
+    const updatedAt = async (who: typeof w.owner) =>
+      (await client(t, who).get(`${w.child}/emergency-card`).expect(200)).body.updatedAt as string;
+    const relative = await updatedAt(w.relative);
+    const nanny = await updatedAt(w.nanny);
+    const owner = client(t, w.owner);
+    await owner.put(`${w.child}/notes`, { notes: 'hidden' }).expect(200);
+    await owner.patch(w.child, { lastName: 'Hidden' }).expect(200);
+    expect(await updatedAt(w.relative)).toBe(relative);
+    expect(await updatedAt(w.nanny)).toBe(nanny);
+    await owner.put(`${w.child}/blood-group`, { bloodGroup: 'B+' }).expect(200);
+    await owner.post(`${w.child}/medications`, { name: 'New' }).expect(201);
+    expect(await updatedAt(w.relative)).toBe(relative);
+    expect((await updatedAt(w.nanny)) > nanny).toBe(true);
+    await owner.post(`${w.child}/allergies`, { allergen: 'New' }).expect(201);
+    expect((await updatedAt(w.relative)) > relative).toBe(true);
+  });
+});
+
 describe('contacts', () => {
   it('creates, edits, moves and deletes', async () => {
     const w = await familyWorld(t);

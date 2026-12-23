@@ -14,6 +14,7 @@ import { toFieldErrors } from '../../core/http/field-errors.js';
 import { PrismaService, type Tx } from '../../core/prisma/prisma.service.js';
 import { type Visit as VisitRow } from '../../generated/prisma/client.js';
 import { ConsentsService } from '../consents/consents.service.js';
+import { assertRoom, currentMember } from '../families/write-checks.js';
 
 interface ChildScope {
   familyId: string;
@@ -64,8 +65,9 @@ export class VisitsService {
     const cipher = await this.crypto.forFamily(scope.familyId);
     const id = randomUUID();
     const row = await this.prisma.$transaction(async (tx) => {
-      await this.plans.lockFamily(tx, scope.familyId);
+      await this.lock(tx, scope.familyId, userId);
       await this.consents.assertGranted(tx, scope.familyId, userId, 'HEALTH_DATA');
+      assertRoom('visits', await tx.visit.count({ where: { ...scope } }));
       await this.checkReferences(tx, scope, input, null);
       return tx.visit.create({
         data: {
@@ -86,7 +88,7 @@ export class VisitsService {
   async update(scope: ChildScope, userId: string, id: string, input: VisitInput): Promise<Visit> {
     const cipher = await this.crypto.forFamily(scope.familyId);
     const row = await this.prisma.$transaction(async (tx) => {
-      await this.plans.lockFamily(tx, scope.familyId);
+      await this.lock(tx, scope.familyId, userId);
       await this.consents.assertGranted(tx, scope.familyId, userId, 'HEALTH_DATA');
       const existing = await tx.visit.findFirst({ where: { id, ...scope } });
       if (!existing) throw new ApiError('NOT_FOUND');
@@ -114,9 +116,17 @@ export class VisitsService {
     return view(row, cipher);
   }
 
-  async remove({ familyId, childId }: ChildScope, id: string): Promise<void> {
-    const { count } = await this.prisma.visit.deleteMany({ where: { id, familyId, childId } });
-    if (count === 0) throw new ApiError('NOT_FOUND');
+  async remove({ familyId, childId }: ChildScope, userId: string, id: string): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      await this.lock(tx, familyId, userId);
+      const { count } = await tx.visit.deleteMany({ where: { id, familyId, childId } });
+      if (count === 0) throw new ApiError('NOT_FOUND');
+    });
+  }
+
+  private async lock(tx: Tx, familyId: string, userId: string): Promise<void> {
+    await this.plans.lockFamily(tx, familyId);
+    await currentMember(tx, familyId, userId, 'visits.write');
   }
 
   /** The guard cannot see ids in a body: the doctor and documents must belong here. */

@@ -2,6 +2,7 @@ import { type LoggerService } from '@nestjs/common';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { resetLimits } from '../helpers/auth.js';
+import { openBlocker } from '../health/block.js';
 import { seedAllergy, seedContact, seedMedication } from '../health/seed.js';
 import { client, familyWorld, startApp, type FamilyWorld, type TestApp } from '../health/world.js';
 
@@ -210,21 +211,31 @@ describe('public page', () => {
 });
 
 describe('limits', () => {
-  it('limits unknown tokens without holding back a working link', async () => {
-    const { link } = await scene();
+  it('refuses unknown tokens above the limit and never a working link', async () => {
+    const { w, link } = await scene();
     await resetLimits(t);
     const unknown = () => open('B'.repeat(22));
     for (let i = 0; i < 10; i += 1) await unknown().expect(404);
     const refused = await unknown().expect(429);
     expect(Number(refused.headers['retry-after'])).toBeGreaterThan(0);
-    await open(link.token).expect(200);
+    for (let i = 0; i < 65; i += 1) await open(link.token).expect(200);
+    await request(t.server).head(`/e/${link.token}`).expect(200);
+    expect((await stored(link.id)).openCount).toBe(65);
+    expect(await openings(w.familyId)).toBe(65);
+    // Above 60 a minute the card is still served; only a signal is raised.
+    expect(logged.join('\n')).toContain('emergency_rate_exceeded');
   });
 
-  it('limits all requests of one address to 60 a minute', async () => {
+  it('does not count junk requests against working links', async () => {
     const { link } = await scene();
     await resetLimits(t);
-    for (let i = 0; i < 60; i += 1) await open(link.token).expect(200);
-    await open(link.token).expect(429);
+    for (let i = 0; i < 70; i += 1) await open('D'.repeat(22));
+    const before = await t.prisma.rateLimitBucket.findMany();
+    await open(link.token).expect(200);
+    const added = (await t.prisma.rateLimitBucket.findMany()).filter(
+      (bucket) => !before.some((old) => old.key === bucket.key),
+    );
+    expect(added.map((bucket) => bucket.hits.length)).toEqual([1]);
   });
 });
 
@@ -272,6 +283,28 @@ describe('failing accounting', () => {
     }
     expect((await stored(link.id)).openCount).toBe(1);
     expect(await openings(w.familyId)).toBe(0);
+  });
+
+  it('keeps the API usable while many openings wait for a locked limiter', async () => {
+    const { w, link } = await scene();
+    const blocker = await openBlocker(t);
+    try {
+      await blocker.query('LOCK TABLE rate_limit_buckets IN ACCESS EXCLUSIVE MODE');
+      const started = Date.now();
+      // More than the pool holds, for working links and unknown tokens alike.
+      const opens = Array.from({ length: 30 }, (_, i) =>
+        Promise.resolve(open(i % 2 ? link.token : 'E'.repeat(22))),
+      );
+      await blocker.waitForWaiter(Promise.all(opens));
+      const asked = Date.now();
+      await client(t, w.owner).get(w.child).timeout(4000).expect(200);
+      expect(Date.now() - asked).toBeLessThan(2000);
+      const statuses = (await Promise.all(opens)).map((response) => response.status);
+      expect(statuses).toEqual(Array.from({ length: 30 }, (_, i) => (i % 2 ? 200 : 404)));
+      expect(Date.now() - started).toBeLessThan(8000);
+    } finally {
+      await blocker.close();
+    }
   });
 
   it('serves the card when the counter hangs', async () => {

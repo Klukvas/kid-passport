@@ -2,7 +2,7 @@ export const emergency = {
   title: 'Emergency card',
   open: 'Open emergency card',
   allergies: 'Allergies',
-  noAllergies: 'No allergies recorded',
+  noAllergies: 'No allergies recorded.',
   medications: 'Regular medications',
   bloodGroup: 'Blood group',
   contacts: 'Who to call',

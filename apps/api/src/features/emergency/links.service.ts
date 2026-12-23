@@ -2,13 +2,15 @@ import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { type EmergencyLink, type LINK_TTLS } from '@kp/shared';
 import { AuditService } from '../../core/audit/audit.service.js';
+import { PlanService } from '../../core/authz/plan.service.js';
 import { hashToken, newToken } from '../../core/auth/tokens.js';
 import { ENV, type Env } from '../../core/config/env.js';
 import { FamilyCryptoService } from '../../core/crypto/family-crypto.service.js';
 import { ApiError } from '../../core/http/errors.js';
 import { type MembershipContext } from '../../core/http/request.js';
-import { PrismaService } from '../../core/prisma/prisma.service.js';
+import { PrismaService, type Tx } from '../../core/prisma/prisma.service.js';
 import { type EmergencyLink as LinkRow } from '../../generated/prisma/client.js';
+import { assertRoom, currentMember } from '../families/write-checks.js';
 
 const DAY = 86_400_000;
 const TTL_MS: Record<(typeof LINK_TTLS)[number], number> = {
@@ -32,6 +34,7 @@ export class LinksService {
     private readonly prisma: PrismaService,
     private readonly crypto: FamilyCryptoService,
     private readonly audit: AuditService,
+    private readonly plans: PlanService,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -44,7 +47,7 @@ export class LinksService {
   }
 
   async create(
-    { familyId, role }: MembershipContext,
+    { familyId }: MembershipContext,
     userId: string,
     childId: string,
     ttl: keyof typeof TTL_MS,
@@ -53,6 +56,9 @@ export class LinksService {
     const id = randomUUID();
     const token = newToken(TOKEN_BYTES);
     const row = await this.prisma.$transaction(async (tx) => {
+      const { role } = await this.lock(tx, familyId, userId);
+      const active = { familyId, childId, revokedAt: null, expiresAt: { gt: new Date() } };
+      assertRoom('activeEmergencyLinks', await tx.emergencyLink.count({ where: active }));
       const created = await tx.emergencyLink.create({
         data: {
           id,
@@ -92,12 +98,13 @@ export class LinksService {
   }
 
   async revoke(
-    { familyId, role }: MembershipContext,
+    { familyId }: MembershipContext,
     userId: string,
     childId: string,
     id: string,
   ): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
+      const { role } = await this.lock(tx, familyId, userId);
       const row = await tx.emergencyLink.findFirst({ where: { id, familyId, childId } });
       if (!row) throw new ApiError('NOT_FOUND');
       const { count } = await tx.emergencyLink.updateMany({
@@ -119,6 +126,11 @@ export class LinksService {
         tx,
       );
     });
+  }
+
+  private async lock(tx: Tx, familyId: string, userId: string) {
+    await this.plans.lockFamily(tx, familyId);
+    return currentMember(tx, familyId, userId, 'emergencyLink.manage');
   }
 
   private address(token: string) {

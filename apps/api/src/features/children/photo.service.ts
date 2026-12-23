@@ -10,6 +10,7 @@ import { readEncrypted } from '../../core/storage/read-encrypted.js';
 import { STORAGE, type Storage } from '../../core/storage/storage.js';
 import { FileCleanup } from './file-cleanup.js';
 import { receivePhoto } from './photo-upload.js';
+import { currentMember } from '../families/write-checks.js';
 
 @Injectable()
 export class PhotoService {
@@ -42,7 +43,12 @@ export class PhotoService {
    * The row is written before the object, so that no object can exist without one: whatever
    * fails, the object is removed now or by the cleanup job.
    */
-  async replace(familyId: string, childId: string, request: Request): Promise<void> {
+  async replace(
+    familyId: string,
+    childId: string,
+    userId: string,
+    request: Request,
+  ): Promise<void> {
     const cipher = await this.crypto.forFamily(familyId);
     const id = randomUUID();
     const salt = new Uint8Array(randomBytes(32));
@@ -57,7 +63,7 @@ export class PhotoService {
       try {
         await this.storage.put(storageKey, cipher.encryptFile(id, salt, content));
         return await this.prisma.$transaction((tx) =>
-          this.attach(tx, familyId, childId, id, size()),
+          this.attach(tx, { familyId, childId, userId }, id, size()),
         );
       } catch (error) {
         await this.cleanup.discard(id);
@@ -67,17 +73,24 @@ export class PhotoService {
     if (old) await this.cleanup.discard(old);
   }
 
-  async remove(familyId: string, childId: string): Promise<void> {
+  async remove(familyId: string, childId: string, userId: string): Promise<void> {
     const old = await this.prisma.$transaction(async (tx) => {
       await this.plans.lockFamily(tx, familyId);
+      await currentMember(tx, familyId, userId, 'child.write');
       return this.cleanup.releasePhoto(tx, familyId, childId);
     });
     if (old) await this.cleanup.discard(old);
   }
 
   /** Returns the id of the replaced file. */
-  private async attach(tx: Tx, familyId: string, childId: string, fileId: string, size: number) {
+  private async attach(
+    tx: Tx,
+    { familyId, childId, userId }: { familyId: string; childId: string; userId: string },
+    fileId: string,
+    size: number,
+  ) {
     await this.plans.lockFamily(tx, familyId);
+    await currentMember(tx, familyId, userId, 'child.write');
     const child = await tx.child.findFirst({
       where: { id: childId, familyId, status: 'ACTIVE' },
     });

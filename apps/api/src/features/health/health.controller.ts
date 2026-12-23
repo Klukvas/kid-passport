@@ -73,9 +73,10 @@ export class AllergiesController {
   @HttpCode(204)
   async remove(
     @CurrentMembership() { familyId }: MembershipContext,
+    @CurrentAuth() { userId }: AuthContext,
     @Param(zod(childItemParamsSchema)) { childId, itemId }: ItemParams,
   ) {
-    await this.items.remove('allergies', { familyId, childId }, itemId);
+    await this.items.remove('allergies', { familyId, childId }, userId, itemId);
   }
 }
 
@@ -128,9 +129,10 @@ export class MedicationsController {
   @HttpCode(204)
   async remove(
     @CurrentMembership() { familyId }: MembershipContext,
+    @CurrentAuth() { userId }: AuthContext,
     @Param(zod(childItemParamsSchema)) { childId, itemId }: ItemParams,
   ) {
-    await this.items.remove('medications', { familyId, childId }, itemId);
+    await this.items.remove('medications', { familyId, childId }, userId, itemId);
   }
 }
 
@@ -177,8 +179,9 @@ export class ConditionsController {
   @HttpCode(204)
   async remove(
     @CurrentMembership() { familyId }: MembershipContext,
+    @CurrentAuth() { userId }: AuthContext,
     @Param(zod(childItemParamsSchema)) { childId, itemId }: ItemParams,
   ) {
-    await this.items.remove('conditions', { familyId, childId }, itemId);
+    await this.items.remove('conditions', { familyId, childId }, userId, itemId);
   }
 }

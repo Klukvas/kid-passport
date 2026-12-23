@@ -71,7 +71,7 @@ const STYLE = `
 :root{color-scheme:light dark;${vars(colors.light)}}
 @media (prefers-color-scheme:dark){:root{${vars(colors.dark)}}}
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--ink);font:400 1rem/1.45 Onest,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-wrap:anywhere}
+body{background:var(--bg);color:var(--ink);font:400 1rem/1.45 Onest,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-wrap:anywhere;hyphens:auto}
 main{max-width:35rem;margin:0 auto;padding:${px(spacing[4])} ${px(spacing[5])} ${px(spacing[8])}}
 main>*+*{margin-top:${px(spacing[3])}}
 header,section{border-radius:${radii.lg}px;padding:${px(spacing[4])}}
@@ -79,7 +79,7 @@ header{background:var(--danger);color:var(--onDanger)}
 section{background:var(--surface)}
 .allergies{background:var(--accentSoft);border:2px solid var(--accent)}
 .over,h2{font-size:min(.875rem,6vw);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
-h1{font-size:min(2.25rem,11vw);line-height:1.15;font-weight:800}
+h1{font-size:min(2.25rem,13vw);line-height:1.15;font-weight:800}
 h2{margin-bottom:${px(spacing[2])}}
 ul{list-style:none}
 li+li{margin-top:${px(spacing[3])}}
@@ -88,11 +88,12 @@ li+li{margin-top:${px(spacing[3])}}
 a.call{display:block;min-height:3.25rem;padding:${px(spacing[3])} ${px(spacing[4])};border:1.5px solid var(--lineStrong);border-radius:${radii.md}px;background:var(--surface);color:var(--ink);text-align:center;text-decoration:none;font-weight:600}
 li:first-child a.call{background:var(--primary);border-color:var(--primary);color:var(--onPrimary)}
 a.call span{display:block;font-size:1.25rem}
+a.jump{display:inline-block;min-height:44px;margin-top:${px(spacing[2])};padding:${px(spacing[2])} ${px(spacing[3])};border:1.5px solid currentColor;border-radius:${radii.md}px;color:inherit;font-weight:700}
 a:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 footer{color:var(--inkMuted);font-size:.875rem}
 nav{display:flex;flex-wrap:wrap;gap:${px(spacing[2])}}
 nav a,nav strong{display:inline-block;min-height:2.75rem;padding:${px(spacing[2])} ${px(spacing[3])};color:var(--ink)}
-@media print{:root{${vars(colors.light)}}body{background:var(--surface)}header{background:var(--surface);color:var(--ink);border:2px solid var(--ink)}section{border:1px solid var(--lineStrong);break-inside:avoid}li:first-child a.call,a.call{background:var(--surface);color:var(--ink);border-color:var(--lineStrong)}nav{display:none}}
+@media print{:root{${vars(colors.light)}}body{background:var(--surface)}header{background:var(--surface);color:var(--ink);border:2px solid var(--ink)}section{border:1px solid var(--lineStrong)}li{break-inside:avoid}h2{break-after:avoid}li:first-child a.call,a.call{background:var(--surface);color:var(--ink);border-color:var(--lineStrong)}nav,a.jump{display:none}}
 `;
 
 function layout(locale: PageLocale, nonce: string, title: string, body: string): string {
@@ -145,8 +146,8 @@ export function cardPage(
 ): string {
   const { emergency, health } = resources[locale];
   const { page } = emergency;
-  const section = (title: string, body: string, className = '') =>
-    `<section${className && ` class="${className}"`}><h2>${text(title)}</h2>${body}</section>`;
+  const section = (title: string, body: string, attributes = '') =>
+    `<section${attributes}><h2>${text(title)}</h2>${body}</section>`;
   const list = <T>(items: T[], empty: string, item: (value: T) => string) =>
     items.length
       ? `<ul>${items.map((value) => `<li>${item(value)}</li>`).join('')}</ul>`
@@ -186,16 +187,21 @@ export function cardPage(
     timeZoneName: 'short',
   }).format(new Date(card.expiresAt));
 
+  // In a long card the people to call are far below the fold.
+  const jump = card.contacts.length
+    ? `<a class="jump" href="#contacts">${text(emergency.contacts)}</a>`
+    : '';
+
   return layout(
     locale,
     nonce,
     fill(page.title, 'name', card.firstName),
     [
-      `<header><p class="over">${text(page.overline)}</p><h1>${typed(card.firstName)}</h1></header>`,
-      section(emergency.allergies, allergies, 'allergies'),
+      `<header><p class="over">${text(page.overline)}</p><h1>${typed(card.firstName)}</h1>${jump}</header>`,
+      section(emergency.allergies, allergies, ' class="allergies"'),
       section(emergency.bloodGroup, `<p class="big">${text(blood)}</p>`),
       section(emergency.medications, medications),
-      section(emergency.contacts, contacts),
+      section(emergency.contacts, contacts, ' id="contacts"'),
       `<footer><p>${text(page.source)}</p><p>${text(fill(page.validUntil, 'date', until))}</p></footer>`,
     ].join('\n'),
   );

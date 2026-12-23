@@ -24,6 +24,7 @@ export const errors = {
     invalid: 'Check this value.',
     too_short: 'Too short.',
     too_long: 'Too long.',
+    limit_reached: 'Too many entries.',
     invalid_email: 'Check the e-mail address.',
     invalid_code: 'Enter the full code from the e-mail.',
     invalid_date: 'Check the date.',

@@ -4,8 +4,9 @@ import { PlanService } from '../../core/authz/plan.service.js';
 import { FamilyCryptoService, type FamilyCipher } from '../../core/crypto/family-crypto.service.js';
 import { type Bytes } from '../../core/crypto/field-crypto.js';
 import { ApiError } from '../../core/http/errors.js';
-import { PrismaService, type Db } from '../../core/prisma/prisma.service.js';
+import { PrismaService, type Db, type Tx } from '../../core/prisma/prisma.service.js';
 import { ConsentsService } from '../consents/consents.service.js';
+import { assertRoom, currentMember } from '../families/write-checks.js';
 
 /** The three lists of a child that differ only in their encrypted text columns. */
 export const HEALTH_KINDS = {
@@ -72,8 +73,10 @@ export class HealthItemsService {
   async create(kind: HealthKind, scope: ChildScope, userId: string, input: HealthInput) {
     const cipher = await this.crypto.forFamily(scope.familyId);
     const id = randomUUID();
-    const row = await this.write(scope.familyId, userId, (tx) =>
-      HEALTH_KINDS[kind].rows(tx).create({
+    const row = await this.write(kind, scope.familyId, userId, async (tx) => {
+      const rows = HEALTH_KINDS[kind].rows(tx);
+      assertRoom(kind, await rows.count({ where: { ...scope } }));
+      return rows.create({
         data: {
           ...encrypted(kind, id, input, cipher),
           id,
@@ -81,8 +84,8 @@ export class HealthItemsService {
           position: input.position,
           consentUserId: userId,
         },
-      }),
-    );
+      });
+    });
     return view(kind, row, cipher);
   }
 
@@ -95,7 +98,7 @@ export class HealthItemsService {
     input: HealthInput,
   ) {
     const cipher = await this.crypto.forFamily(familyId);
-    const row = await this.write(familyId, userId, async (tx) => {
+    const row = await this.write(kind, familyId, userId, async (tx) => {
       const rows = HEALTH_KINDS[kind].rows(tx);
       const existing = await rows.findFirst({ where: { id, familyId, childId } });
       if (!existing) throw new ApiError('NOT_FOUND');
@@ -107,19 +110,39 @@ export class HealthItemsService {
     return view(kind, row, cipher);
   }
 
-  async remove(kind: HealthKind, { familyId, childId }: ChildScope, id: string): Promise<void> {
-    const { count } = await HEALTH_KINDS[kind]
-      .rows(this.prisma)
-      .deleteMany({ where: { id, familyId, childId } });
-    if (count === 0) throw new ApiError('NOT_FOUND');
+  /** Removing needs no consent. */
+  async remove(
+    kind: HealthKind,
+    { familyId, childId }: ChildScope,
+    userId: string,
+    id: string,
+  ): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      await this.lock(tx, kind, familyId, userId);
+      const { count } = await HEALTH_KINDS[kind]
+        .rows(tx)
+        .deleteMany({ where: { id, familyId, childId } });
+      if (count === 0) throw new ApiError('NOT_FOUND');
+    });
   }
 
-  private write<T>(familyId: string, userId: string, run: (tx: Db) => Promise<T>): Promise<T> {
+  private write<T>(
+    kind: HealthKind,
+    familyId: string,
+    userId: string,
+    run: (tx: Tx) => Promise<T>,
+  ): Promise<T> {
     return this.prisma.$transaction(async (tx) => {
-      await this.plans.lockFamily(tx, familyId);
+      await this.lock(tx, kind, familyId, userId);
       await this.consents.assertGranted(tx, familyId, userId, 'HEALTH_DATA');
       return run(tx);
     });
+  }
+
+  private async lock(tx: Tx, kind: HealthKind, familyId: string, userId: string): Promise<void> {
+    await this.plans.lockFamily(tx, familyId);
+    const permission = kind === 'allergies' ? 'allergies.write' : 'health.write';
+    await currentMember(tx, familyId, userId, permission);
   }
 }
 

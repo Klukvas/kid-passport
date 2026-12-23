@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import {
   CONSENT_TEXT_VERSION,
-  can,
   type Consent,
   type ConsentKind,
   type grantConsentSchema,
@@ -18,6 +17,7 @@ import { MAIL, type MailProvider } from '../../core/mail/mail.js';
 import { PrismaService, type Db, type Tx } from '../../core/prisma/prisma.service.js';
 import { ConsentEraser } from '../../core/registries/registries.js';
 import { type Consent as ConsentRow } from '../../generated/prisma/client.js';
+import { currentMember } from '../families/write-checks.js';
 import { NoticesService } from '../notices/notices.service.js';
 import { consentWithdrawnMail } from './withdrawal-mail.js';
 
@@ -83,7 +83,7 @@ export class ConsentsService {
     }
     return this.prisma.$transaction(async (tx) => {
       await lockForConsentChange(tx, familyId);
-      const { role } = await currentParent(tx, familyId, userId);
+      const { role } = await currentMember(tx, familyId, userId, 'consents.manage');
       const active = await tx.consent.findFirst({
         where: { familyId, userId, kind, withdrawnAt: null },
       });
@@ -133,7 +133,7 @@ export class ConsentsService {
       async (tx) => {
         await lockForConsentChange(tx, familyId);
         // The guard read the membership before the lock: ownership or the role may have changed.
-        const membership = await currentParent(tx, familyId, userId);
+        const membership = await currentMember(tx, familyId, userId, 'consents.manage');
         const whose = scopeOf(membership.isOwner);
         // Waits for writes that hold the consent; writes that come later find it withdrawn.
         await tx.$queryRaw`
@@ -258,29 +258,6 @@ export class ConsentsService {
       );
     }
   }
-}
-
-/**
- * The membership as it is now, held until the end of the transaction. 404 once it has ended, like
- * any request of someone outside the family.
- */
-async function currentParent(tx: Tx, familyId: string, userId: string) {
-  await tx.$queryRaw`
-    SELECT id FROM memberships
-    WHERE "familyId" = ${familyId}::uuid AND "userId" = ${userId}::uuid FOR SHARE`;
-  const membership = await tx.membership.findFirst({
-    where: {
-      familyId,
-      userId,
-      status: 'ACTIVE',
-      OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
-      family: { status: { not: 'PURGING' } },
-    },
-    select: { role: true, isOwner: true },
-  });
-  if (!membership) throw new ApiError('NOT_FOUND');
-  if (!can(membership, 'consents.manage')) throw new ApiError('FORBIDDEN');
-  return membership;
 }
 
 /**

@@ -21,6 +21,7 @@ import { type MembershipContext } from '../../core/http/request.js';
 import { PrismaService } from '../../core/prisma/prisma.service.js';
 import { type Child } from '../../generated/prisma/client.js';
 import { ConsentsService } from '../consents/consents.service.js';
+import { currentMember } from '../families/write-checks.js';
 
 const field = (column: string, rowId: string) => ({ table: 'children', column, rowId });
 const asDate = (value: PlainDateString) => new Date(`${value}T00:00:00Z`);
@@ -74,6 +75,7 @@ export class ChildrenService {
     const id = randomUUID();
     await this.prisma.$transaction(async (tx) => {
       await this.plans.lockFamily(tx, familyId);
+      await currentMember(tx, familyId, userId, 'child.write');
       const activeCount = await tx.child.count({ where: { familyId, status: 'ACTIVE' } });
       await this.plans.assert(
         familyId,
@@ -102,6 +104,7 @@ export class ChildrenService {
     const cipher = await this.crypto.forFamily(familyId);
     await this.prisma.$transaction(async (tx) => {
       await this.plans.lockFamily(tx, familyId);
+      await currentMember(tx, familyId, userId, 'child.write');
       const row = await tx.child.findFirst({ where: { id: childId, familyId } });
       if (!row) throw new ApiError('NOT_FOUND');
       parse(childCalendarSchema, {
@@ -148,6 +151,7 @@ export class ChildrenService {
         : (['notesConsentUserId', 'notesSetAt'] as const);
     await this.prisma.$transaction(async (tx) => {
       await this.plans.lockFamily(tx, familyId);
+      await currentMember(tx, familyId, userId, 'health.write');
       if (value !== null) {
         await this.consents.assertGranted(tx, familyId, userId, 'HEALTH_DATA');
       }
