@@ -9,6 +9,7 @@ import { from, mergeMap, type Observable } from 'rxjs';
 import { AuditService } from '../audit/audit.service.js';
 import { AccessHeader } from '../authz/access-header.service.js';
 import { DECLARATIONS, type Declaration } from '../authz/declarations.js';
+import { captureSignal } from '../monitoring/monitoring.js';
 import { isUnsafeMethod } from './request.js';
 
 @Injectable()
@@ -39,9 +40,21 @@ export class ResponseInterceptor implements NestInterceptor {
           });
         }
         // The handler may have changed memberships.
-        if (isUnsafeMethod(request.method)) await this.accessHeader.apply(request, response);
+        if (isUnsafeMethod(request.method)) await this.refreshHeader(request, response);
         return body;
       }),
     );
+  }
+
+  /**
+   * The write is committed: an error here would make the client repeat it. The header from before
+   * the handler stays, and the next response corrects it.
+   */
+  private async refreshHeader(request: Request, response: Response): Promise<void> {
+    try {
+      await this.accessHeader.apply(request, response);
+    } catch {
+      captureSignal('access_header_stale');
+    }
   }
 }

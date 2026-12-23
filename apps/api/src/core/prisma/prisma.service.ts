@@ -1,6 +1,6 @@
 import { Inject, Injectable, type OnApplicationShutdown } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient, type Prisma } from '../../generated/prisma/client.js';
+import { Prisma, PrismaClient } from '../../generated/prisma/client.js';
 import { ENV, type Env } from '../config/env.js';
 
 export type Tx = Prisma.TransactionClient;
@@ -83,14 +83,25 @@ export async function allowLongStatements(
   await tx.$executeRawUnsafe(`SET LOCAL lock_timeout = ${Math.trunc(lockMs)}`);
 }
 
-/** Lock timeout, statement timeout, no free connection or an expired transaction. */
-const BUSY =
-  /55P03|57014|P2024|P2028|timeout exceeded when trying to connect|Unable to start a transaction/;
+/** No free connection for a transaction, or one that ran out of its time. */
+const BUSY_PRISMA = new Set(['P2024', 'P2028']);
+/** Lock timeout and statement timeout. */
+const BUSY_POSTGRES = new Set(['55P03', '57014']);
+/** The driver reports a full pool with this text and nothing else. */
+const POOL_FULL = 'timeout exceeded when trying to connect';
 
-/** True when the database did not get to the work in time; the same request may work later. */
+/**
+ * True when the database did not get to the work in time; the same request may work later. Codes
+ * are compared, never searched for in a message: messages quote paths and data.
+ */
 export function isDatabaseBusy(error: unknown): boolean {
-  if (!(error instanceof Error)) return false;
-  const { code, meta } = error as { code?: unknown; meta?: unknown };
-  // Only codes and driver causes are read: a message may quote data, but it is never passed on.
-  return BUSY.test(`${String(code)} ${JSON.stringify(meta ?? null)} ${error.message}`);
+  if (error instanceof Prisma.PrismaClientKnownRequestError) {
+    const meta = error.meta as
+      { driverAdapterError?: { cause?: { originalCode?: string } } } | undefined;
+    return (
+      BUSY_PRISMA.has(error.code) ||
+      BUSY_POSTGRES.has(meta?.driverAdapterError?.cause?.originalCode ?? '')
+    );
+  }
+  return error instanceof Error && error.message === POOL_FULL;
 }

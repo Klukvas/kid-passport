@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { FamilyCryptoService } from '../../src/core/crypto/family-crypto.service.js';
+import { isDatabaseBusy } from '../../src/core/prisma/prisma.service.js';
 import { resetLimits } from '../helpers/auth.js';
 import { openBlocker } from '../health/block.js';
 import { seedAllergy, seedContact, seedLink } from '../health/seed.js';
@@ -25,7 +26,7 @@ async function scene() {
   return { w, token };
 }
 
-const page = (token: string) => request(t.server).get(`/e/${token}`).timeout(6000);
+const page = (token: string, ms = 6000) => request(t.server).get(`/e/${token}`).timeout(ms);
 const signIn = (i: number) =>
   request(t.server)
     .post('/v1/auth/code')
@@ -138,12 +139,15 @@ describe('the pool of the emergency page', () => {
 
   it('counts and logs openings that arrive together', async () => {
     const { w, token } = await scene();
-    const answers = await Promise.all(Array.from({ length: 60 }, () => page(token)));
-    expect(answers.map((a) => a.status)).toEqual(Array(60).fill(200));
-    const link = await t.prisma.emergencyLink.findFirstOrThrow({ where: { familyId: w.familyId } });
-    expect(link.openCount).toBe(60);
-    expect(await t.prisma.auditLog.count({ where: { familyId: w.familyId } })).toBe(60);
-  });
+    const answers = await Promise.all(Array.from({ length: 200 }, () => page(token, 60_000)));
+    expect(answers.map((a) => a.status)).toEqual(Array(200).fill(200));
+    // How fast is not the question here, only that none is lost. On a slow machine part of the recording ends after the answers.
+    const recorded = async () => [
+      (await t.prisma.emergencyLink.findFirst({ where: { familyId: w.familyId } }))!.openCount,
+      await t.prisma.auditLog.count({ where: { familyId: w.familyId } }),
+    ];
+    await expect.poll(recorded, { timeout: 28_000 }).toEqual([200, 200]);
+  }, 90_000);
 });
 
 describe('long limits', () => {
@@ -165,5 +169,40 @@ describe('long limits', () => {
     } finally {
       await blocker.close();
     }
+  });
+
+  it('confirms a write that was saved although the database got stuck right after it', async () => {
+    const w = await familyWorld(t);
+    const row = await openBlocker(t);
+    const members = await openBlocker(t);
+    try {
+      await row.query('LOCK TABLE allergies IN EXCLUSIVE MODE');
+      const write = Promise.resolve(
+        client(t, w.owner).post(`${w.child}/allergies`, { allergen: 'x' }).timeout(15_000),
+      );
+      await row.waitForWaiter(write);
+      const lock = members.query('LOCK TABLE memberships IN ACCESS EXCLUSIVE MODE');
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      await row.commit();
+      const answer = await write;
+      await lock;
+      expect(answer.status).toBe(201);
+    } finally {
+      await members.commit();
+      await row.close();
+      await members.close();
+    }
+    expect(await t.prisma.allergy.count({ where: { familyId: w.familyId } })).toBe(1);
+  });
+
+  it('does not take digits in an address or in data for a busy database', async () => {
+    await request(t.server).get('/v1/nothing/57014').expect(404);
+    const cast = t.prisma.$queryRawUnsafe(`SELECT 'P2024 57014 55P03'::int`);
+    await expect(cast.catch(isDatabaseBusy)).resolves.toBe(false);
+    const slow = t.prisma.$transaction(async (tx) => {
+      await tx.$executeRawUnsafe('SET LOCAL statement_timeout = 50');
+      return tx.$queryRawUnsafe('SELECT 1 FROM pg_sleep(1)');
+    });
+    await expect(slow.catch(isDatabaseBusy)).resolves.toBe(true);
   });
 });

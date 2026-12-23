@@ -19,6 +19,8 @@ import { Gate } from './gate.js';
 
 /** How long the card waits for a limiter, a counter or the log before it is served anyway. */
 const ACCOUNTING_MS = 1500;
+/** How long accounting may wait for its turn; after the first part of that without the reader. */
+const QUEUE_MS = 30_000;
 /**
  * One connection of the page's own pool for each part of the accounting, so that at least one is
  * left for reading the card while all three hang.
@@ -148,35 +150,36 @@ export class PublicService {
   }
 
   /**
-   * The card matters more than the accounting (plan 2.9): a failure only raises a signal. A
-   * statement that hangs is cancelled by the database, and each part holds few connections at a
-   * time, so an outage of the accounting leaves the pool to the rest of the API.
+   * The card matters more than the accounting (plan 2.9): the reader waits for it only briefly, and
+   * a failure only raises a signal. In a rush of openings the rest is recorded after the answer. A
+   * statement that hangs is cancelled by the database, and each part holds one connection at a
+   * time, so an outage of the accounting leaves connections for reading cards.
    */
   private async bestEffort<T>(part: Part, run: (tx: Tx) => Promise<T>): Promise<T | null> {
-    let timer: NodeJS.Timeout | undefined;
-    const attempt = async () => {
-      const leave = await this.gates[part].enter(ACCOUNTING_MS);
-      try {
-        return await this.db.$transaction(async (tx) => {
-          await tx.$executeRawUnsafe(`SET LOCAL statement_timeout = ${ACCOUNTING_MS}`);
-          return run(tx);
-        });
-      } finally {
-        leave();
-      }
-    };
-    try {
-      return await Promise.race([
-        attempt(),
-        new Promise<never>((_, reject) => {
-          timer = setTimeout(() => reject(new Error('timeout')), ACCOUNTING_MS);
-        }),
-      ]);
-    } catch {
+    const work = this.inTurn(part, run).catch(() => {
       captureSignal('emergency_accounting_failed', { part });
       return null;
+    });
+    let timer: NodeJS.Timeout | undefined;
+    const patience = new Promise<null>((resolve) => {
+      timer = setTimeout(() => resolve(null), ACCOUNTING_MS);
+    });
+    try {
+      return await Promise.race([work, patience]);
     } finally {
       clearTimeout(timer);
+    }
+  }
+
+  private async inTurn<T>(part: Part, run: (tx: Tx) => Promise<T>): Promise<T> {
+    const leave = await this.gates[part].enter(QUEUE_MS);
+    try {
+      return await this.db.$transaction(async (tx) => {
+        await tx.$executeRawUnsafe(`SET LOCAL statement_timeout = ${ACCOUNTING_MS}`);
+        return run(tx);
+      });
+    } finally {
+      leave();
     }
   }
 }
