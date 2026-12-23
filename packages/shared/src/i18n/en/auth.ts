@@ -23,4 +23,10 @@ export const auth = {
   },
   resendIn_one: 'New code in {{count}} second',
   resendIn_other: 'New code in {{count}} seconds',
+  codeWrong: 'The code does not match or has expired. Check the e-mail or send a new one.',
+  codeLong: 'This time the code is longer: {{length}} characters.',
+  codeSent: 'A new code has been sent.',
+  start: 'Get started',
+  chooseLanguage: 'App language',
+  webTitle: 'Sign in',
 } as const;

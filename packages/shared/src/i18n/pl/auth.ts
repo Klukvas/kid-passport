@@ -27,4 +27,10 @@ export const auth = {
   resendIn_few: 'Nowy kod za {{count}} sekundy',
   resendIn_many: 'Nowy kod za {{count}} sekund',
   resendIn_other: 'Nowy kod za {{count}} sekundy',
+  codeWrong: 'Kod jest nieprawidłowy lub już nie działa. Sprawdź wiadomość albo wyślij nowy.',
+  codeLong: 'Tym razem kod jest dłuższy: {{length}} znaków.',
+  codeSent: 'Wysłaliśmy nowy kod.',
+  start: 'Rozpocznij',
+  chooseLanguage: 'Język aplikacji',
+  webTitle: 'Logowanie',
 } as const;

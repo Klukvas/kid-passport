@@ -27,4 +27,10 @@ export const auth = {
   resendIn_few: 'Новий код — через {{count}} секунди',
   resendIn_many: 'Новий код — через {{count}} секунд',
   resendIn_other: 'Новий код — через {{count}} секунди',
+  codeWrong: 'Код не підходить або вже не діє. Перевірте лист або надішліть новий.',
+  codeLong: 'Цього разу код довший: {{length}} знаків.',
+  codeSent: 'Новий код надіслано.',
+  start: 'Почати',
+  chooseLanguage: 'Мова застосунку',
+  webTitle: 'Вхід',
 } as const;
