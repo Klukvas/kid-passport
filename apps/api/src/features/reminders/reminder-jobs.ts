@@ -159,10 +159,28 @@ export class ReminderJobs {
     await this.prisma.job.createMany({ data: jobs, skipDuplicates: true });
   }
 
-  /** The unique (user, occurrence) row is what allows at most one notification. */
+  /**
+   * The unique (user, occurrence) row is what allows at most one notification. Calendar groups may
+   * overlap when their doses change, so those are checked dose by dose under a lock.
+   */
   private claim(familyId: string, userId: string, reminder: Reminder): Promise<string | null> {
-    const { occurrence, kind, due, childId, doses } = reminder;
+    const { occurrence, kind, due, childId, doses, birthDate } = reminder;
     return this.prisma.$transaction(async (tx) => {
+      if (birthDate) {
+        const [child] = await tx.$queryRaw<{ same: boolean }[]>`
+          SELECT "birthDate" = ${birthDate}::date AS same FROM children
+          WHERE id = ${childId}::uuid FOR NO KEY UPDATE`;
+        if (!child?.same) return null;
+        const told = await tx.reminderDeliveryDose.count({
+          where: {
+            userId,
+            childId,
+            OR: doses.map(({ doseKey, stage }) => ({ doseKey, stage })),
+            delivery: { status: { notIn: ['FAILED', 'SKIPPED'] } },
+          },
+        });
+        if (told > 0) return null;
+      }
       const id = randomUUID();
       const { count } = await tx.reminderDelivery.createMany({
         data: [{ id, familyId, userId, kind, occurrence, scheduledFor: due, attempts: 1 }],

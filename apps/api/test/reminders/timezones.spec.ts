@@ -6,6 +6,7 @@ import { JobRunner, LEASE_MS } from '../../src/core/jobs/job-runner.js';
 import { FakePush, PUSH, type PushTicket } from '../../src/core/providers/push.js';
 import { ChildPurger } from '../../src/core/registries/registries.js';
 import { ReminderJobs } from '../../src/features/reminders/reminder-jobs.js';
+import { RemindersService } from '../../src/features/reminders/reminders.service.js';
 import { startApp, type TestApp } from '../helpers/app.js';
 import { bearer, resetLimits } from '../helpers/auth.js';
 import { later } from '../helpers/factories.js';
@@ -429,7 +430,7 @@ describe('calendar reminders', () => {
     const w = await baby();
     await reminders.plan({}, at('2027-03-08T12:00:00Z'));
     expect((await planned()).map((j) => j.occurrence)).toEqual([
-      `calendar:${w.childId}:2027-03-09:START`,
+      expect.stringContaining(`calendar:${w.childId}:2027-03-09:START:`),
     ]);
     await sendDue(START);
     expect((await deliveries()).map((d) => d.kind)).toEqual(['VACCINATION']);
@@ -469,6 +470,72 @@ describe('calendar reminders', () => {
     expect(push.sent).toHaveLength(0);
   });
 
+  it('come for a kind that is switched on after the other one of that day went out', async () => {
+    const w = await baby();
+    const membershipId = w.owner.membershipId!;
+    await t.prisma.reminderPreference.create({
+      data: { membershipId, kind: 'VACCINATION', leadDays: 0, enabled: false },
+    });
+    await reminders.plan({}, at('2027-03-09T06:00:00Z'));
+    await sendDue(START);
+    await t.prisma.reminderPreference.updateMany({ data: { enabled: true } });
+    await reminders.plan({}, at('2027-03-10T06:00:00Z'));
+    await sendDue(at('2027-03-10T07:00:05Z'));
+    expect((await deliveries()).map((d) => d.kind)).toEqual(['CHECKUP', 'VACCINATION']);
+    expect(push.sent).toHaveLength(2);
+    await reminders.plan({}, at('2027-03-11T06:00:00Z'));
+    await sendDue(at('2027-03-11T07:00:05Z'));
+    expect(push.sent).toHaveLength(2);
+  });
+
+  it('never cover a dose twice when groups overlap', async () => {
+    const w = await baby();
+    await reminders.plan({}, at('2027-03-09T06:00:00Z'));
+    const [whole] = await planned();
+    // A dose is marked, which plans a smaller group, and unmarked while that one is sending.
+    const { id } = await t.prisma.vaccineRecord.create({
+      data: {
+        id: randomUUID(),
+        familyId: w.familyId,
+        childId: w.childId,
+        kind: 'VACCINATION',
+        doseKey: 'UA-HEPB-1',
+        consentUserId: w.owner.userId,
+      },
+    });
+    await reminders.plan({}, at('2027-03-09T06:30:00Z'));
+    const part = (await planned()).find((j) => j.occurrence !== whole!.occurrence)!;
+    await reminders.send(part, START);
+    await t.prisma.vaccineRecord.delete({ where: { id } });
+    await reminders.send(whole!, START);
+    expect(push.sent).toHaveLength(1);
+    // The one left over is announced alone at the next reminder time.
+    await reminders.plan({}, at('2027-03-10T06:00:00Z'));
+    await sendDue(at('2027-03-10T07:00:05Z'));
+    expect(push.sent).toHaveLength(2);
+    const doses = await t.prisma.reminderDeliveryDose.findMany({ where: { childId: w.childId } });
+    expect(doses).toHaveLength(5);
+  });
+
+  it('are not claimed for a birth date that changed meanwhile', async () => {
+    const w = await baby();
+    await reminders.plan({}, at('2027-03-09T06:00:00Z'));
+    const [job] = await planned();
+    const service = t.app.get(RemindersService);
+    const load = service.pending.bind(service);
+    vi.spyOn(service, 'pending').mockImplementationOnce(async (...args) => {
+      const result = await load(...args);
+      await t.prisma.child.update({
+        where: { id: w.childId },
+        data: { birthDate: day('2027-01-20') },
+      });
+      return result;
+    });
+    await reminders.send(job!, START);
+    expect(push.sent).toEqual([]);
+    expect(await t.prisma.reminderDeliveryDose.count({ where: { childId: w.childId } })).toBe(0);
+  });
+
   it('wait for the next reminder time when the child is added inside a window', async () => {
     await baby();
     await reminders.plan({}, at('2027-03-20T12:00:00Z'));
@@ -484,7 +551,7 @@ describe('calendar reminders', () => {
       where: { id: w.childId },
       data: { calendarCountry: 'PL', birthDate: day('2026-03-09') },
     });
-    const END = `calendar:${w.childId}:2027-06-08:END`;
+    const END = expect.stringContaining(`calendar:${w.childId}:2027-06-08:END:`);
     await reminders.plan({}, at('2027-06-01T06:00:00Z'));
     expect((await planned()).map((j) => [j.occurrence, j.runAt])).toContainEqual([
       END,
@@ -506,7 +573,7 @@ describe('calendar reminders', () => {
     const w = await baby('2015-03-09');
     await reminders.plan({}, at('2027-03-08T12:00:00Z'));
     expect((await planned()).map((j) => j.occurrence)).toEqual([
-      `calendar:${w.childId}:2027-03-09:START`,
+      expect.stringContaining(`calendar:${w.childId}:2027-03-09:START:`),
     ]);
     const { body } = await request(t.server)
       .get(`/v1/families/${w.familyId}/children/${w.childId}/vaccinations`)
@@ -519,11 +586,12 @@ describe('calendar reminders', () => {
     const told = () =>
       t.prisma.reminderDeliveryDose.count({ where: { doseKey: 'UA-HPV-1', stage: 'START' } });
     expect(await told()).toBe(0);
-    await t.prisma.reminderDelivery.deleteMany();
+    // The check-up of that day went out already; the vaccine still gets its own.
     await t.prisma.child.update({ where: { id: w.childId }, data: { sex: 'FEMALE' } });
-    await reminders.plan({}, at('2027-03-08T12:00:00Z'));
-    await sendDue(START);
+    await reminders.plan({}, at('2027-03-10T06:00:00Z'));
+    await sendDue(at('2027-03-10T07:00:05Z'));
     expect(await told()).toBe(1);
+    expect(push.sent).toHaveLength(2);
   });
 
   it('stop without consent and go away with the child', async () => {

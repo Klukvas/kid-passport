@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import {
   addToDate,
   localToInstant,
@@ -29,6 +30,7 @@ export interface VisitEvent {
 
 export interface ChildEvents {
   childId: string;
+  birthDate: PlainDateString;
   visits: VisitEvent[];
   /** Calendar items without a mark. */
   items: ScheduleItem[];
@@ -47,6 +49,8 @@ export interface Reminder {
   /** Nothing is sent from this moment on. */
   deadline: Date;
   doses: { doseKey: string; stage: ReminderStage }[];
+  /** What the dates of calendar items were counted from; null for visits. */
+  birthDate: PlainDateString | null;
 }
 
 /** Zone arithmetic is the costly part of planning, and families share dates and zones. */
@@ -68,6 +72,9 @@ const horizon = (now: Date) => new Date(now.getTime() - GRACE_MS);
 
 export const doseMark = (childId: string, doseKey: string, stage: ReminderStage) =>
   `${childId}|${doseKey}|${stage}`;
+
+const digest = (keys: string[]) =>
+  createHash('sha256').update(keys.sort().join('|')).digest('hex').slice(0, 16);
 
 function visitReminders(child: ChildEvents, recipient: Recipient, now: Date): Reminder[] {
   const { timezone, reminderTime } = recipient;
@@ -112,6 +119,7 @@ function visitReminders(child: ChildEvents, recipient: Recipient, now: Date): Re
         due,
         deadline,
         doses: [],
+        birthDate: null,
       },
     ];
   });
@@ -163,6 +171,7 @@ function calendarReminders(
         deadline,
         aliases: [],
         doses: [],
+        birthDate: child.birthDate,
       };
       // One visit to the doctor covers both; the name goes to the vaccines.
       if (item.kind === 'VACCINATION') group.kind = item.kind;
@@ -177,7 +186,12 @@ function calendarReminders(
     if (!toldOfEnd && (!endDate || start < at(endDate))) add('START', item.from, start);
     if (endDate) add('END', addToDate(item.until!, { days: -1 }), nextSlot(endDate));
   }
-  return [...groups.values()];
+  // Named after what it announces: doses that join a date later, by a setting or the child's sex,
+  // make a notification of their own, and those already told about are not in the group.
+  return [...groups.values()].map((group) => ({
+    ...group,
+    occurrence: `${group.occurrence}:${digest(group.doses.map((d) => d.doseKey))}`,
+  }));
 }
 
 /**

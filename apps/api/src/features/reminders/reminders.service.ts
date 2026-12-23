@@ -100,6 +100,7 @@ function toEvents(child: ChildRow, calendarAllowed: boolean): ChildEvents {
   const marked = new Set(child.vaccineRecords.map((r) => r.doseKey));
   return {
     childId: child.id,
+    birthDate: isoDate(child.birthDate)!,
     visits: child.visits.map((visit) => ({
       id: visit.id,
       visitOn: isoDate(visit.visitOn)!,

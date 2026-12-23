@@ -309,6 +309,12 @@ describe('versions', () => {
   it('can be pinned', () => {
     const pinned = child('2027-03-01', { version: 'PL-PSO-2026' });
     expect(find(pinned, 'PL-DTP-2')!.calendarId).toBe('PL-PSO-2026');
+    // The newest version by name gives the same dates as by default.
+    for (const born of ['2026-09-30', '2021-01-01']) {
+      expect(childSchedule(calendars, child(born, { version: 'PL-PSO-2027' }))).toEqual(
+        childSchedule(calendars, child(born)),
+      );
+    }
   });
 
   it('plan HPV in Ukraine for girls and say so when the sex is not given', () => {

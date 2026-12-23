@@ -42,7 +42,7 @@ export interface ScheduleChild {
   country: CalendarCountry;
   /** Null means "base". */
   variant: CalendarVariant | null;
-  /** Set only to pin the child to one version. */
+  /** Set only to keep the child from versions newer than this one. */
   version?: string | null;
   sex: 'FEMALE' | 'MALE' | null;
 }
@@ -82,8 +82,8 @@ export function childSchedule(
 ): ScheduleItem[] {
   const variant = child.country === 'PL' ? (child.variant ?? 'base') : 'base';
   const all = byValidFrom(calendars, child.country).filter((c) => c.variants.includes(variant));
-  const pinned = all.filter((c) => c.id === child.version);
-  const versions = pinned.length > 0 ? pinned : all;
+  const pinned = all.findIndex((c) => c.id === child.version);
+  const versions = pinned >= 0 ? all.slice(0, pinned + 1) : all;
   const items = new Map<string, ScheduleItem>();
   for (const calendar of versions) {
     const rows = [
