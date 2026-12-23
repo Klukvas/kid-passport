@@ -45,6 +45,20 @@ export interface Eraser {
   erase(tx: Tx, scope: ErasureScope): Promise<number>;
 }
 
+/**
+ * A value that turned out empty or undefined must never widen an erasure: to another family,
+ * from one parent's rows to all of them, or to rows created after the withdrawal.
+ */
+function assertScope(scope: ErasureScope): void {
+  if (!scope.familyId) throw new Error('erasure scope: familyId is missing');
+  if (scope.all === true ? 'consentUserId' in scope : !scope.consentUserId) {
+    throw new Error('erasure scope: either all or consentUserId');
+  }
+  if ('createdBefore' in scope && !(scope.createdBefore instanceof Date)) {
+    throw new Error('erasure scope: createdBefore is not a date');
+  }
+}
+
 @Injectable()
 export class ConsentEraser {
   private readonly erasers: Eraser[] = [];
@@ -66,8 +80,7 @@ export class ConsentEraser {
     scope: ErasureScope,
     apply: (eraser: Eraser) => Promise<number>,
   ) {
-    // A user id that turned out undefined must never widen the erasure to the whole family.
-    if (scope.all !== true && !scope.consentUserId) throw new Error('erasure scope is missing');
+    assertScope(scope);
     const counts: Record<string, number> = {};
     for (const eraser of this.erasers.filter((e) => e.kind === kind)) {
       counts[eraser.section] = (counts[eraser.section] ?? 0) + (await apply(eraser));
