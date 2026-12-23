@@ -52,6 +52,8 @@ export interface RouteFixture {
   expected: Expected;
   /** The route is served as written, without the /v1 prefix. */
   absolute?: boolean;
+  /** Only website sessions: the same request with an app's bearer token is refused with 403. */
+  webOnly?: boolean;
   /** The route needs the family plan. */
   paid?: boolean;
   arrange?: (world: World) => RouteRequest | Promise<RouteRequest>;

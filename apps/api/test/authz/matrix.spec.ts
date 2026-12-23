@@ -67,6 +67,17 @@ async function statusFor(
   return (await call).status;
 }
 
+function expectedFor({ expected, webOnly }: RouteFixture, transport: Transport) {
+  if (transport === 'cookie' || !webOnly) return expected;
+  // Membership is checked first, so outsiders still get 404.
+  return Object.fromEntries(
+    ACTORS.map((actor) => [
+      actor,
+      actor === 'anonymous' || [401, 404].includes(expected[actor]) ? expected[actor] : 403,
+    ]),
+  );
+}
+
 describe('access matrix', () => {
   it('has exactly one fixture for every registered route', () => {
     const registered = listRoutes(t.app).map((route) => `${route.method} ${route.path}`);
@@ -77,7 +88,7 @@ describe('access matrix', () => {
     it.each(fixtures)('$route', async (fixture) => {
       const actual: Partial<Record<Actor, number>> = {};
       for (const actor of ACTORS) actual[actor] = await statusFor(fixture, actor, transport);
-      expect(actual).toEqual(fixture.expected);
+      expect(actual).toEqual(expectedFor(fixture, transport));
     });
   });
 

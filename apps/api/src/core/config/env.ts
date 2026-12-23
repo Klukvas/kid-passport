@@ -53,6 +53,7 @@ const rawSchema = z.object({
   CREEM_PRODUCT_MONTHLY: optional,
   CREEM_PRODUCT_YEARLY: optional,
   REVENUECAT_PROVIDER: provider('fake', 'revenuecat', 'disabled'),
+  REVENUECAT_API_URL: z.url().optional(),
   REVENUECAT_API_KEY: optional,
   REVENUECAT_WEBHOOK_AUTH: optional,
   REVENUECAT_WEBHOOK_HMAC_SECRET: optional,

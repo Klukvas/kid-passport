@@ -21,19 +21,30 @@ export interface RevenueCatEvent {
   original_transaction_id?: string;
   environment?: 'SANDBOX' | 'PRODUCTION';
   store?: string;
+  purchased_at_ms?: number;
+  period_type?: string;
   transferred_from?: string[];
   transferred_to?: string[];
 }
 
+export interface RevenueCatSubscription {
+  productId: string;
+  store: string;
+  purchasedAt: Date;
+  expiresAt: Date | null;
+  /** The store transaction of the current period, `transaction_id` of the webhooks. */
+  transactionId: string;
+  sandbox: boolean;
+  refundedAt: Date | null;
+  unsubscribeDetectedAt: Date | null;
+  billingIssueAt: Date | null;
+  gracePeriodExpiresAt: Date | null;
+  trial: boolean;
+}
+
 export interface RevenueCatSubscriber {
   appUserId: string;
-  subscriptions: {
-    productId: string;
-    expiresAt: Date | null;
-    originalTransactionId: string;
-    sandbox: boolean;
-    refundedAt: Date | null;
-  }[];
+  subscriptions: RevenueCatSubscription[];
 }
 
 export interface RevenueCatProvider {
@@ -91,6 +102,8 @@ export class FakeRevenueCat implements RevenueCatProvider {
       entitlement_ids: ['family'],
       expiration_at_ms: EPOCH + 30 * DAY,
       transaction_id: `rc_tx_fake_${n}`,
+      purchased_at_ms: EPOCH + n * 1000,
+      period_type: 'NORMAL',
       original_transaction_id: 'rc_tx_fake_original',
       environment: 'PRODUCTION',
       store: 'APP_STORE',
