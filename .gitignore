@@ -15,3 +15,5 @@ web-build/
 ios/
 android/
 .DS_Store
+next-env.d.ts
+expo-env.d.ts

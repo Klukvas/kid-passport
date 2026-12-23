@@ -1,0 +1,17 @@
+export const settings = {
+  title: 'Settings',
+  language: 'Language',
+  systemLanguage: 'Same as device',
+  appLock: 'App lock',
+  appLockHint: 'Fingerprint or face recognition when opening the app.',
+  unlock: 'Unlock',
+  unlockPrompt: 'Confirm it is you',
+  consents: 'Consents',
+  sessions: 'Signed-in devices',
+  thisDevice: 'This device',
+  endSession: 'End session',
+  notices: 'Notices',
+  noNotices: 'No new notices.',
+  support: 'Support: {{email}}',
+  version: 'Version {{version}}',
+} as const;

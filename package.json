@@ -1,0 +1,35 @@
+{
+  "name": "kid-passport",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.24.0 <23",
+    "pnpm": ">=10.28.0"
+  },
+  "scripts": {
+    "postinstall": "pnpm build:libs",
+    "build:libs": "pnpm --filter @kp/shared build && pnpm --filter @kp/config build",
+    "lint": "eslint . --max-warnings 0 && prettier --check .",
+    "format": "prettier --write .",
+    "typecheck": "pnpm build:libs && pnpm -r typecheck",
+    "test": "pnpm build:libs && pnpm test:tooling && pnpm -r test",
+    "test:tooling": "node --test eslint/*.test.mjs",
+    "build": "pnpm -r build",
+    "dev:services": "scripts/dev-services.sh up",
+    "dev:api": "pnpm build:libs && pnpm --filter api dev",
+    "dev:web": "pnpm build:libs && pnpm --filter web dev",
+    "dev:mobile": "pnpm build:libs && pnpm --filter mobile dev",
+    "e2e": "node e2e/run.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.1",
+    "eslint": "10.17.0",
+    "eslint-config-prettier": "10.2.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.15.1",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0"
+  }
+}

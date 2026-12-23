@@ -1,0 +1,175 @@
+{
+  "id": "direction-2",
+  "name": "Album rodzinny (family album)",
+  "fonts": {
+    "display": "Literata",
+    "body": "Nunito Sans",
+    "meta": "Nunito Sans"
+  },
+  "color": {
+    "light": {
+      "bg": "#EDE9EC",
+      "surface": "#FFFEFE",
+      "surfaceAlt": "#F6F2F5",
+      "ink": "#2C1F30",
+      "inkMuted": "#625467",
+      "line": "#DCD4DC",
+      "lineStrong": "#8A7A8E",
+      "primary": "#6C2F5C",
+      "onPrimary": "#FFFFFF",
+      "primarySoft": "#F0DFEA",
+      "onPrimarySoft": "#521F45",
+      "accent": "#D89B16",
+      "onAccent": "#291C00",
+      "accentSoft": "#FAEBC2",
+      "onAccentSoft": "#573F00",
+      "danger": "#A62B1F",
+      "onDanger": "#FFFFFF",
+      "dangerSoft": "#F8DFDA",
+      "success": "#2B6343",
+      "successSoft": "#E0EEE3",
+      "stamp": "#33567A",
+      "stampSoft": "#E0EAF4",
+      "focus": "#6C2F5C"
+    },
+    "dark": {
+      "bg": "#171119",
+      "surface": "#221A25",
+      "surfaceAlt": "#2D2331",
+      "ink": "#F3ECF3",
+      "inkMuted": "#BDAEC0",
+      "line": "#3C3040",
+      "lineStrong": "#857489",
+      "primary": "#E3A6CF",
+      "onPrimary": "#3A0C2D",
+      "primarySoft": "#47233D",
+      "onPrimarySoft": "#FBDDF0",
+      "accent": "#EAB54A",
+      "onAccent": "#2A1C00",
+      "accentSoft": "#413212",
+      "onAccentSoft": "#FBE0A0",
+      "danger": "#FF9C8E",
+      "onDanger": "#3B0802",
+      "dangerSoft": "#48211C",
+      "success": "#95D2AB",
+      "successSoft": "#1B3A2A",
+      "stamp": "#9DC3EA",
+      "stampSoft": "#1E3348",
+      "focus": "#E3A6CF"
+    }
+  },
+  "typography": {
+    "display": {
+      "family": "Literata",
+      "size": 32,
+      "lineHeight": 39,
+      "weight": 500,
+      "letterSpacing": -0.3
+    },
+    "title": {
+      "family": "Literata",
+      "size": 25,
+      "lineHeight": 31,
+      "weight": 600,
+      "letterSpacing": -0.2
+    },
+    "heading": {
+      "family": "Literata",
+      "size": 19,
+      "lineHeight": 26,
+      "weight": 600,
+      "letterSpacing": 0
+    },
+    "body": {
+      "family": "Nunito Sans",
+      "size": 16,
+      "lineHeight": 23,
+      "weight": 400,
+      "letterSpacing": 0
+    },
+    "bodyStrong": {
+      "family": "Nunito Sans",
+      "size": 16,
+      "lineHeight": 23,
+      "weight": 600,
+      "letterSpacing": 0
+    },
+    "label": {
+      "family": "Nunito Sans",
+      "size": 14,
+      "lineHeight": 19,
+      "weight": 700,
+      "letterSpacing": 0
+    },
+    "caption": {
+      "family": "Nunito Sans",
+      "size": 13,
+      "lineHeight": 18,
+      "weight": 400,
+      "letterSpacing": 0
+    },
+    "meta": {
+      "family": "Nunito Sans",
+      "size": 12,
+      "lineHeight": 16,
+      "weight": 700,
+      "letterSpacing": 0.3
+    }
+  },
+  "radii": {
+    "xs": 2,
+    "sm": 6,
+    "md": 10,
+    "lg": 16,
+    "pill": 999
+  },
+  "elevation": {
+    "0": {
+      "shadow": "none",
+      "androidElevation": 0
+    },
+    "1": {
+      "shadow": "0 1px 2px rgba(44,31,48,0.08)",
+      "androidElevation": 1
+    },
+    "2": {
+      "shadow": "0 6px 18px rgba(44,31,48,0.12)",
+      "androidElevation": 4
+    },
+    "3": {
+      "shadow": "0 16px 40px rgba(44,31,48,0.18)",
+      "androidElevation": 8
+    }
+  },
+  "spacing": {
+    "0": 0,
+    "1": 4,
+    "2": 8,
+    "3": 12,
+    "4": 16,
+    "5": 20,
+    "6": 24,
+    "8": 32,
+    "10": 40,
+    "12": 48,
+    "16": 64
+  },
+  "touch": {
+    "minTarget": 44,
+    "control": 52
+  },
+  "motion": {
+    "duration": {
+      "instant": 100,
+      "fast": 160,
+      "base": 240,
+      "slow": 360
+    },
+    "easing": {
+      "standard": "cubic-bezier(0.2, 0, 0, 1)",
+      "exit": "cubic-bezier(0.4, 0, 1, 1)",
+      "enter": "cubic-bezier(0, 0, 0, 1)"
+    },
+    "reducedMotion": "replace translate and scale with 100ms opacity fades; no parallax, no stamp bounce"
+  }
+}

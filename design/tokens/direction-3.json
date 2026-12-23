@@ -1,0 +1,175 @@
+{
+  "id": "direction-3",
+  "name": "Card index",
+  "fonts": {
+    "display": "IBM Plex Sans",
+    "body": "IBM Plex Sans",
+    "meta": "IBM Plex Mono"
+  },
+  "color": {
+    "light": {
+      "bg": "#DFE3EA",
+      "surface": "#FFFFFF",
+      "surfaceAlt": "#EFF1F6",
+      "ink": "#171C26",
+      "inkMuted": "#4A5466",
+      "line": "#CBD1DC",
+      "lineStrong": "#767F90",
+      "primary": "#2341C4",
+      "onPrimary": "#FFFFFF",
+      "primarySoft": "#E1E7FB",
+      "onPrimarySoft": "#172C8A",
+      "accent": "#FFB020",
+      "onAccent": "#231600",
+      "accentSoft": "#FFEBC4",
+      "onAccentSoft": "#5A3C00",
+      "danger": "#B3261E",
+      "onDanger": "#FFFFFF",
+      "dangerSoft": "#FADEDC",
+      "success": "#1D6B45",
+      "successSoft": "#DCF0E4",
+      "stamp": "#B4400F",
+      "stampSoft": "#FBE5DA",
+      "focus": "#2341C4"
+    },
+    "dark": {
+      "bg": "#0F1218",
+      "surface": "#191E27",
+      "surfaceAlt": "#232A36",
+      "ink": "#EDF0F6",
+      "inkMuted": "#A8B2C4",
+      "line": "#323B4A",
+      "lineStrong": "#6D7789",
+      "primary": "#9DB0FF",
+      "onPrimary": "#0A1650",
+      "primarySoft": "#232F63",
+      "onPrimarySoft": "#DCE3FF",
+      "accent": "#FFC14D",
+      "onAccent": "#251700",
+      "accentSoft": "#423210",
+      "onAccentSoft": "#FFE0A3",
+      "danger": "#FF9D95",
+      "onDanger": "#3B0704",
+      "dangerSoft": "#47201E",
+      "success": "#8AD4AA",
+      "successSoft": "#173B2A",
+      "stamp": "#FF9E73",
+      "stampSoft": "#46210F",
+      "focus": "#9DB0FF"
+    }
+  },
+  "typography": {
+    "display": {
+      "family": "IBM Plex Sans",
+      "size": 30,
+      "lineHeight": 36,
+      "weight": 700,
+      "letterSpacing": -0.6
+    },
+    "title": {
+      "family": "IBM Plex Sans",
+      "size": 23,
+      "lineHeight": 29,
+      "weight": 600,
+      "letterSpacing": -0.3
+    },
+    "heading": {
+      "family": "IBM Plex Sans",
+      "size": 18,
+      "lineHeight": 24,
+      "weight": 600,
+      "letterSpacing": 0
+    },
+    "body": {
+      "family": "IBM Plex Sans",
+      "size": 15,
+      "lineHeight": 22,
+      "weight": 400,
+      "letterSpacing": 0
+    },
+    "bodyStrong": {
+      "family": "IBM Plex Sans",
+      "size": 15,
+      "lineHeight": 22,
+      "weight": 600,
+      "letterSpacing": 0
+    },
+    "label": {
+      "family": "IBM Plex Sans",
+      "size": 14,
+      "lineHeight": 19,
+      "weight": 600,
+      "letterSpacing": 0
+    },
+    "caption": {
+      "family": "IBM Plex Sans",
+      "size": 13,
+      "lineHeight": 18,
+      "weight": 400,
+      "letterSpacing": 0
+    },
+    "meta": {
+      "family": "IBM Plex Mono",
+      "size": 11,
+      "lineHeight": 15,
+      "weight": 500,
+      "letterSpacing": 0.6
+    }
+  },
+  "radii": {
+    "xs": 3,
+    "sm": 6,
+    "md": 8,
+    "lg": 12,
+    "pill": 999
+  },
+  "elevation": {
+    "0": {
+      "shadow": "none",
+      "androidElevation": 0
+    },
+    "1": {
+      "shadow": "0 1px 2px rgba(23,28,38,0.08)",
+      "androidElevation": 1
+    },
+    "2": {
+      "shadow": "0 6px 18px rgba(23,28,38,0.12)",
+      "androidElevation": 4
+    },
+    "3": {
+      "shadow": "0 16px 40px rgba(23,28,38,0.18)",
+      "androidElevation": 8
+    }
+  },
+  "spacing": {
+    "0": 0,
+    "1": 4,
+    "2": 8,
+    "3": 12,
+    "4": 16,
+    "5": 20,
+    "6": 24,
+    "8": 32,
+    "10": 40,
+    "12": 48,
+    "16": 64
+  },
+  "touch": {
+    "minTarget": 44,
+    "control": 52
+  },
+  "motion": {
+    "duration": {
+      "instant": 100,
+      "fast": 160,
+      "base": 240,
+      "slow": 360
+    },
+    "easing": {
+      "standard": "cubic-bezier(0.2, 0, 0, 1)",
+      "exit": "cubic-bezier(0.4, 0, 1, 1)",
+      "enter": "cubic-bezier(0, 0, 0, 1)"
+    },
+    "reducedMotion": "replace translate and scale with 100ms opacity fades; no parallax, no stamp bounce"
+  }
+}
