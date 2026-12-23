@@ -1,8 +1,7 @@
-import { Stethoscope } from 'lucide-react-native';
-import { useText } from '../../../src/core/i18n/useText';
-import { Scaffold } from '../../../src/ui/Scaffold';
+import { useLocalSearchParams } from 'expo-router';
+import { VisitsScreen } from '../../../src/features/visits/VisitsScreen';
 
-export default function VisitsScreen() {
-  const { t } = useText();
-  return <Scaffold back icon={Stethoscope} title={t('visits:title')} />;
+export default function Route() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return <VisitsScreen childId={id} />;
 }

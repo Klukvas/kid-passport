@@ -1,5 +1,7 @@
 export const health = {
   allergies: {
+    edit: 'Alergia',
+    actionParent: 'Co robić (własnymi słowami)',
     title: 'Alergie',
     add: 'Dodaj alergię',
     allergen: 'Na co',
@@ -8,6 +10,7 @@ export const health = {
     empty: 'Nie podano alergii.',
   },
   medications: {
+    edit: 'Lek',
     title: 'Leki przyjmowane na stałe',
     add: 'Dodaj lek',
     name: 'Nazwa',
@@ -16,6 +19,7 @@ export const health = {
     empty: 'Nie podano leków.',
   },
   conditions: {
+    edit: 'Wpis',
     title: 'Stałe dolegliwości i cechy',
     add: 'Dodaj wpis',
     text: 'Opis własnymi słowami',
@@ -23,4 +27,23 @@ export const health = {
   },
   fromParent: 'Według słów rodzica',
   updatedOn: 'Zaktualizowano {{date}}',
+  title: 'Leki i cechy zdrowia',
+  hint: 'Leki, dolegliwości, grupa krwi, notatki',
+  other: 'Grupa krwi i notatki',
+  limitReached: 'Na tej liście jest już maksymalna liczba wpisów. Usuń zbędny i spróbuj ponownie.',
+  deleted: 'Usunięto',
+  deleteFailed: 'Nie udało się usunąć. Sprawdź połączenie i spróbuj ponownie.',
+  deleteTitle: 'Usunąć wpis?',
+  deleteText: 'Wpis zostanie trwale usunięty.',
+  reactionLine: 'Reakcja: {{text}}',
+  parentWords: 'Co robić — według słów rodzica',
+  editNamed: 'Zmień: {{name}}',
+  bloodGroup: {
+    add: 'Grupa krwi',
+    edit: 'Grupa krwi',
+  },
+  notes: {
+    add: 'Notatki',
+    edit: 'Notatki',
+  },
 } as const;

@@ -11,4 +11,7 @@ export const onboarding = {
   inviteHint: 'Кожен побачить лише те, що дозволяє його роль.',
   step: 'Крок {{current}} з {{total}}',
   finish: 'Завершити',
+  addAnother: 'Додати ще одну алергію',
+  bloodGroupOptional: 'Група крові (необов’язково)',
+  doctorsHint: 'Запишіть педіатра, щоб телефон був під рукою.',
 } as const;

@@ -19,6 +19,8 @@ const LOOK: Record<ButtonVariant, { fill?: ColorRole; border?: ColorRole; text: 
 
 export interface ButtonProps {
   label: string;
+  /** Read out instead of the label, to tell equal buttons of a list apart. */
+  accessibilityLabel?: string;
   onPress: () => void;
   variant?: ButtonVariant;
   icon?: LucideIcon;
@@ -31,6 +33,7 @@ export interface ButtonProps {
 
 export function Button({
   label,
+  accessibilityLabel,
   onPress,
   variant = 'primary',
   icon: Icon,
@@ -50,7 +53,7 @@ export function Button({
     <Touchable
       {...(ref ? { ref } : {})}
       role="button"
-      aria-label={shown}
+      aria-label={loading ? shown : (accessibilityLabel ?? shown)}
       aria-disabled={disabled || loading}
       aria-busy={loading}
       disabled={disabled || loading}

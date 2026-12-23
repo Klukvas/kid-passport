@@ -1,4 +1,5 @@
 import { dehydrate, hydrate, type Query, type QueryClient } from '@tanstack/react-query';
+import { ApiError } from '../api/errors';
 import { type FamilyCache } from './familyCache';
 
 /**
@@ -17,8 +18,15 @@ export const familyKey = (familyId: string, ...rest: unknown[]) => ['family', fa
 
 export function isPersistable(query: Pick<Query, 'queryKey' | 'state'>, familyId: string): boolean {
   const [scope, id, resource] = query.queryKey;
+  // A refresh that failed on the way must not remove the copy that already is on the device.
+  const { status, data, error } = query.state;
+  const kept =
+    status === 'success' ||
+    (data !== undefined &&
+      error instanceof ApiError &&
+      (error.code === 'NETWORK' || error.code === 'BAD_RESPONSE' || error.code === 'INTERNAL'));
   return (
-    query.state.status === 'success' &&
+    kept &&
     scope === 'family' &&
     id === familyId &&
     (CACHED_RESOURCES as readonly unknown[]).includes(resource)
@@ -44,7 +52,12 @@ export async function saveQueries(client: QueryClient, cache: FamilyCache): Prom
       shouldDehydrateQuery: (query) => isPersistable(query, familyId),
       shouldDehydrateMutation: () => false,
     });
-    await cache.write(familyId, JSON.stringify(state), stamp);
+    // Saved as it was last answered, without the failure after it.
+    const queries = state.queries.map((query) => ({
+      ...query,
+      state: { ...query.state, status: 'success' as const, error: null, fetchFailureReason: null },
+    }));
+    await cache.write(familyId, JSON.stringify({ ...state, queries }), stamp);
   }
 }
 

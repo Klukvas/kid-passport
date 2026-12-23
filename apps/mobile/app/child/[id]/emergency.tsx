@@ -1,8 +1,7 @@
-import { ShieldAlert } from 'lucide-react-native';
-import { useText } from '../../../src/core/i18n/useText';
-import { Scaffold } from '../../../src/ui/Scaffold';
+import { useLocalSearchParams } from 'expo-router';
+import { CardScreen } from '../../../src/features/emergency/CardScreen';
 
-export default function EmergencyScreen() {
-  const { t } = useText();
-  return <Scaffold back icon={ShieldAlert} title={t('emergency:title')} />;
+export default function Route() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return <CardScreen childId={id} />;
 }

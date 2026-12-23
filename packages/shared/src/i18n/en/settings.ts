@@ -2,6 +2,7 @@ export const settings = {
   title: 'Settings',
   language: 'Language',
   systemLanguage: 'Same as device',
+  appLockScreenshots: 'While the lock is on, screenshots of the app are unavailable.',
   appLock: 'App lock',
   appLockHint: 'Fingerprint or face recognition when opening the app.',
   unlock: 'Unlock',

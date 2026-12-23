@@ -21,8 +21,15 @@ it('orders slots from features and rejects duplicate ids', () => {
   expect(() => collectSlots([...features, ...features], 'home')).toThrow();
 });
 
-it('has every extension point ready and empty', () => {
-  for (const point of ['home', 'child', 'onboarding', 'settings', 'documentPicker'] as const) {
+it('keeps the sections of the child card in order', () => {
+  expect(slotsFor('child').map((slot) => slot.id)).toEqual([
+    'passport',
+    'emergency',
+    'allergies',
+    'health',
+    'visits',
+  ]);
+  for (const point of ['home', 'settings', 'documentPicker'] as const) {
     expect(slotsFor(point)).toEqual([]);
   }
 });

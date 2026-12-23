@@ -11,4 +11,7 @@ export const onboarding = {
   inviteHint: 'Każdy zobaczy tylko to, na co pozwala jego rola.',
   step: 'Krok {{current}} z {{total}}',
   finish: 'Zakończ',
+  addAnother: 'Dodaj kolejną alergię',
+  bloodGroupOptional: 'Grupa krwi (opcjonalnie)',
+  doctorsHint: 'Zapisz pediatrę, aby mieć numer pod ręką.',
 } as const;

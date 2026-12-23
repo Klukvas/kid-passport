@@ -1,5 +1,5 @@
 import { colors as palette } from '@kp/shared';
-import { Share2, ShieldAlert } from 'lucide-react-native';
+import { Copy, Share2, ShieldAlert } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useText } from '../core/i18n/useText';
@@ -28,6 +28,11 @@ export interface QrCardProps {
   onCreate: () => void;
   onShare: () => void;
   onRevoke: () => void;
+  /** Offers a further link while one is shown. */
+  createAnother?: boolean;
+  onCopy?: () => void;
+  /** No link has ever been made, so there is none to call expired. */
+  unused?: boolean;
 }
 
 const QR_SIZE = 208;
@@ -43,6 +48,9 @@ export function QrCard({
   onCreate,
   onShare,
   onRevoke,
+  createAnother = false,
+  onCopy,
+  unused = false,
 }: QrCardProps) {
   const { colors, scheme } = useTheme();
   const { t } = useText();
@@ -57,54 +65,56 @@ export function QrCard({
 
   return (
     <View style={styles.root}>
-      <View style={[styles.card, { backgroundColor: colors.surface }, shadow(2, scheme)]}>
-        <View style={[styles.header, { backgroundColor: colors.danger }]}>
-          <ShieldAlert size={20} color={colors.onDanger} aria-hidden />
-          <AppText variant="meta" color="onDanger" style={styles.headerText}>
-            {active ? t('card.showCode') : t('emergency:title')}
-          </AppText>
-        </View>
-        {active && url ? (
-          <>
-            {/* Dark on white with a quiet zone in both themes, so that any camera reads it. */}
-            <View style={styles.plateRow}>
-              <View role="img" aria-label={t('emergency:link.title')} style={styles.plate}>
-                <QRCode
-                  value={url}
-                  size={QR_SIZE}
-                  color={palette.light.ink}
-                  backgroundColor={palette.light.onPrimary}
-                />
+      {unused && state !== 'creating' ? null : (
+        <View style={[styles.card, { backgroundColor: colors.surface }, shadow(2, scheme)]}>
+          <View style={[styles.header, { backgroundColor: colors.danger }]}>
+            <ShieldAlert size={20} color={colors.onDanger} aria-hidden />
+            <AppText variant="meta" color="onDanger" style={styles.headerText}>
+              {active ? t('card.showCode') : t('emergency:title')}
+            </AppText>
+          </View>
+          {active && url ? (
+            <>
+              {/* Dark on white with a quiet zone in both themes, so that any camera reads it. */}
+              <View style={styles.plateRow}>
+                <View role="img" aria-label={t('emergency:link.title')} style={styles.plate}>
+                  <QRCode
+                    value={url}
+                    size={QR_SIZE}
+                    color={palette.light.ink}
+                    backgroundColor={palette.light.onPrimary}
+                  />
+                </View>
               </View>
-            </View>
-            <View aria-hidden style={[styles.perforation, { borderColor: colors.lineStrong }]} />
-            <View style={styles.facts}>
-              {expiresAt ? (
+              <View aria-hidden style={[styles.perforation, { borderColor: colors.lineStrong }]} />
+              <View style={styles.facts}>
+                {expiresAt ? (
+                  <View accessible>
+                    <AppText variant="meta" color="inkMuted">
+                      {t('card.validUntil')}
+                    </AppText>
+                    <AppText variant="bodyStrong">{formatDate(expiresAt)}</AppText>
+                  </View>
+                ) : null}
                 <View accessible>
                   <AppText variant="meta" color="inkMuted">
-                    {t('card.validUntil')}
+                    {t('card.opensLabel')}
                   </AppText>
-                  <AppText variant="bodyStrong">{formatDate(expiresAt)}</AppText>
+                  <AppText variant="bodyStrong">{String(opens)}</AppText>
                 </View>
-              ) : null}
-              <View accessible>
-                <AppText variant="meta" color="inkMuted">
-                  {t('card.opensLabel')}
-                </AppText>
-                <AppText variant="bodyStrong">{String(opens)}</AppText>
               </View>
+            </>
+          ) : state === 'creating' ? (
+            <View style={styles.body}>
+              <Skeleton height={QR_SIZE} />
             </View>
-          </>
-        ) : state === 'creating' ? (
-          <View style={styles.body}>
-            <Skeleton height={QR_SIZE} />
-          </View>
-        ) : (
-          <View style={styles.body}>
-            <AppText center>{t('emergency:link.inactive')}</AppText>
-          </View>
-        )}
-      </View>
+          ) : (
+            <View style={styles.body}>
+              <AppText center>{t('emergency:link.inactive')}</AppText>
+            </View>
+          )}
+        </View>
+      )}
 
       {offline ? (
         <AppText variant="caption" color="inkMuted">
@@ -124,12 +134,28 @@ export function QrCard({
       {active ? (
         <>
           <Button label={t('actions.share')} icon={Share2} onPress={onShare} />
+          {onCopy ? (
+            <Button
+              label={t('emergency:link.copy')}
+              icon={Copy}
+              variant="secondary"
+              onPress={onCopy}
+            />
+          ) : null}
           <Button
             label={t('emergency:link.revoke')}
             variant="danger"
             disabled={offline}
             onPress={() => setConfirming(true)}
           />
+          {createAnother ? (
+            <Button
+              label={t('emergency:link.createAnother')}
+              variant="ghost"
+              disabled={offline}
+              onPress={onCreate}
+            />
+          ) : null}
         </>
       ) : (
         <Button

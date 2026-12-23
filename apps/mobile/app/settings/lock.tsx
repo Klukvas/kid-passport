@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 import { useText } from '../../src/core/i18n/useText';
 import { lockEnabled, setLockEnabled } from '../../src/core/lock/useAppLock';
 import { biometrics } from '../../src/core/native/biometrics';
@@ -19,7 +20,11 @@ export default function LockSettingsScreen() {
     <Screen title={t('settings:appLock')} back>
       <Checkbox
         label={t('settings:appLock')}
-        description={t('settings:appLockHint')}
+        description={
+          Platform.OS === 'android'
+            ? `${t('settings:appLockHint')} ${t('settings:appLockScreenshots')}`
+            : t('settings:appLockHint')
+        }
         checked={enabled}
         disabled={available !== true && !enabled}
         onChange={(value) => void setLockEnabled(value)}

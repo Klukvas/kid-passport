@@ -1,5 +1,7 @@
 export const health = {
   allergies: {
+    edit: 'Алергія',
+    actionParent: 'Що робити (ваші слова)',
     title: 'Алергії',
     add: 'Додати алергію',
     allergen: 'На що',
@@ -8,6 +10,7 @@ export const health = {
     empty: 'Алергії не вказані.',
   },
   medications: {
+    edit: 'Ліки',
     title: 'Постійні ліки',
     add: 'Додати ліки',
     name: 'Назва',
@@ -16,6 +19,7 @@ export const health = {
     empty: 'Ліки не вказані.',
   },
   conditions: {
+    edit: 'Запис',
     title: 'Особливості',
     add: 'Додати запис',
     text: 'Опис своїми словами',
@@ -23,4 +27,24 @@ export const health = {
   },
   fromParent: 'Зі слів батьків',
   updatedOn: 'Оновлено {{date}}',
+  title: 'Ліки та особливості',
+  hint: 'Ліки, особливості, група крові, нотатки',
+  other: 'Група крові та нотатки',
+  limitReached:
+    'У цьому списку вже максимальна кількість записів. Видаліть зайвий і спробуйте ще раз.',
+  deleted: 'Видалено',
+  deleteFailed: 'Не вдалося видалити. Перевірте з’єднання та спробуйте ще раз.',
+  deleteTitle: 'Видалити запис?',
+  deleteText: 'Запис буде видалено без можливості відновлення.',
+  reactionLine: 'Реакція: {{text}}',
+  parentWords: 'Що робити — зі слів батьків',
+  editNamed: 'Змінити: {{name}}',
+  bloodGroup: {
+    add: 'Група крові',
+    edit: 'Група крові',
+  },
+  notes: {
+    add: 'Нотатки',
+    edit: 'Нотатки',
+  },
 } as const;

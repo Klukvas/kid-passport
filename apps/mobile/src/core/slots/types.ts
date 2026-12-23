@@ -25,7 +25,7 @@ export interface FeatureSlots {
   /** Not a component: what to do on sign-in, sign-out and wipe. */
   session?: { id: string; order: number; hook: SessionHook }[];
   child?: Slot<ChildContext>[];
-  onboarding?: (Slot<FamilyContext> & { step: OnboardingStep })[];
+  onboarding?: (Slot<ChildContext> & { step: OnboardingStep })[];
   settings?: Slot<object>[];
   documentPicker?: Slot<FamilyContext & { onPick: (documentId: string) => void }>[];
 }

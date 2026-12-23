@@ -37,4 +37,21 @@ export const consents = {
     scheduled:
       'Zgoda wycofana. Wpisy zostaną usunięte w ciągu 24 godzin, gdy będzie gotowa kopia danych dla osoby usuniętej z rodziny.',
   },
+  read: 'Przeczytaj treść zgody',
+  textTitle: 'Zgoda na dane o zdrowiu',
+  notGranted: 'Zgoda nie została udzielona.',
+  grant: 'Udziel zgody',
+  agree: 'Wyrażam zgodę',
+  noFamily: 'Najpierw dodaj dziecko.',
+  details: {
+    what: 'Przechowujemy tylko to, co wpisujesz: alergie, leki, dolegliwości, wizyty, szczepienia, grupę krwi i notatki. Dane są zaszyfrowane.',
+    who: 'Widzi je drugi rodzic i osoby, którym rodzina dała dostęp — w zakresie ich roli, oraz każdy, komu przekażesz link do karty ratunkowej.',
+    withdraw:
+      'Zgodę można wycofać w ustawieniach. Wpisy dodane na jej podstawie zostaną wtedy usunięte.',
+  },
+  kind: {
+    HEALTH_DATA: 'Dane o zdrowiu',
+    DOCUMENTS: 'Dokumenty',
+    DOCUMENT_PARSING: 'Odczytywanie zaświadczeń',
+  },
 } as const;

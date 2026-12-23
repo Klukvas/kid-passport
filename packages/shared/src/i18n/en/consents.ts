@@ -33,4 +33,20 @@ export const consents = {
     scheduled:
       'Consent withdrawn. The entries will be deleted within 24 hours, once the data copy for the removed family member is ready.',
   },
+  read: 'Read the consent text',
+  textTitle: 'Consent for health data',
+  notGranted: 'No consent given.',
+  grant: 'Give consent',
+  agree: 'I agree',
+  noFamily: 'Add a child first.',
+  details: {
+    what: 'We keep only what you enter: allergies, medicines, conditions, visits, vaccinations, blood group and notes. The data is encrypted.',
+    who: 'The other parent and people your family gave access see it within their role, as does anyone you give an emergency card link.',
+    withdraw: 'You can withdraw the consent in settings. Entries made under it are then deleted.',
+  },
+  kind: {
+    HEALTH_DATA: 'Health data',
+    DOCUMENTS: 'Documents',
+    DOCUMENT_PARSING: 'Certificate reading',
+  },
 } as const;

@@ -1,8 +1,7 @@
-import { TriangleAlert } from 'lucide-react-native';
-import { useText } from '../../../src/core/i18n/useText';
-import { Scaffold } from '../../../src/ui/Scaffold';
+import { useLocalSearchParams } from 'expo-router';
+import { AllergiesScreen } from '../../../src/features/health/AllergiesScreen';
 
-export default function AllergiesScreen() {
-  const { t } = useText();
-  return <Scaffold back icon={TriangleAlert} title={t('health:allergies.title')} />;
+export default function Route() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  return <AllergiesScreen childId={id} />;
 }

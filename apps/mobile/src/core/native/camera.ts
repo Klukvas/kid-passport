@@ -21,7 +21,10 @@ async function normalise(result: ImagePicker.ImagePickerResult): Promise<Photo |
 
 export const camera = {
   async takePhoto(): Promise<Photo | null> {
-    if (!(await ImagePicker.requestCameraPermissionsAsync()).granted) return null;
+    // A refusal is not a cancelled picture: the screen has to say what to do.
+    if (!(await ImagePicker.requestCameraPermissionsAsync()).granted) {
+      throw new Error('camera permission denied');
+    }
     return normalise(await ImagePicker.launchCameraAsync({ mediaTypes: ['images'] }));
   },
   async pickPhoto(): Promise<Photo | null> {

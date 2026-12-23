@@ -2,6 +2,7 @@ export const settings = {
   title: 'Ustawienia',
   language: 'Język',
   systemLanguage: 'Jak w urządzeniu',
+  appLockScreenshots: 'Gdy blokada jest włączona, zrzuty ekranu w aplikacji są niedostępne.',
   appLock: 'Blokada aplikacji',
   appLockHint: 'Odcisk palca lub rozpoznawanie twarzy przy otwieraniu.',
   unlock: 'Odblokuj',

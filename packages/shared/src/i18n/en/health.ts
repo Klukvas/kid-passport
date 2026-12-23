@@ -1,5 +1,7 @@
 export const health = {
   allergies: {
+    edit: 'Allergy',
+    actionParent: 'What to do (your words)',
     title: 'Allergies',
     add: 'Add allergy',
     allergen: 'Allergic to',
@@ -8,6 +10,7 @@ export const health = {
     empty: 'No allergies recorded.',
   },
   medications: {
+    edit: 'Medicine',
     title: 'Regular medications',
     add: 'Add medication',
     name: 'Name',
@@ -16,6 +19,7 @@ export const health = {
     empty: 'No medications recorded.',
   },
   conditions: {
+    edit: 'Entry',
     title: 'Ongoing conditions',
     add: 'Add entry',
     text: 'Describe in your own words',
@@ -23,4 +27,23 @@ export const health = {
   },
   fromParent: 'As noted by a parent',
   updatedOn: 'Updated {{date}}',
+  title: 'Medicines and notes',
+  hint: 'Medicines, conditions, blood group, notes',
+  other: 'Blood group and notes',
+  limitReached: 'This list already holds the maximum number of entries. Delete one and try again.',
+  deleted: 'Deleted',
+  deleteFailed: 'Could not delete. Check the connection and try again.',
+  deleteTitle: 'Delete this entry?',
+  deleteText: 'The entry will be deleted for good.',
+  reactionLine: 'Reaction: {{text}}',
+  parentWords: 'What to do — in the parents’ words',
+  editNamed: 'Edit: {{name}}',
+  bloodGroup: {
+    add: 'Blood group',
+    edit: 'Blood group',
+  },
+  notes: {
+    add: 'Notes',
+    edit: 'Notes',
+  },
 } as const;
