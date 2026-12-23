@@ -1,0 +1,27 @@
+{
+  "name": "@kp/config",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./web-prices": {
+      "types": "./dist/web-prices.d.ts",
+      "default": "./dist/web-prices.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@kp/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "typescript": "6.0.3"
+  }
+}

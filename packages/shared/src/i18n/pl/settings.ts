@@ -1,0 +1,17 @@
+export const settings = {
+  title: 'Ustawienia',
+  language: 'Język',
+  systemLanguage: 'Jak w urządzeniu',
+  appLock: 'Blokada aplikacji',
+  appLockHint: 'Odcisk palca lub rozpoznawanie twarzy przy otwieraniu.',
+  unlock: 'Odblokuj',
+  unlockPrompt: 'Potwierdź, że to Ty',
+  consents: 'Zgody',
+  sessions: 'Aktywne urządzenia',
+  thisDevice: 'To urządzenie',
+  endSession: 'Zakończ sesję',
+  notices: 'Powiadomienia',
+  noNotices: 'Brak nowych powiadomień.',
+  support: 'Pomoc: {{email}}',
+  version: 'Wersja {{version}}',
+} as const;
