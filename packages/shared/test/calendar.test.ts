@@ -87,8 +87,7 @@ const in2026 = (text: string) =>
 const PL26_2P1 = `
 BCG-1 0d-2d, HBV-1 0d-2d
 COMBO-1 6w-2m, COMBO-2 2m-4m, COMBO-3 11m-12m, PCV-3 15m-18m
-RV-1 6w-2m, RV-2 2m-3m, RV-3 3m-4m
-PCV-1 6w-2m, PCV-2 14w-4m, MMR-1 12m-15m
+RV-1 ?, RV-2 ?, RV-3 ?, PCV-1 ?, PCV-2 ?, MMR-1 ?
 ${PL_FROM_6}`;
 
 describe('data files', () => {
@@ -151,17 +150,54 @@ describe('data files', () => {
 
   it('mark exactly what is not confirmed', () => {
     const marked = calendars.flatMap((c) =>
-      [...c.doses, ...c.checkups]
+      [...c.doses, ...c.checkups, ...c.recommended]
         .filter((r) => r.needsConfirmation)
         .map((r) => `${c.id} ${r.key} ${r.needsConfirmation}`),
     );
-    expect(marked).toEqual([
-      ...['RV-1', 'RV-2', 'RV-3', 'PCV-1', 'PCV-2', 'MMR-1'].map(
-        (key) => `PL-PSO-2026 PL-${key} not_stated_for_scheme`,
-      ),
-      'PL-PSO-2026 PL-BIL-G1 school_stage_unmapped',
-      'PL-PSO-2027 PL-BIL-G1 school_stage_unmapped',
-    ]);
+    const list = (id: string, reason: string, keys: string) =>
+      keys.split(' ').map((key) => `${id} ${key} ${reason}`);
+    const bilans = (id: string) => [
+      ...list(id, 'age_interpreted', 'PL-BIL-9M PL-BIL-12M PL-BIL-PRE PL-BIL-K3'),
+      `${id} PL-BIL-G1 school_stage_unmapped`,
+    ];
+    expect(marked.sort()).toEqual(
+      [
+        'UA-2026-01-01 UA-BCG-1 age_interpreted',
+        ...list(
+          'PL-PSO-2026',
+          'age_interpreted',
+          'PL-BCG-1 PL-HBV-1 PL-COMBO-1 PL-COMBO-2 PL-COMBO-3',
+        ),
+        ...list(
+          'PL-PSO-2026',
+          'age_not_in_source',
+          'PL-RV-1 PL-RV-2 PL-RV-3 PL-PCV-1 PL-PCV-2 PL-MMR-1',
+        ),
+        ...list(
+          'PL-PSO-2026',
+          'age_not_in_source',
+          ['FLU', 'COVID', 'MEN', 'VAR', 'HEPA', 'TBE', 'HPV'].map((k) => `PL-REC-${k}`).join(' '),
+        ),
+        ...bilans('PL-PSO-2026'),
+        'PL-PSO-2027 PL-REC-MEN age_interpreted',
+        ...bilans('PL-PSO-2027'),
+      ].sort(),
+    );
+  });
+
+  it('give no date and no reminder where the source gives no age', () => {
+    for (const calendar of calendars) {
+      for (const row of [...calendar.doses, ...calendar.checkups]) {
+        if (row.needsConfirmation !== 'age_not_in_source') continue;
+        expect(row).toMatchObject({ from: null, to: null, remind: false, quote: null });
+      }
+      for (const row of calendar.recommended) {
+        if (row.needsConfirmation === 'age_not_in_source') expect(row.fromAge).toBeNull();
+      }
+    }
+    const items = childSchedule(calendars, child('2026-10-01', { variant: '6w1-2p1' }));
+    expect(items.find((i) => i.key === 'PL-MMR-1')).toMatchObject({ from: null, remind: false });
+    expect(doseState({ from: null, until: null }, '2027-01-01', false)).toBe('undated');
   });
 
   it('list recommended vaccines by age only', () => {
@@ -174,12 +210,18 @@ describe('data files', () => {
          REC-TBE 12m, REC-HPV 9y, REC-PERT 6y`,
       ),
     );
-    const poland = expected(
-      'PL',
-      'REC-FLU 6m, REC-COVID 6m, REC-MEN 6w, REC-VAR 9m, REC-HEPA ?, REC-TBE ?, REC-HPV 9y',
+    expect(ages(p26)).toEqual(
+      expected(
+        'PL',
+        'REC-FLU ?, REC-COVID ?, REC-MEN ?, REC-VAR ?, REC-HEPA ?, REC-TBE ?, REC-HPV ?',
+      ),
     );
-    expect(ages(p26)).toEqual(poland);
-    expect(ages(p27)).toEqual(poland);
+    expect(ages(p27)).toEqual(
+      expected(
+        'PL',
+        'REC-FLU 6m, REC-COVID 6m, REC-MEN 6w, REC-VAR 9m, REC-HEPA ?, REC-TBE ?, REC-HPV 9y',
+      ),
+    );
   });
 });
 

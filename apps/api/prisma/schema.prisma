@@ -817,11 +817,13 @@ model ReminderDelivery {
   familyId     String         @db.Uuid
   userId       String         @db.Uuid
   kind         ReminderKind
-  /// "<entity>:<id>:<local date>:<lead>"; vaccinations are grouped: "vaccines:<childId>:<window date>:<stage>".
+  /// "<entity>:<id>:<local date>" for visits; calendar items are grouped:
+  /// "vaccines|checkups:<childId>:<window date>:<stage>".
   occurrence   String
   scheduledFor DateTime       @db.Timestamptz(3)
   status       DeliveryStatus @default(SENDING)
   attempts     Int            @default(0)
+  /// JSON [deviceId, tokenHash, ticketId][] of the accepted messages; null once receipts are read.
   ticketId     String?
   createdAt    DateTime       @default(now()) @db.Timestamptz(3)
 

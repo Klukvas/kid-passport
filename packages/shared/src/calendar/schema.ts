@@ -20,7 +20,11 @@ export const CALENDAR_NOTES = [
 export type CalendarNote = (typeof CALENDAR_NOTES)[number];
 
 /** Why a row still needs confirmation by a medical professional. */
-export const CONFIRMATION_REASONS = ['not_stated_for_scheme', 'school_stage_unmapped'] as const;
+export const CONFIRMATION_REASONS = [
+  'age_not_in_source',
+  'age_interpreted',
+  'school_stage_unmapped',
+] as const;
 export type ConfirmationReason = (typeof CONFIRMATION_REASONS)[number];
 
 const count = z.number().int().min(0).max(999);
@@ -35,6 +39,19 @@ export type CalendarAge = z.infer<typeof ageSchema>;
 
 const date = z.string().refine(isPlainDate, 'invalid_date');
 const code = z.string().regex(/^(UA|PL)-[A-Z0-9]+(-[A-Z0-9]+)*$/);
+
+/** Where a row comes from, for the medical review. */
+const provenance = {
+  section: z.string().min(1),
+  /** The wording of the source; null when it gives no age for the row. */
+  quote: z.string().min(1).nullable(),
+  needsConfirmation: z.enum(CONFIRMATION_REASONS).nullable().default(null),
+  /** In English, for the reviewer. */
+  confirmReason: z.string().min(1).nullable().default(null),
+};
+
+const marked = (r: { needsConfirmation: string | null; confirmReason: string | null }) =>
+  (r.needsConfirmation === null) === (r.confirmReason === null);
 
 const row = z.strictObject({
   /** Slot key without the calendar version, so that marks survive a new calendar. */
@@ -52,7 +69,7 @@ const row = z.strictObject({
   sex: z.enum(['FEMALE', 'MALE']).nullable().default(null),
   note: z.enum(CALENDAR_NOTES).nullable().default(null),
   remind: z.boolean().default(true),
-  needsConfirmation: z.enum(CONFIRMATION_REASONS).nullable().default(null),
+  ...provenance,
 });
 export type CalendarRow = z.infer<typeof row>;
 
@@ -61,6 +78,7 @@ const recommended = z.strictObject({
   disease: z.string().regex(/^[a-zA-Z0-9]+$/),
   fromAge: ageSchema.nullable(),
   note: z.enum(CALENDAR_NOTES).nullable().default(null),
+  ...provenance,
 });
 export type RecommendedRow = z.infer<typeof recommended>;
 
@@ -93,6 +111,9 @@ export const calendarSchema = z
         .filter((r) => !r.variants || r.variants.includes(variant))
         .map((r) => r.key);
       if (new Set(keys).size !== keys.length) fail(`duplicate key in variant ${variant}`);
+    }
+    for (const r of [...rows, ...calendar.recommended]) {
+      if (!marked(r)) fail(`${r.key}: a mark needs a reason and a reason a mark`);
     }
     for (const r of rows) {
       if (!r.key.startsWith(`${calendar.country}-`)) fail(`${r.key}: wrong country`);

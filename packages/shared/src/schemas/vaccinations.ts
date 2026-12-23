@@ -9,8 +9,6 @@ import {
   requiredLine,
 } from './common.js';
 
-/** Records of one child, calendar marks and own entries together. */
-export const MAX_VACCINE_RECORDS = 500;
 const MAX_BULK = 200;
 
 const doseKey = z
@@ -138,6 +136,7 @@ export const vaccinationsSchema = z.object({
       disease: z.string(),
       fromAge: ageSchema.nullable(),
       note: z.enum(CALENDAR_NOTES).nullable(),
+      needsConfirmation: z.enum(CONFIRMATION_REASONS).nullable(),
     }),
   ),
 });

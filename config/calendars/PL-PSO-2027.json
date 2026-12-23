@@ -22,14 +22,18 @@
       "disease": "tuberculosis",
       "dose": 1,
       "from": { "days": 0 },
-      "note": "until_discharge"
+      "note": "until_discharge",
+      "section": "PSO 2027, cz. I.A",
+      "quote": "od 1. doby życia do wypisu ze szpitala"
     },
     {
       "key": "PL-HBV-1",
       "disease": "hepatitisB",
       "dose": 1,
       "from": { "days": 0 },
-      "note": "until_discharge"
+      "note": "until_discharge",
+      "section": "PSO 2027, cz. I.A",
+      "quote": "od 1. doby życia do wypisu ze szpitala"
     },
     {
       "key": "PL-HBV-2",
@@ -37,7 +41,9 @@
       "dose": 2,
       "from": { "weeks": 6 },
       "to": { "months": 2 },
-      "variants": ["base", "5w1"]
+      "variants": ["base", "5w1"],
+      "section": "PSO 2027, cz. I.A",
+      "quote": "2. miesiąc (od ukończenia 6. tygodnia)"
     },
     {
       "key": "PL-HBV-3",
@@ -45,7 +51,9 @@
       "dose": 3,
       "from": { "months": 6 },
       "to": { "months": 7 },
-      "variants": ["base"]
+      "variants": ["base"],
+      "section": "PSO 2027, cz. I.A",
+      "quote": "7. miesiąc (po 5 miesiącach od drugiej dawki)"
     },
     {
       "key": "PL-HBV-3",
@@ -53,7 +61,9 @@
       "dose": 3,
       "from": { "months": 5 },
       "to": { "months": 7 },
-      "variants": ["5w1"]
+      "variants": ["5w1"],
+      "section": "PSO 2027, warianty A.1/A.2",
+      "quote": "6.–7. miesiąc"
     },
     {
       "key": "PL-RV-1",
@@ -61,7 +71,9 @@
       "dose": 1,
       "from": { "weeks": 6 },
       "to": { "months": 2 },
-      "variants": ["base", "5w1", "6w1"]
+      "variants": ["base", "5w1", "6w1"],
+      "section": "PSO 2027, cz. I.A",
+      "quote": "2. miesiąc (od ukończenia 6. tygodnia)"
     },
     {
       "key": "PL-RV-2",
@@ -69,7 +81,9 @@
       "dose": 2,
       "from": { "months": 3 },
       "to": { "months": 4 },
-      "variants": ["base", "5w1"]
+      "variants": ["base", "5w1"],
+      "section": "PSO 2027, cz. I.A",
+      "quote": "4. miesiąc (po 4 tygodniach od pierwszej)"
     },
     {
       "key": "PL-RV-3",
@@ -78,7 +92,9 @@
       "from": { "months": 4 },
       "to": { "months": 6 },
       "variants": ["base", "5w1"],
-      "note": "three_dose_scheme_only"
+      "note": "three_dose_scheme_only",
+      "section": "PSO 2027, cz. I.A",
+      "quote": "5.–6. miesiąc (po 4 tygodniach od drugiej)"
     },
     {
       "key": "PL-RV-2",
@@ -86,7 +102,9 @@
       "dose": 2,
       "from": { "months": 2 },
       "to": { "months": 3 },
-      "variants": ["6w1"]
+      "variants": ["6w1"],
+      "section": "PSO 2027, warianty A.1/A.2",
+      "quote": "3. miesiąc"
     },
     {
       "key": "PL-RV-3",
@@ -95,7 +113,9 @@
       "from": { "months": 3 },
       "to": { "months": 4 },
       "variants": ["6w1"],
-      "note": "three_dose_scheme_only"
+      "note": "three_dose_scheme_only",
+      "section": "PSO 2027, warianty A.1/A.2",
+      "quote": "4. miesiąc"
     },
     {
       "key": "PL-DTP-1",
@@ -103,7 +123,9 @@
       "dose": 1,
       "from": { "weeks": 6 },
       "to": { "months": 2 },
-      "variants": ["base"]
+      "variants": ["base"],
+      "section": "PSO 2027, cz. I.A",
+      "quote": "2. miesiąc (od ukończenia 6. tygodnia)"
     },
     {
       "key": "PL-DTP-2",
@@ -111,7 +133,9 @@
       "dose": 2,
       "from": { "weeks": 12 },
       "to": { "months": 4 },
-      "variants": ["base"]
+      "variants": ["base"],
+      "section": "PSO 2027, cz. I.A",
+      "quote": "4. miesiąc (od ukończenia 12. tygodnia, po 8 tyg.)"
     },
     {
       "key": "PL-DTP-3",
@@ -119,7 +143,9 @@
       "dose": 3,
       "from": { "months": 5 },
       "to": { "months": 6 },
-      "variants": ["base"]
+      "variants": ["base"],
+      "section": "PSO 2027, cz. I.A",
+      "quote": "6. miesiąc (po 8 tyg. od drugiej)"
     },
     {
       "key": "PL-DTP-4",
@@ -127,7 +153,9 @@
       "dose": 4,
       "from": { "months": 15 },
       "to": { "months": 18 },
-      "variants": ["base"]
+      "variants": ["base"],
+      "section": "PSO 2027, cz. I.A",
+      "quote": "16.–18. miesiąc"
     },
     {
       "key": "PL-HIB-1",
@@ -135,7 +163,9 @@
       "dose": 1,
       "from": { "weeks": 6 },
       "to": { "months": 2 },
-      "variants": ["base"]
+      "variants": ["base"],
+      "section": "PSO 2027, cz. I.A",
+      "quote": "2. miesiąc"
     },
     {
       "key": "PL-HIB-2",
@@ -143,7 +173,9 @@
       "dose": 2,
       "from": { "weeks": 12 },
       "to": { "months": 4 },
-      "variants": ["base"]
+      "variants": ["base"],
+      "section": "PSO 2027, cz. I.A",
+      "quote": "4. miesiąc"
     },
     {
       "key": "PL-HIB-3",
@@ -151,7 +183,9 @@
       "dose": 3,
       "from": { "months": 5 },
       "to": { "months": 6 },
-      "variants": ["base"]
+      "variants": ["base"],
+      "section": "PSO 2027, cz. I.A",
+      "quote": "6. miesiąc"
     },
     {
       "key": "PL-HIB-4",
@@ -159,7 +193,9 @@
       "dose": 4,
       "from": { "months": 15 },
       "to": { "months": 18 },
-      "variants": ["base"]
+      "variants": ["base"],
+      "section": "PSO 2027, cz. I.A",
+      "quote": "16.–18. miesiąc"
     },
     {
       "key": "PL-PCV-1",
@@ -167,7 +203,9 @@
       "dose": 1,
       "from": { "weeks": 6 },
       "to": { "months": 2 },
-      "variants": ["base", "5w1", "6w1"]
+      "variants": ["base", "5w1", "6w1"],
+      "section": "PSO 2027, cz. I.A",
+      "quote": "2. miesiąc"
     },
     {
       "key": "PL-PCV-2",
@@ -175,7 +213,9 @@
       "dose": 2,
       "from": { "weeks": 12 },
       "to": { "months": 4 },
-      "variants": ["base", "5w1", "6w1"]
+      "variants": ["base", "5w1", "6w1"],
+      "section": "PSO 2027, cz. I.A",
+      "quote": "4. miesiąc"
     },
     {
       "key": "PL-PCV-3",
@@ -183,7 +223,9 @@
       "dose": 3,
       "from": { "months": 12 },
       "to": { "months": 15 },
-      "variants": ["base", "5w1", "6w1"]
+      "variants": ["base", "5w1", "6w1"],
+      "section": "PSO 2027, cz. I.A",
+      "quote": "13.–15. miesiąc (co najmniej 6 mies. od drugiej)"
     },
     {
       "key": "PL-IPV-1",
@@ -191,7 +233,9 @@
       "dose": 1,
       "from": { "weeks": 12 },
       "to": { "months": 4 },
-      "variants": ["base"]
+      "variants": ["base"],
+      "section": "PSO 2027, cz. I.A",
+      "quote": "4. miesiąc (od ukończenia 12. tygodnia)"
     },
     {
       "key": "PL-IPV-2",
@@ -199,7 +243,9 @@
       "dose": 2,
       "from": { "months": 5 },
       "to": { "months": 6 },
-      "variants": ["base"]
+      "variants": ["base"],
+      "section": "PSO 2027, cz. I.A",
+      "quote": "6. miesiąc (po 8 tyg. od pierwszej)"
     },
     {
       "key": "PL-IPV-3",
@@ -207,7 +253,9 @@
       "dose": 3,
       "from": { "months": 15 },
       "to": { "months": 18 },
-      "variants": ["base"]
+      "variants": ["base"],
+      "section": "PSO 2027, cz. I.A",
+      "quote": "16.–18. miesiąc"
     },
     {
       "key": "PL-MMR-1",
@@ -215,7 +263,9 @@
       "dose": 1,
       "from": { "months": 12 },
       "to": { "months": 15 },
-      "variants": ["base", "5w1", "6w1"]
+      "variants": ["base", "5w1", "6w1"],
+      "section": "PSO 2027, cz. I.A",
+      "quote": "13.–15. miesiąc"
     },
     {
       "key": "PL-COMBO-1",
@@ -223,7 +273,9 @@
       "dose": 1,
       "from": { "weeks": 6 },
       "to": { "months": 2 },
-      "variants": ["5w1", "6w1"]
+      "variants": ["5w1", "6w1"],
+      "section": "PSO 2027, warianty A.1/A.2",
+      "quote": "2. miesiąc"
     },
     {
       "key": "PL-COMBO-2",
@@ -231,7 +283,9 @@
       "dose": 2,
       "from": { "weeks": 12 },
       "to": { "months": 4 },
-      "variants": ["5w1", "6w1"]
+      "variants": ["5w1", "6w1"],
+      "section": "PSO 2027, warianty A.1/A.2",
+      "quote": "4. miesiąc, 12н"
     },
     {
       "key": "PL-COMBO-3",
@@ -239,7 +293,9 @@
       "dose": 3,
       "from": { "months": 5 },
       "to": { "months": 7 },
-      "variants": ["5w1"]
+      "variants": ["5w1"],
+      "section": "PSO 2027, warianty A.1/A.2",
+      "quote": "6.–7. miesiąc"
     },
     {
       "key": "PL-COMBO-3",
@@ -247,7 +303,9 @@
       "dose": 3,
       "from": { "months": 4 },
       "to": { "months": 6 },
-      "variants": ["6w1"]
+      "variants": ["6w1"],
+      "section": "PSO 2027, warianty A.1/A.2",
+      "quote": "5.–6. miesiąc"
     },
     {
       "key": "PL-COMBO-4",
@@ -255,42 +313,54 @@
       "dose": 4,
       "from": { "months": 15 },
       "to": { "months": 18 },
-      "variants": ["5w1", "6w1"]
+      "variants": ["5w1", "6w1"],
+      "section": "PSO 2027, warianty A.1/A.2",
+      "quote": "16.–18. miesiąc"
     },
     {
       "key": "PL-DTAP-B1",
       "disease": "dtp",
       "from": { "years": 5 },
       "to": { "years": 6 },
-      "booster": 1
+      "booster": 1,
+      "section": "PSO 2027, cz. I.A",
+      "quote": "6. rok życia"
     },
     {
       "key": "PL-IPV-B1",
       "disease": "polio",
       "from": { "years": 5 },
       "to": { "years": 6 },
-      "booster": 1
+      "booster": 1,
+      "section": "PSO 2027, cz. I.A",
+      "quote": "6. rok życia"
     },
     {
       "key": "PL-MMR-2",
       "disease": "mmr",
       "dose": 2,
       "from": { "years": 5 },
-      "to": { "years": 6 }
+      "to": { "years": 6 },
+      "section": "PSO 2027, cz. I.A",
+      "quote": "6. rok życia"
     },
     {
       "key": "PL-TDAP-B2",
       "disease": "dtp",
       "from": { "years": 13 },
       "to": { "years": 14 },
-      "booster": 2
+      "booster": 2,
+      "section": "PSO 2027, cz. I.A",
+      "quote": "14. rok życia"
     },
     {
       "key": "PL-TD-B3",
       "disease": "dt",
       "from": { "years": 18 },
       "to": { "years": 19 },
-      "booster": 3
+      "booster": 3,
+      "section": "PSO 2027, cz. I.A",
+      "quote": "19. rok życia"
     }
   ],
   "checkups": [
@@ -298,7 +368,9 @@
       "key": "PL-BIL-PATRONAZ",
       "disease": "healthReview",
       "from": { "days": 0 },
-      "to": { "weeks": 4 }
+      "to": { "weeks": 4 },
+      "section": "rozp. MZ, zał. 1 cz. III",
+      "quote": "1.–4. tydzień (patronaż)"
     },
     {
       "key": "PL-BIL-2-6M",
@@ -306,29 +378,69 @@
       "from": { "months": 1 },
       "to": { "months": 6 },
       "note": "during_vaccination_visits",
-      "remind": false
+      "remind": false,
+      "section": "rozp. MZ, zał. 1 cz. III",
+      "quote": "2.–6. miesiąc, вместе с прививками"
     },
-    { "key": "PL-BIL-9M", "disease": "healthReview", "from": { "months": 9 } },
-    { "key": "PL-BIL-12M", "disease": "healthReview", "from": { "months": 12 } },
-    { "key": "PL-BIL-2Y", "disease": "healthReview", "from": { "years": 2 } },
-    { "key": "PL-BIL-4Y", "disease": "healthReview", "from": { "years": 4 } },
+    {
+      "key": "PL-BIL-9M",
+      "disease": "healthReview",
+      "from": { "months": 9 },
+      "section": "rozp. MZ, zał. 1 cz. III",
+      "quote": "9. i 12. miesiąc; напоминание «9 и 12 мес»",
+      "needsConfirmation": "age_interpreted",
+      "confirmReason": "Document says \"9. i 12. miesiac\", the reminder column \"9 and 12 months\"; the latter is used."
+    },
+    {
+      "key": "PL-BIL-12M",
+      "disease": "healthReview",
+      "from": { "months": 12 },
+      "section": "rozp. MZ, zał. 1 cz. III",
+      "quote": "9. i 12. miesiąc; напоминание «9 и 12 мес»",
+      "needsConfirmation": "age_interpreted",
+      "confirmReason": "Document says \"9. i 12. miesiac\", the reminder column \"9 and 12 months\"; the latter is used."
+    },
+    {
+      "key": "PL-BIL-2Y",
+      "disease": "healthReview",
+      "from": { "years": 2 },
+      "section": "rozp. MZ, zał. 1 cz. III",
+      "quote": "2, 4, 5 lat"
+    },
+    {
+      "key": "PL-BIL-4Y",
+      "disease": "healthReview",
+      "from": { "years": 4 },
+      "section": "rozp. MZ, zał. 1 cz. III",
+      "quote": "2, 4, 5 lat"
+    },
     {
       "key": "PL-BIL-5Y",
       "disease": "healthReview",
       "from": { "years": 5 },
-      "note": "not_attending_school_preparation"
+      "note": "not_attending_school_preparation",
+      "section": "rozp. MZ, zał. 1 cz. III",
+      "quote": "2, 4, 5 lat; в 5 — только если нет подготовки к школе"
     },
     {
       "key": "PL-BIL-PRE",
       "disease": "healthReview",
       "from": { "years": 6 },
-      "note": "school_stage"
+      "note": "school_stage",
+      "section": "rozp. MZ, zał. 1 cz. III",
+      "quote": "roczne przygotowanie przedszkolne; «около 6 лет»",
+      "needsConfirmation": "age_interpreted",
+      "confirmReason": "Defined by school stage; the age is only approximate."
     },
     {
       "key": "PL-BIL-K3",
       "disease": "healthReview",
       "from": { "years": 9 },
-      "note": "school_stage"
+      "note": "school_stage",
+      "section": "rozp. MZ, zał. 1 cz. III",
+      "quote": "klasa III szkoły podstawowej; «около 9 лет»",
+      "needsConfirmation": "age_interpreted",
+      "confirmReason": "Defined by school stage; the age is only approximate."
     },
     {
       "key": "PL-BIL-G1",
@@ -336,33 +448,84 @@
       "from": { "years": 13 },
       "note": "school_stage",
       "remind": false,
-      "needsConfirmation": "school_stage_unmapped"
+      "section": "rozp. MZ, zał. 1 cz. III",
+      "quote": "klasa I gimnazjum; «около 13 лет»",
+      "needsConfirmation": "school_stage_unmapped",
+      "confirmReason": "Gimnazjum no longer exists; the matching class is not confirmed."
     },
-    { "key": "PL-BIL-PP1", "disease": "healthReview", "from": null, "note": "school_stage" },
-    { "key": "PL-BIL-PPL", "disease": "healthReview", "from": null, "note": "school_stage" }
+    {
+      "key": "PL-BIL-PP1",
+      "disease": "healthReview",
+      "from": null,
+      "note": "school_stage",
+      "section": "rozp. MZ, zał. 1 cz. III",
+      "quote": "pierwsza klasa szkoły ponadgimnazjalnej"
+    },
+    {
+      "key": "PL-BIL-PPL",
+      "disease": "healthReview",
+      "from": null,
+      "note": "school_stage",
+      "section": "rozp. MZ, zał. 1 cz. III",
+      "quote": "ostatnia klasa szkoły ponadgimnazjalnej, до 19 лет"
+    }
   ],
   "recommended": [
-    { "key": "PL-REC-FLU", "disease": "influenza", "fromAge": { "months": 6 }, "note": "yearly" },
+    {
+      "key": "PL-REC-FLU",
+      "disease": "influenza",
+      "fromAge": { "months": 6 },
+      "note": "yearly",
+      "section": "PSO 2027, cz. II.A",
+      "quote": "с 6 мес"
+    },
     {
       "key": "PL-REC-COVID",
       "disease": "covid19",
       "fromAge": { "months": 6 },
-      "note": "depends_on_product"
+      "note": "depends_on_product",
+      "section": "PSO 2027, cz. II.A",
+      "quote": "с 6 мес"
     },
     {
       "key": "PL-REC-MEN",
       "disease": "meningococcus",
       "fromAge": { "weeks": 6 },
-      "note": "depends_on_product"
+      "note": "depends_on_product",
+      "section": "PSO 2027, cz. II.A",
+      "quote": "с 6 или 8 нед",
+      "needsConfirmation": "age_interpreted",
+      "confirmReason": "\"6 or 8 weeks\" depends on the product; 6 weeks is shown."
     },
-    { "key": "PL-REC-VAR", "disease": "varicella", "fromAge": { "months": 9 } },
+    {
+      "key": "PL-REC-VAR",
+      "disease": "varicella",
+      "fromAge": { "months": 9 },
+      "section": "PSO 2027, cz. II.A",
+      "quote": "с 9 мес"
+    },
     {
       "key": "PL-REC-HEPA",
       "disease": "hepatitisA",
       "fromAge": null,
-      "note": "depends_on_product"
+      "note": "depends_on_product",
+      "section": "PSO 2027, cz. II.A",
+      "quote": "по препарату"
     },
-    { "key": "PL-REC-TBE", "disease": "tbe", "fromAge": null, "note": "depends_on_product" },
-    { "key": "PL-REC-HPV", "disease": "hpv", "fromAge": { "years": 9 } }
+    {
+      "key": "PL-REC-TBE",
+      "disease": "tbe",
+      "fromAge": null,
+      "note": "depends_on_product",
+      "section": "PSO 2027, cz. II.A",
+      "quote": "по препарату"
+    },
+    {
+      "key": "PL-REC-HPV",
+      "disease": "hpv",
+      "fromAge": { "years": 9 },
+      "section": "PSO 2027, cz. II.A",
+      "quote": "после 9 и до 14 полных лет"
+    }
   ]
 }

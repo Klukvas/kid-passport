@@ -2,17 +2,16 @@ import { createHash, randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { resources } from '@kp/shared';
 import { JobHandler } from '../../core/jobs/job-handler.js';
-import { JobsService } from '../../core/jobs/jobs.service.js';
 import { describeError } from '../../core/logging/redact.js';
 import { captureSignal } from '../../core/monitoring/monitoring.js';
 import { PrismaService } from '../../core/prisma/prisma.service.js';
 import { PUSH, type PushProvider, type PushTicket } from '../../core/providers/push.js';
 import { formatTickets } from '../push/tickets.js';
-import { RemindersService, type Member } from './reminders.service.js';
+import { RemindersService } from './reminders.service.js';
 import { type Reminder } from './schedule.js';
 
 const PLAN_HORIZON_MS = 48 * 3_600_000;
-const FAMILY_BATCH = 200;
+const FAMILY_BATCH = 100;
 /** A claim this old belongs to a run that died: whether it sent is not known. */
 const ABANDONED_MS = 3_600_000;
 
@@ -31,7 +30,7 @@ class PushNotAccepted extends Error {
 }
 
 /** Devices that can be reached: signed in and registered for push. */
-const reachable = (userId: string, now: Date) => ({
+const reachable = (userId: string | { in: string[] }, now: Date) => ({
   userId,
   expoPushToken: { not: null },
   session: { revokedAt: null, expiresAt: { gt: now } },
@@ -42,7 +41,6 @@ export class ReminderJobs {
   constructor(
     private readonly prisma: PrismaService,
     private readonly reminders: RemindersService,
-    private readonly jobs: JobsService,
     @Inject(PUSH) private readonly push: PushProvider,
   ) {}
 
@@ -75,7 +73,11 @@ export class ReminderJobs {
         orderBy: { id: 'asc' },
         take: FAMILY_BATCH,
       });
-      for (const { id } of families) await this.planFamily(id, scope.userId, now);
+      await this.planFamilies(
+        families.map((f) => f.id),
+        scope.userId,
+        now,
+      );
       if (families.length < FAMILY_BATCH) return;
       cursor = families.at(-1)!.id;
     }
@@ -86,9 +88,8 @@ export class ReminderJobs {
     const member = data.members.find((m) => m.userId === userId);
     if (!member) return;
     // Recomputed from what is stored now: an edit, a new zone or a mark leaves nothing to send.
-    const reminder = (await this.reminders.pending(member, data, now)).find(
-      (r) => r.occurrence === occurrence,
-    );
+    const [pending] = await this.reminders.pending([{ member, data }], now, 0);
+    const reminder = pending!.find((r) => r.occurrence === occurrence);
     if (!reminder || reminder.due > now || reminder.deadline <= now) return;
     const devices = await this.prisma.device.findMany({ where: reachable(userId, now) });
     if (devices.length === 0) return;
@@ -115,35 +116,44 @@ export class ReminderJobs {
     await this.settle(deliveryId, devices, tickets);
   }
 
-  private async planFamily(familyId: string, onlyUser: string | undefined, now: Date) {
-    const data = await this.reminders.loadFamily(familyId, now);
-    if (data.children.length === 0) return;
-    for (const member of data.members) {
-      if (onlyUser && member.userId !== onlyUser) continue;
-      // Without a push token the app plans local notifications itself.
-      if ((await this.prisma.device.count({ where: reachable(member.userId, now) })) === 0) {
-        continue;
-      }
-      for (const reminder of await this.reminders.pending(member, data, now)) {
-        if (reminder.due.getTime() > now.getTime() + PLAN_HORIZON_MS) continue;
-        await this.schedule(familyId, member, reminder, now);
-      }
-    }
-  }
-
-  private async schedule(familyId: string, { userId }: Member, reminder: Reminder, now: Date) {
-    const { occurrence, due } = reminder;
-    const dedupeKey = `reminder:${createHash('sha256')
-      .update(`${userId}|${occurrence}|${due.getTime()}`)
-      .digest('hex')}`;
-    // A finished run that sent nothing must not stand in the way, e.g. after zone A, B, A.
-    await this.prisma.job.deleteMany({ where: { dedupeKey, status: 'DONE' } });
-    await this.jobs.enqueue({
-      kind: 'reminders.send',
-      dedupeKey,
-      payload: { familyId, userId, occurrence },
-      runAt: due > now ? due : now,
+  /** A fixed number of short statements per batch: no transaction holds the whole run. */
+  private async planFamilies(ids: string[], onlyUser: string | undefined, now: Date) {
+    const families = await this.reminders.loadFamilies(ids, now);
+    const everyone = [...families].flatMap(([familyId, data]) =>
+      data.children.length === 0
+        ? []
+        : data.members
+            .filter((member) => !onlyUser || member.userId === onlyUser)
+            .map((member) => ({ familyId, member, data })),
+    );
+    const devices = await this.prisma.device.findMany({
+      where: reachable({ in: everyone.map((r) => r.member.userId) }, now),
+      select: { userId: true },
     });
+    // Without a push token the app plans local notifications itself.
+    const reached = new Set(devices.map((d) => d.userId));
+    const requests = everyone.filter((r) => reached.has(r.member.userId));
+    if (requests.length === 0) return;
+    const pending = await this.reminders.pending(requests, now, PLAN_HORIZON_MS / 86_400_000);
+    const jobs = requests.flatMap(({ familyId, member: { userId } }, i) =>
+      pending[i]!.filter((r) => r.due.getTime() <= now.getTime() + PLAN_HORIZON_MS).map(
+        ({ occurrence, due }) => ({
+          id: randomUUID(),
+          kind: 'reminders.send',
+          dedupeKey: `reminder:${createHash('sha256')
+            .update(`${userId}|${occurrence}|${due.getTime()}`)
+            .digest('hex')}`,
+          payload: { familyId, userId, occurrence },
+          runAt: due > now ? due : now,
+        }),
+      ),
+    );
+    if (jobs.length === 0) return;
+    // A finished run that sent nothing must not stand in the way, e.g. after zone A, B, A.
+    await this.prisma.job.deleteMany({
+      where: { dedupeKey: { in: jobs.map((job) => job.dedupeKey) }, status: 'DONE' },
+    });
+    await this.prisma.job.createMany({ data: jobs, skipDuplicates: true });
   }
 
   /** The unique (user, occurrence) row is what allows at most one notification. */

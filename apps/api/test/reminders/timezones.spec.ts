@@ -113,7 +113,7 @@ describe('moments', () => {
     expect(await planned()).toEqual([
       expect.objectContaining({
         userId: w.owner.userId,
-        occurrence: `visit:${id}:2027-03-10:1`,
+        occurrence: `visit:${id}:2027-03-10`,
         runAt: '2027-03-09T07:00:00.000Z',
       }),
       expect.objectContaining({ userId: inWarsaw.userId, runAt: '2027-03-09T08:00:00.000Z' }),
@@ -153,11 +153,11 @@ describe('moments', () => {
     const w = await family();
     const id = await visit(w, '2027-01-10', { nextVisitOn: '2027-03-10' });
     await reminders.plan({}, at('2027-03-09T06:00:00Z'));
-    expect((await planned()).map((j) => j.occurrence)).toEqual([`next-visit:${id}:2027-03-10:1`]);
+    expect((await planned()).map((j) => j.occurrence)).toEqual([`next-visit:${id}:2027-03-10`]);
     await t.prisma.job.deleteMany();
     const own = await visit(w, '2027-03-10');
     await reminders.plan({}, at('2027-03-09T06:00:00Z'));
-    expect((await planned()).map((j) => j.occurrence)).toEqual([`visit:${own}:2027-03-10:1`]);
+    expect((await planned()).map((j) => j.occurrence)).toEqual([`visit:${own}:2027-03-10`]);
   });
 });
 
@@ -286,6 +286,29 @@ describe('one notification', () => {
     await reminders.send(job!, new Date(NOW.getTime() + 30_000));
     expect(push.sent).toHaveLength(1);
     expect((await deliveries()).map((d) => [d.status, d.attempts])).toEqual([['SENT', 2]]);
+  });
+
+  it('is not repeated when the lead changes', async () => {
+    const w = await ready();
+    await sendDue(NOW);
+    await t.prisma.reminderPreference.create({
+      data: { membershipId: w.owner.membershipId!, kind: 'VISIT', leadDays: 0 },
+    });
+    await reminders.plan({}, at('2027-03-10T06:00:00Z'));
+    await sendDue(at('2027-03-10T07:00:05Z'));
+    expect(push.sent).toHaveLength(1);
+    expect(await deliveries()).toHaveLength(1);
+  });
+
+  it('is not repeated when the next visit is then entered as a visit', async () => {
+    const w = await family();
+    await visit(w, '2027-01-10', { nextVisitOn: '2027-03-10' });
+    await reminders.plan({}, at('2027-03-08T12:00:00Z'));
+    await sendDue(NOW);
+    await visit(w, '2027-03-10');
+    await reminders.plan({}, at('2027-03-09T08:00:00Z'));
+    await sendDue(at('2027-03-09T08:00:05Z'));
+    expect(push.sent).toHaveLength(1);
   });
 
   it('forgets a token the service no longer knows', async () => {
@@ -438,6 +461,27 @@ describe('calendar reminders', () => {
     expect((await deliveries()).map((d) => d.occurrence)).not.toContain(END);
   });
 
+  it('are not sent for a dose of one sex while the sex is not given', async () => {
+    // Twelve on 9 March 2027: the HPV window opens with the yearly check-up.
+    const w = await baby('2015-03-09');
+    await reminders.plan({}, at('2027-03-08T12:00:00Z'));
+    expect((await planned()).map((j) => j.occurrence)).toEqual([
+      `checkups:${w.childId}:2027-03-09:START`,
+    ]);
+    const { body } = await request(t.server)
+      .get(`/v1/families/${w.familyId}/children/${w.childId}/vaccinations`)
+      .set(bearer(w.owner.token))
+      .expect(200);
+    expect(body.items).toContainEqual(
+      expect.objectContaining({ doseKey: 'UA-HPV-1', sexUnspecified: true }),
+    );
+    await t.prisma.child.update({ where: { id: w.childId }, data: { sex: 'FEMALE' } });
+    await reminders.plan({}, at('2027-03-08T12:00:00Z'));
+    expect((await planned()).map((j) => j.occurrence)).toContain(
+      `vaccines:${w.childId}:2027-03-09:START`,
+    );
+  });
+
   it('stop without consent and go away with the child', async () => {
     const w = await baby();
     await t.prisma.consent.updateMany({ data: { withdrawnAt: new Date() } });
@@ -464,7 +508,7 @@ describe('calendar reminders', () => {
       .expect(200);
     expect(body.reminders).toEqual([
       {
-        id: `visit:${id}:${soon}:1`,
+        id: `visit:${id}:${soon}`,
         kind: 'VISIT',
         childId: w.childId,
         at: expect.any(String),

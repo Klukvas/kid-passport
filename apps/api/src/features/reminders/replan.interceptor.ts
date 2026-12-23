@@ -12,7 +12,7 @@ import { describeError } from '../../core/logging/redact.js';
 import { isUnsafeMethod } from '../../core/http/request.js';
 
 /** Routes whose changes move reminders: events, calendar, children, preferences, zone, device. */
-const MOVES_REMINDERS =
+export const MOVES_REMINDERS =
   /^\/v1\/(me(\/devices\/current)?$|families(\/:familyId(\/(children|reminders|consents|leave|members|invites)\b.*)?)?$|invites\/accept$)/;
 
 /** Changes of one scope within this window share a job, so bursts do not fill the queue. */

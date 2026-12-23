@@ -6,7 +6,6 @@ import {
   childSchedule,
   currentCalendar,
   doseState,
-  MAX_VACCINE_RECORDS,
   recommendedFor,
   todayIn,
   type bulkVaccineRecordsSchema,
@@ -27,7 +26,7 @@ import { ApiError } from '../../core/http/errors.js';
 import { PrismaService, type Tx } from '../../core/prisma/prisma.service.js';
 import { type Child, type VaccineRecord as Row } from '../../generated/prisma/client.js';
 import { ConsentsService } from '../consents/consents.service.js';
-import { currentMember } from '../families/write-checks.js';
+import { assertRoom, currentMember } from '../families/write-checks.js';
 
 export interface ChildScope {
   familyId: string;
@@ -157,7 +156,7 @@ export class VaccinationsService {
     const id = randomUUID();
     const row = await this.prisma.$transaction(async (tx) => {
       const child = await this.lockForWrite(tx, scope, userId);
-      await this.assertRoom(tx, scope, 1);
+      await this.checkRoom(tx, scope, 1);
       await this.checkInput(tx, scope, userId, child, input);
       let kind: Row['kind'] = 'VACCINATION';
       const doseKey = input.doseKey ?? null;
@@ -238,7 +237,7 @@ export class VaccinationsService {
       });
       const skip = new Set(marked.map((row) => row.doseKey));
       const fresh = doseKeys.filter((key) => !skip.has(key));
-      await this.assertRoom(tx, scope, fresh.length);
+      await this.checkRoom(tx, scope, fresh.length);
       return tx.vaccineRecord.createManyAndReturn({
         data: fresh.map((doseKey) => ({
           id: randomUUID(),
@@ -274,11 +273,9 @@ export class VaccinationsService {
     return child;
   }
 
-  private async assertRoom(tx: Tx, scope: ChildScope, added: number): Promise<void> {
+  private async checkRoom(tx: Tx, scope: ChildScope, added: number): Promise<void> {
     const count = await tx.vaccineRecord.count({ where: { ...scope } });
-    if (count + added > MAX_VACCINE_RECORDS) {
-      throw new ApiError('CONFLICT', { fields: [{ path: 'records', code: 'limit_reached' }] });
-    }
+    if (added > 0) assertRoom('vaccineRecords', count + added - 1);
   }
 
   private async checkInput(

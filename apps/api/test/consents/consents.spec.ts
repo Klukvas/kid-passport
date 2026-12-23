@@ -159,7 +159,15 @@ describe('withdrawing', () => {
     const preview = await withdraw(familyId, second).expect(200);
     expect(preview.body).toEqual({
       withdrawn: false,
-      counts: { allergies: 1, medications: 0, conditions: 0, visits: 0, vaccinations: 0, bloodGroup: 0, notes: 0 },
+      counts: {
+        allergies: 1,
+        medications: 0,
+        conditions: 0,
+        visits: 0,
+        vaccinations: 0,
+        bloodGroup: 0,
+        notes: 0,
+      },
     });
     expect(await allergies(familyId)).toHaveLength(2);
 
@@ -167,7 +175,15 @@ describe('withdrawing', () => {
     expect(done.body).toEqual({
       withdrawn: true,
       erasure: 'done',
-      counts: { allergies: 1, medications: 0, conditions: 0, visits: 0, vaccinations: 0, bloodGroup: 0, notes: 0 },
+      counts: {
+        allergies: 1,
+        medications: 0,
+        conditions: 0,
+        visits: 0,
+        vaccinations: 0,
+        bloodGroup: 0,
+        notes: 0,
+      },
     });
     expect(await allergies(familyId)).toEqual([{ consentUserId: owner.userId }]);
     await withdraw(familyId, second, true).expect(404);
@@ -243,7 +259,15 @@ describe('withdrawing', () => {
     expect(withdrawal!.body).toEqual({
       withdrawn: true,
       erasure: 'done',
-      counts: { allergies: 1, medications: 0, conditions: 0, visits: 0, vaccinations: 0, bloodGroup: 0, notes: 0 },
+      counts: {
+        allergies: 1,
+        medications: 0,
+        conditions: 0,
+        visits: 0,
+        vaccinations: 0,
+        bloodGroup: 0,
+        notes: 0,
+      },
     });
     expect(await allergies(familyId)).toEqual([]);
     await expect(write(family, owner)).rejects.toMatchObject({ code: 'CONSENT_REQUIRED' });
@@ -259,7 +283,15 @@ describe('withdrawing', () => {
     expect(done.body).toEqual({
       withdrawn: true,
       erasure: 'scheduled',
-      counts: { allergies: 2, medications: 0, conditions: 0, visits: 0, vaccinations: 0, bloodGroup: 0, notes: 0 },
+      counts: {
+        allergies: 2,
+        medications: 0,
+        conditions: 0,
+        visits: 0,
+        vaccinations: 0,
+        bloodGroup: 0,
+        notes: 0,
+      },
     });
     const [notice] = await t.prisma.notice.findMany({ where: { familyId } });
     expect(notice!.params).toMatchObject({ erasure: 'scheduled' });

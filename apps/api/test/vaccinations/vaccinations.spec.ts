@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { ROW_LIMITS } from '@kp/shared';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ChildPurger } from '../../src/core/registries/registries.js';
@@ -75,7 +76,13 @@ describe('calendar of a child', () => {
     });
     expect(item(body, 'PL-TD-B3')).toMatchObject({ state: 'upcoming' });
     expect(body.recommended.length).toBeGreaterThan(0);
-    expect(Object.keys(body.recommended[0]).sort()).toEqual(['disease', 'fromAge', 'key', 'note']);
+    expect(Object.keys(body.recommended[0]).sort()).toEqual([
+      'disease',
+      'fromAge',
+      'key',
+      'needsConfirmation',
+      'note',
+    ]);
   });
 
   it('refuses a variant outside Poland and a version that does not have it', async () => {
@@ -146,6 +153,24 @@ describe('records', () => {
     const documentId = await seedDocument(w.familyId, w.childId);
     await w.post('/records', { doseKey: 'UA-MMR-1', documentId }).expect(201);
     expect(await w.rows()).toHaveLength(1);
+  });
+
+  it('stops at the common row limit', async () => {
+    const w = await setup();
+    await t.prisma.vaccineRecord.createMany({
+      data: Array.from({ length: ROW_LIMITS.vaccineRecords - 1 }, () => ({
+        id: randomUUID(),
+        familyId: w.familyId,
+        childId: w.childId,
+        consentUserId: w.owner.userId,
+        customNameEnc: new Uint8Array([1]),
+      })),
+    });
+    const refused = await w.post('/records/bulk', { doseKeys: ['UA-MMR-1', 'UA-MMR-2'] });
+    expect(refused.status).toBe(409);
+    expect(refused.body.error.fields).toEqual([{ path: 'vaccineRecords', code: 'limit_reached' }]);
+    await w.post('/records', { doseKey: 'UA-MMR-1' }).expect(201);
+    await w.post('/records', { doseKey: 'UA-MMR-2' }).expect(409);
   });
 
   it('keeps a mark whose item left the calendar among the other records', async () => {

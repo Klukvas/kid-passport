@@ -22,88 +22,439 @@
   ],
   "variants": ["base"],
   "doses": [
-    { "key": "UA-BCG-1", "disease": "tuberculosis", "dose": 1, "from": { "days": 1 } },
-    { "key": "UA-HEPB-1", "disease": "hepatitisB", "dose": 1, "from": { "months": 2 } },
-    { "key": "UA-HEPB-2", "disease": "hepatitisB", "dose": 2, "from": { "months": 4 } },
-    { "key": "UA-HEPB-3", "disease": "hepatitisB", "dose": 3, "from": { "months": 6 } },
-    { "key": "UA-HEPB-4", "disease": "hepatitisB", "dose": 4, "from": { "months": 18 } },
-    { "key": "UA-DTP-1", "disease": "dtp", "dose": 1, "from": { "months": 2 } },
-    { "key": "UA-DTP-2", "disease": "dtp", "dose": 2, "from": { "months": 4 } },
-    { "key": "UA-DTP-3", "disease": "dtp", "dose": 3, "from": { "months": 6 } },
-    { "key": "UA-DTP-4", "disease": "dtp", "dose": 4, "from": { "months": 18 } },
-    { "key": "UA-DT-6Y", "disease": "dt", "from": { "years": 6 }, "booster": 1 },
-    { "key": "UA-TD-16Y", "disease": "dt", "from": { "years": 16 }, "booster": 2 },
-    { "key": "UA-IPV-1", "disease": "polio", "dose": 1, "from": { "months": 2 } },
-    { "key": "UA-IPV-2", "disease": "polio", "dose": 2, "from": { "months": 4 } },
-    { "key": "UA-IPV-3", "disease": "polio", "dose": 3, "from": { "months": 6 } },
-    { "key": "UA-IPV-4", "disease": "polio", "dose": 4, "from": { "months": 18 } },
-    { "key": "UA-IPV-5", "disease": "polio", "dose": 5, "from": { "years": 6 } },
-    { "key": "UA-HIB-1", "disease": "hib", "dose": 1, "from": { "months": 2 } },
-    { "key": "UA-HIB-2", "disease": "hib", "dose": 2, "from": { "months": 4 } },
-    { "key": "UA-HIB-3", "disease": "hib", "dose": 3, "from": { "months": 6 } },
-    { "key": "UA-HIB-4", "disease": "hib", "dose": 4, "from": { "months": 18 } },
-    { "key": "UA-MMR-1", "disease": "mmr", "dose": 1, "from": { "months": 12 } },
-    { "key": "UA-MMR-2", "disease": "mmr", "dose": 2, "from": { "years": 4 } },
+    {
+      "key": "UA-BCG-1",
+      "disease": "tuberculosis",
+      "dose": 1,
+      "from": { "days": 1 },
+      "section": "розділ II, глава 1, пункт 1, таблиця 1",
+      "quote": "2 доби; «через 24 години від народження до виписки»",
+      "needsConfirmation": "age_interpreted",
+      "confirmReason": "Source says \"2nd day of life\"; read as birth date plus 1 day."
+    },
+    {
+      "key": "UA-HEPB-1",
+      "disease": "hepatitisB",
+      "dose": 1,
+      "from": { "months": 2 },
+      "section": "розділ II, глава 1, пункт 1, таблиця 1",
+      "quote": "2 мес"
+    },
+    {
+      "key": "UA-HEPB-2",
+      "disease": "hepatitisB",
+      "dose": 2,
+      "from": { "months": 4 },
+      "section": "розділ II, глава 1, пункт 1, таблиця 1",
+      "quote": "4 мес"
+    },
+    {
+      "key": "UA-HEPB-3",
+      "disease": "hepatitisB",
+      "dose": 3,
+      "from": { "months": 6 },
+      "section": "розділ II, глава 1, пункт 1, таблиця 1",
+      "quote": "6 мес"
+    },
+    {
+      "key": "UA-HEPB-4",
+      "disease": "hepatitisB",
+      "dose": 4,
+      "from": { "months": 18 },
+      "section": "розділ II, глава 1, пункт 1, таблиця 1",
+      "quote": "18 мес"
+    },
+    {
+      "key": "UA-DTP-1",
+      "disease": "dtp",
+      "dose": 1,
+      "from": { "months": 2 },
+      "section": "розділ II, глава 1, пункт 1, таблиця 1",
+      "quote": "2 мес"
+    },
+    {
+      "key": "UA-DTP-2",
+      "disease": "dtp",
+      "dose": 2,
+      "from": { "months": 4 },
+      "section": "розділ II, глава 1, пункт 1, таблиця 1",
+      "quote": "4 мес"
+    },
+    {
+      "key": "UA-DTP-3",
+      "disease": "dtp",
+      "dose": 3,
+      "from": { "months": 6 },
+      "section": "розділ II, глава 1, пункт 1, таблиця 1",
+      "quote": "6 мес"
+    },
+    {
+      "key": "UA-DTP-4",
+      "disease": "dtp",
+      "dose": 4,
+      "from": { "months": 18 },
+      "section": "розділ II, глава 1, пункт 1, таблиця 1",
+      "quote": "18 мес"
+    },
+    {
+      "key": "UA-DT-6Y",
+      "disease": "dt",
+      "from": { "years": 6 },
+      "booster": 1,
+      "section": "розділ II, глава 1, пункт 1, таблиця 1",
+      "quote": "6 лет"
+    },
+    {
+      "key": "UA-TD-16Y",
+      "disease": "dt",
+      "from": { "years": 16 },
+      "booster": 2,
+      "section": "розділ II, глава 1, пункт 1, таблиця 1",
+      "quote": "16 лет"
+    },
+    {
+      "key": "UA-IPV-1",
+      "disease": "polio",
+      "dose": 1,
+      "from": { "months": 2 },
+      "section": "розділ II, глава 1, пункт 1, таблиця 1",
+      "quote": "2 мес"
+    },
+    {
+      "key": "UA-IPV-2",
+      "disease": "polio",
+      "dose": 2,
+      "from": { "months": 4 },
+      "section": "розділ II, глава 1, пункт 1, таблиця 1",
+      "quote": "4 мес"
+    },
+    {
+      "key": "UA-IPV-3",
+      "disease": "polio",
+      "dose": 3,
+      "from": { "months": 6 },
+      "section": "розділ II, глава 1, пункт 1, таблиця 1",
+      "quote": "6 мес"
+    },
+    {
+      "key": "UA-IPV-4",
+      "disease": "polio",
+      "dose": 4,
+      "from": { "months": 18 },
+      "section": "розділ II, глава 1, пункт 1, таблиця 1",
+      "quote": "18 мес"
+    },
+    {
+      "key": "UA-IPV-5",
+      "disease": "polio",
+      "dose": 5,
+      "from": { "years": 6 },
+      "section": "розділ II, глава 1, пункт 1, таблиця 1",
+      "quote": "6 лет"
+    },
+    {
+      "key": "UA-HIB-1",
+      "disease": "hib",
+      "dose": 1,
+      "from": { "months": 2 },
+      "section": "розділ II, глава 1, пункт 1, таблиця 1",
+      "quote": "2 мес"
+    },
+    {
+      "key": "UA-HIB-2",
+      "disease": "hib",
+      "dose": 2,
+      "from": { "months": 4 },
+      "section": "розділ II, глава 1, пункт 1, таблиця 1",
+      "quote": "4 мес"
+    },
+    {
+      "key": "UA-HIB-3",
+      "disease": "hib",
+      "dose": 3,
+      "from": { "months": 6 },
+      "section": "розділ II, глава 1, пункт 1, таблиця 1",
+      "quote": "6 мес"
+    },
+    {
+      "key": "UA-HIB-4",
+      "disease": "hib",
+      "dose": 4,
+      "from": { "months": 18 },
+      "section": "розділ II, глава 1, пункт 1, таблиця 1",
+      "quote": "18 мес"
+    },
+    {
+      "key": "UA-MMR-1",
+      "disease": "mmr",
+      "dose": 1,
+      "from": { "months": 12 },
+      "section": "розділ II, глава 1, пункт 1, таблиця 1",
+      "quote": "12 мес"
+    },
+    {
+      "key": "UA-MMR-2",
+      "disease": "mmr",
+      "dose": 2,
+      "from": { "years": 4 },
+      "section": "розділ II, глава 1, пункт 1, таблиця 1",
+      "quote": "4 года"
+    },
     {
       "key": "UA-HPV-1",
       "disease": "hpv",
       "dose": 1,
       "from": { "years": 12 },
       "to": { "years": 14 },
-      "sex": "FEMALE"
+      "sex": "FEMALE",
+      "section": "розділ II, глава 1, пункт 1, таблиця 1",
+      "quote": "12 лет – 13 лет 11 мес 29 дней"
     }
   ],
   "checkups": [
-    { "key": "UA-CHK-2M", "disease": "doctorCheckup", "from": { "months": 2 } },
-    { "key": "UA-CHK-4M", "disease": "doctorCheckup", "from": { "months": 4 } },
-    { "key": "UA-CHK-6M", "disease": "doctorCheckup", "from": { "months": 6 } },
-    { "key": "UA-CHK-9M", "disease": "doctorCheckup", "from": { "months": 9 } },
-    { "key": "UA-CHK-12M", "disease": "doctorCheckup", "from": { "months": 12 } },
-    { "key": "UA-CHK-18M", "disease": "doctorCheckup", "from": { "months": 18 } },
-    { "key": "UA-CHK-2Y", "disease": "doctorCheckup", "from": { "years": 2 } },
-    { "key": "UA-CHK-3Y", "disease": "doctorCheckup", "from": { "years": 3 } },
-    { "key": "UA-CHK-4Y", "disease": "doctorCheckup", "from": { "years": 4 } },
-    { "key": "UA-CHK-5Y", "disease": "doctorCheckup", "from": { "years": 5 } },
-    { "key": "UA-CHK-6Y", "disease": "doctorCheckup", "from": { "years": 6 } },
-    { "key": "UA-CHK-7Y", "disease": "doctorCheckup", "from": { "years": 7 } },
-    { "key": "UA-CHK-8Y", "disease": "doctorCheckup", "from": { "years": 8 } },
-    { "key": "UA-CHK-9Y", "disease": "doctorCheckup", "from": { "years": 9 } },
-    { "key": "UA-CHK-10Y", "disease": "doctorCheckup", "from": { "years": 10 } },
-    { "key": "UA-CHK-11Y", "disease": "doctorCheckup", "from": { "years": 11 } },
-    { "key": "UA-CHK-12Y", "disease": "doctorCheckup", "from": { "years": 12 } },
-    { "key": "UA-CHK-13Y", "disease": "doctorCheckup", "from": { "years": 13 } },
-    { "key": "UA-CHK-14Y", "disease": "doctorCheckup", "from": { "years": 14 } },
-    { "key": "UA-CHK-15Y", "disease": "doctorCheckup", "from": { "years": 15 } },
-    { "key": "UA-CHK-16Y", "disease": "doctorCheckup", "from": { "years": 16 } },
-    { "key": "UA-CHK-17Y", "disease": "doctorCheckup", "from": { "years": 17 } },
-    { "key": "UA-DENT-5Y", "disease": "dentalCheckup", "from": { "years": 5 } },
-    { "key": "UA-DENT-10Y", "disease": "dentalCheckup", "from": { "years": 10 } },
-    { "key": "UA-DENT-14Y", "disease": "dentalCheckup", "from": { "years": 14 } }
+    {
+      "key": "UA-CHK-2M",
+      "disease": "doctorCheckup",
+      "from": { "months": 2 },
+      "section": "наказ МОЗ № 2003, 1936/43281",
+      "quote": "2 мес"
+    },
+    {
+      "key": "UA-CHK-4M",
+      "disease": "doctorCheckup",
+      "from": { "months": 4 },
+      "section": "наказ МОЗ № 2003, 1936/43281",
+      "quote": "4 мес"
+    },
+    {
+      "key": "UA-CHK-6M",
+      "disease": "doctorCheckup",
+      "from": { "months": 6 },
+      "section": "наказ МОЗ № 2003, 1936/43281",
+      "quote": "6 мес"
+    },
+    {
+      "key": "UA-CHK-9M",
+      "disease": "doctorCheckup",
+      "from": { "months": 9 },
+      "section": "наказ МОЗ № 2003, 1936/43281",
+      "quote": "9 мес"
+    },
+    {
+      "key": "UA-CHK-12M",
+      "disease": "doctorCheckup",
+      "from": { "months": 12 },
+      "section": "наказ МОЗ № 2003, 1936/43281",
+      "quote": "12 мес"
+    },
+    {
+      "key": "UA-CHK-18M",
+      "disease": "doctorCheckup",
+      "from": { "months": 18 },
+      "section": "наказ МОЗ № 2003, 1936/43281",
+      "quote": "18 мес"
+    },
+    {
+      "key": "UA-CHK-2Y",
+      "disease": "doctorCheckup",
+      "from": { "years": 2 },
+      "section": "наказ МОЗ № 2003, 1936/43281",
+      "quote": "2 года"
+    },
+    {
+      "key": "UA-CHK-3Y",
+      "disease": "doctorCheckup",
+      "from": { "years": 3 },
+      "section": "наказ МОЗ № 2003, 1936/43281",
+      "quote": "3 года"
+    },
+    {
+      "key": "UA-CHK-4Y",
+      "disease": "doctorCheckup",
+      "from": { "years": 4 },
+      "section": "наказ МОЗ № 2003, 1937/43282",
+      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)"
+    },
+    {
+      "key": "UA-CHK-5Y",
+      "disease": "doctorCheckup",
+      "from": { "years": 5 },
+      "section": "наказ МОЗ № 2003, 1937/43282",
+      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)"
+    },
+    {
+      "key": "UA-CHK-6Y",
+      "disease": "doctorCheckup",
+      "from": { "years": 6 },
+      "section": "наказ МОЗ № 2003, 1937/43282",
+      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)"
+    },
+    {
+      "key": "UA-CHK-7Y",
+      "disease": "doctorCheckup",
+      "from": { "years": 7 },
+      "section": "наказ МОЗ № 2003, 1937/43282",
+      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)"
+    },
+    {
+      "key": "UA-CHK-8Y",
+      "disease": "doctorCheckup",
+      "from": { "years": 8 },
+      "section": "наказ МОЗ № 2003, 1937/43282",
+      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)"
+    },
+    {
+      "key": "UA-CHK-9Y",
+      "disease": "doctorCheckup",
+      "from": { "years": 9 },
+      "section": "наказ МОЗ № 2003, 1937/43282",
+      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)"
+    },
+    {
+      "key": "UA-CHK-10Y",
+      "disease": "doctorCheckup",
+      "from": { "years": 10 },
+      "section": "наказ МОЗ № 2003, 1937/43282",
+      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)"
+    },
+    {
+      "key": "UA-CHK-11Y",
+      "disease": "doctorCheckup",
+      "from": { "years": 11 },
+      "section": "наказ МОЗ № 2003, 1937/43282",
+      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)"
+    },
+    {
+      "key": "UA-CHK-12Y",
+      "disease": "doctorCheckup",
+      "from": { "years": 12 },
+      "section": "наказ МОЗ № 2003, 1937/43282",
+      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)"
+    },
+    {
+      "key": "UA-CHK-13Y",
+      "disease": "doctorCheckup",
+      "from": { "years": 13 },
+      "section": "наказ МОЗ № 2003, 1937/43282",
+      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)"
+    },
+    {
+      "key": "UA-CHK-14Y",
+      "disease": "doctorCheckup",
+      "from": { "years": 14 },
+      "section": "наказ МОЗ № 2003, 1937/43282",
+      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)"
+    },
+    {
+      "key": "UA-CHK-15Y",
+      "disease": "doctorCheckup",
+      "from": { "years": 15 },
+      "section": "наказ МОЗ № 2003, 1937/43282",
+      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)"
+    },
+    {
+      "key": "UA-CHK-16Y",
+      "disease": "doctorCheckup",
+      "from": { "years": 16 },
+      "section": "наказ МОЗ № 2003, 1937/43282",
+      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)"
+    },
+    {
+      "key": "UA-CHK-17Y",
+      "disease": "doctorCheckup",
+      "from": { "years": 17 },
+      "section": "наказ МОЗ № 2003, 1937/43282",
+      "quote": "«Медичні огляди дітей проводяться щороку» (4–17 лет)"
+    },
+    {
+      "key": "UA-DENT-5Y",
+      "disease": "dentalCheckup",
+      "from": { "years": 5 },
+      "section": "наказ МОЗ № 2003, 1937/43282",
+      "quote": "5 лет"
+    },
+    {
+      "key": "UA-DENT-10Y",
+      "disease": "dentalCheckup",
+      "from": { "years": 10 },
+      "section": "наказ МОЗ № 2003, 1937/43282",
+      "quote": "10 лет"
+    },
+    {
+      "key": "UA-DENT-14Y",
+      "disease": "dentalCheckup",
+      "from": { "years": 14 },
+      "section": "наказ МОЗ № 2003, 1937/43282",
+      "quote": "14 лет"
+    }
   ],
   "recommended": [
     {
       "key": "UA-REC-PCV",
       "disease": "pneumococcus",
       "fromAge": { "weeks": 6 },
-      "note": "depends_on_product"
+      "note": "depends_on_product",
+      "section": "таблиця 2",
+      "quote": "6 нед"
     },
     {
       "key": "UA-REC-ROTA",
       "disease": "rotavirus",
       "fromAge": { "weeks": 6 },
-      "note": "depends_on_product"
+      "note": "depends_on_product",
+      "section": "таблиця 2",
+      "quote": "6 нед"
     },
     {
       "key": "UA-REC-MEN",
       "disease": "meningococcus",
       "fromAge": null,
-      "note": "depends_on_product"
+      "note": "depends_on_product",
+      "section": "таблиця 2",
+      "quote": "по инструкции"
     },
-    { "key": "UA-REC-VAR", "disease": "varicella", "fromAge": { "months": 9 } },
-    { "key": "UA-REC-FLU", "disease": "influenza", "fromAge": { "months": 6 }, "note": "yearly" },
-    { "key": "UA-REC-HEPA", "disease": "hepatitisA", "fromAge": { "months": 12 } },
-    { "key": "UA-REC-TBE", "disease": "tbe", "fromAge": { "months": 12 } },
-    { "key": "UA-REC-HPV", "disease": "hpv", "fromAge": { "years": 9 } },
-    { "key": "UA-REC-PERT", "disease": "pertussis", "fromAge": { "years": 6 } }
+    {
+      "key": "UA-REC-VAR",
+      "disease": "varicella",
+      "fromAge": { "months": 9 },
+      "section": "таблиця 2",
+      "quote": "9 мес"
+    },
+    {
+      "key": "UA-REC-FLU",
+      "disease": "influenza",
+      "fromAge": { "months": 6 },
+      "note": "yearly",
+      "section": "таблиця 2",
+      "quote": "6 мес"
+    },
+    {
+      "key": "UA-REC-HEPA",
+      "disease": "hepatitisA",
+      "fromAge": { "months": 12 },
+      "section": "таблиця 2",
+      "quote": "12 мес"
+    },
+    {
+      "key": "UA-REC-TBE",
+      "disease": "tbe",
+      "fromAge": { "months": 12 },
+      "section": "таблиця 2",
+      "quote": "12 мес"
+    },
+    {
+      "key": "UA-REC-HPV",
+      "disease": "hpv",
+      "fromAge": { "years": 9 },
+      "section": "таблиця 2",
+      "quote": "9 лет"
+    },
+    {
+      "key": "UA-REC-PERT",
+      "disease": "pertussis",
+      "fromAge": { "years": 6 },
+      "section": "таблиця 2",
+      "quote": "6 и 16 лет"
+    }
   ]
 }

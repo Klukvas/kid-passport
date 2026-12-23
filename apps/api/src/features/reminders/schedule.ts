@@ -42,10 +42,29 @@ export interface Reminder {
   /** The visit date, or the first or last day of the window. */
   date: PlainDateString;
   due: Date;
+  /** Other occurrences that stand for the same event. */
+  aliases: string[];
   /** Nothing is sent from this moment on. */
   deadline: Date;
   doses: { doseKey: string; stage: ReminderStage }[];
 }
+
+/** Zone arithmetic is the costly part of planning, and families share dates and zones. */
+const instants = new Map<string, number>();
+const INSTANTS_KEPT = 50_000;
+
+function instantOf(date: PlainDateString, time: string, timezone: string): Date {
+  const key = `${date}|${time}|${timezone}`;
+  let value = instants.get(key);
+  if (value === undefined) {
+    if (instants.size >= INSTANTS_KEPT) instants.clear();
+    value = localToInstant(date, time, timezone).getTime();
+    instants.set(key, value);
+  }
+  return new Date(value);
+}
+
+const horizon = (now: Date) => new Date(now.getTime() - GRACE_MS);
 
 export const doseMark = (childId: string, doseKey: string, stage: ReminderStage) =>
   `${childId}|${doseKey}|${stage}`;
@@ -53,7 +72,7 @@ export const doseMark = (childId: string, doseKey: string, stage: ReminderStage)
 function visitReminders(child: ChildEvents, recipient: Recipient, now: Date): Reminder[] {
   const { timezone, reminderTime } = recipient;
   const { leadDays } = recipient.preferences.VISIT;
-  const at = (date: PlainDateString, time: string) => localToInstant(date, time, timezone);
+  const at = (date: PlainDateString, time: string) => instantOf(date, time, timezone);
   const visitDays = new Set(child.visits.map((visit) => visit.visitOn));
   const events = child.visits.flatMap((visit) => [
     { entity: 'visit', id: visit.id, date: visit.visitOn, time: visit.visitTime },
@@ -75,9 +94,18 @@ function visitReminders(child: ChildEvents, recipient: Recipient, now: Date): Re
     let due = at(addToDate(date, { days: -leadDays }), reminderTime);
     // No lead and a visit earlier in the day than the reminder time: the day before.
     if (due >= deadline) due = at(addToDate(date, { days: -1 }), reminderTime);
+    // A visit that was announced as the next visit of an earlier one is the same event.
+    const aliases =
+      entity === 'visit'
+        ? child.visits
+            .filter((other) => other.nextVisitOn === date)
+            .map((other) => `next-visit:${other.id}:${date}`)
+        : [];
     return [
       {
-        occurrence: `${entity}:${id}:${date}:${leadDays}`,
+        // Without the lead: changing the preference must not announce a visit twice.
+        occurrence: `${entity}:${id}:${date}`,
+        aliases,
         kind: 'VISIT',
         childId: child.childId,
         date,
@@ -99,22 +127,26 @@ function calendarReminders(
   recipient: Recipient,
   now: Date,
   told: ReadonlySet<string>,
+  lookahead: PlainDateString,
 ): Reminder[] {
   const { timezone, reminderTime, preferences } = recipient;
-  const at = (date: PlainDateString, time = reminderTime) => localToInstant(date, time, timezone);
-  const horizon = new Date(now.getTime() - GRACE_MS);
+  const past = todayIn(timezone, horizon(now));
+  const at = (date: PlainDateString, time = reminderTime) => instantOf(date, time, timezone);
   /** The first reminder time on or after `date` that has not gone by. */
   const nextSlot = (date: PlainDateString) => {
-    const today = todayIn(timezone, horizon);
-    let day = date > today ? date : today;
-    while (at(day) <= horizon) day = addToDate(day, { days: 1 });
+    let day = date > past ? date : past;
+    while (at(day) <= horizon(now)) day = addToDate(day, { days: 1 });
     return at(day);
   };
 
   const groups = new Map<string, Reminder>();
   for (const item of child.items) {
     if (!item.remind || !item.from || !preferences[item.kind].enabled) continue;
+    // Shown in the list, but a notification would guess the sex.
+    if (item.sexUnspecified) continue;
     const end = windowEnd({ from: item.from, until: item.until });
+    // Cheap comparisons first: zone arithmetic for every item of every child adds up.
+    if (item.from > lookahead || end < past) continue;
     const deadline = at(end, '00:00');
     if (deadline <= now) continue;
     const before = item.until && addToDate(item.until, { days: -END_LEAD_DAYS });
@@ -130,6 +162,7 @@ function calendarReminders(
         date,
         due,
         deadline,
+        aliases: [],
         doses: [],
       };
       if (due < group.due) group.due = due;
@@ -146,15 +179,19 @@ function calendarReminders(
   return [...groups.values()];
 }
 
-/** Everything that still has to reach this person about one child, the past left out. */
+/**
+ * Everything that still has to reach this person about one child, the past left out. Calendar
+ * windows that open after `lookahead` are not looked at.
+ */
 export function remindersFor(
   child: ChildEvents,
   recipient: Recipient,
   now: Date,
   told: ReadonlySet<string>,
+  lookahead: PlainDateString,
 ): Reminder[] {
   return [
     ...(recipient.preferences.VISIT.enabled ? visitReminders(child, recipient, now) : []),
-    ...calendarReminders(child, recipient, now, told),
+    ...calendarReminders(child, recipient, now, told, lookahead),
   ].sort((a, b) => a.due.getTime() - b.due.getTime() || a.occurrence.localeCompare(b.occurrence));
 }
