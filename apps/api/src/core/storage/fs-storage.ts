@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { createReadStream, createWriteStream } from 'node:fs';
+import { createWriteStream } from 'node:fs';
 import { mkdir, open, rename, rm, stat } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { type Readable } from 'node:stream';
@@ -23,10 +23,9 @@ export class FsStorage implements Storage {
   }
 
   async get(key: string): Promise<Readable> {
-    // Opening first makes a missing object fail here and not in the middle of a response.
+    // A missing object fails here, and a later delete does not break a response under way.
     const handle = await open(this.path(key), 'r');
-    await handle.close();
-    return createReadStream(this.path(key));
+    return handle.createReadStream();
   }
 
   async size(key: string): Promise<number | null> {

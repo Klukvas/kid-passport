@@ -22,7 +22,9 @@ export const TICK_MS = 10_000;
 export const LEASE_MS = 2 * 60_000;
 export const RENEW_MS = 30_000;
 export const MAX_ATTEMPTS = 8;
-const BATCH = 10;
+export const MAX_RUN_MS = 10 * 60_000;
+export const CONCURRENCY = 10;
+export const SHUTDOWN_MS = 10_000;
 
 const PERIOD_MS: Record<Period, number> = {
   quarterHour: 15 * 60_000,
@@ -40,6 +42,10 @@ export interface ClaimedJob {
 
 type Handle = (payload: unknown, context: JobContext) => Promise<void>;
 
+class JobTimeoutError extends Error {
+  override readonly name = 'JobTimeoutError';
+}
+
 /** 30 s, 2 min, 8 min, ... capped at 6 hours. */
 export const retryDelayMs = (attempts: number) =>
   Math.min(30_000 * 4 ** (attempts - 1), 6 * 3_600_000);
@@ -47,9 +53,17 @@ export const retryDelayMs = (attempts: number) =>
 @Injectable()
 export class JobRunner implements OnApplicationBootstrap, BeforeApplicationShutdown {
   private readonly logger = new Logger('Jobs');
-  private readonly handlers = new Map<string, { handle: Handle; every?: Period }>();
+  private readonly handlers = new Map<
+    string,
+    Omit<JobHandlerOptions, 'kind'> & { handle: Handle }
+  >();
   private timer?: NodeJS.Timeout;
-  private running?: Promise<unknown>;
+  private polling?: Promise<void>;
+  /** Runs in progress and how to give each of them up. */
+  private readonly active = new Map<Promise<void>, () => void>();
+  /** The last claim left work behind, so a free slot is filled without waiting for the timer. */
+  private backlog = false;
+  shutdownMs = SHUTDOWN_MS;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -71,29 +85,39 @@ export class JobRunner implements OnApplicationBootstrap, BeforeApplicationShutd
         if (options) this.register(options, method.bind(instance));
       }
     }
-    if (this.env.workerEnabled) {
-      // The first tick runs at once: periods missed during downtime are caught up.
-      this.loop();
-      this.timer = setInterval(() => this.loop(), TICK_MS);
-    }
+    if (this.env.workerEnabled) this.start();
   }
 
+  start(everyMs = TICK_MS): void {
+    this.timer = setInterval(() => this.loop(), everyMs);
+    // The first poll runs at once: periods missed during downtime are caught up.
+    this.loop();
+  }
+
+  /** Waits a limited time for running jobs; the rest are retried when their lease expires. */
   async beforeApplicationShutdown(): Promise<void> {
     clearInterval(this.timer);
-    await this.running;
+    this.timer = undefined;
+    this.backlog = false;
+    let deadline: NodeJS.Timeout | undefined;
+    await Promise.race([
+      Promise.resolve(this.polling).then(() => Promise.allSettled(this.active.keys())),
+      new Promise((resolve) => (deadline = setTimeout(resolve, this.shutdownMs))),
+    ]);
+    clearTimeout(deadline);
+    for (const abandon of this.active.values()) abandon();
   }
 
-  register({ kind, every }: JobHandlerOptions, handle: Handle): void {
+  register({ kind, ...options }: JobHandlerOptions, handle: Handle): void {
     if (this.handlers.has(kind)) throw new Error(`two handlers for job kind "${kind}"`);
-    this.handlers.set(kind, { handle, every });
+    this.handlers.set(kind, { ...options, handle });
   }
 
+  /** One poll that also waits for the jobs it started. */
   async tick(now = new Date()): Promise<number> {
-    await this.schedulePeriodic(now);
-    await this.buryExhausted(now);
-    const claimed = await this.claim(now);
-    await Promise.all(claimed.map((job) => this.run(job)));
-    return claimed.length;
+    const started = await this.poll(now);
+    await Promise.allSettled(started);
+    return started.length;
   }
 
   async schedulePeriodic(now: Date): Promise<void> {
@@ -115,7 +139,7 @@ export class JobRunner implements OnApplicationBootstrap, BeforeApplicationShutd
   }
 
   /** Only kinds with a handler: the others wait for the code that knows them. */
-  async claim(now = new Date(), limit = BATCH): Promise<ClaimedJob[]> {
+  async claim(now = new Date(), limit = CONCURRENCY): Promise<ClaimedJob[]> {
     const kinds = [...this.handlers.keys()];
     if (kinds.length === 0) return [];
     return this.prisma.$queryRaw<ClaimedJob[]>`
@@ -168,33 +192,80 @@ export class JobRunner implements OnApplicationBootstrap, BeforeApplicationShutd
   async run(job: ClaimedJob, renewEveryMs = RENEW_MS): Promise<void> {
     const registered = this.handlers.get(job.kind);
     if (!registered) return;
-    const lease = new AbortController();
+    const abort = new AbortController();
     const heartbeat = setInterval(() => {
       this.renew(job).then(
-        (held) => held || lease.abort(),
+        (held) => held || abort.abort(),
         (error: unknown) => this.logger.error(describeError(error)),
       );
     }, renewEveryMs);
-    try {
-      await registered.handle(job.payload, {
-        id: job.id,
-        attempt: job.attempts,
-        signal: lease.signal,
-      });
-      await this.complete(job);
-    } catch (error) {
-      this.logger.error(`job ${job.kind} ${job.id}: ${describeError(error)}`);
-      captureError(error, { jobKind: job.kind });
-      await this.fail(job, error);
-    } finally {
+    let timer: NodeJS.Timeout | undefined;
+    let abandoned = false;
+    const stopped = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        abort.abort();
+        reject(new JobTimeoutError());
+      }, registered.maxMs ?? MAX_RUN_MS);
+    });
+    const release = () => {
       clearInterval(heartbeat);
+      clearTimeout(timer);
+    };
+    const context = { id: job.id, attempt: job.attempts, signal: abort.signal };
+    const done = (async () => {
+      try {
+        // A handler that ignores the signal keeps running, but no longer holds a slot.
+        await Promise.race([registered.handle(job.payload, context), stopped]);
+        if (!abandoned) await this.complete(job);
+      } catch (error) {
+        if (abandoned) return;
+        this.logger.error(`job ${job.kind} ${job.id}: ${describeError(error)}`);
+        captureError(error, { jobKind: job.kind });
+        await this.fail(job, error);
+      } finally {
+        release();
+      }
+    })();
+    this.active.set(done, () => {
+      abandoned = true;
+      abort.abort();
+      release();
+    });
+    try {
+      await done;
+    } finally {
+      this.active.delete(done);
+      if (this.backlog) this.loop();
     }
   }
 
+  /** Claims what fits into the free slots and starts it, without waiting for the jobs. */
+  private async poll(now: Date): Promise<Promise<void>[]> {
+    this.backlog = false;
+    await this.schedulePeriodic(now);
+    await this.buryExhausted(now);
+    const free = CONCURRENCY - this.active.size;
+    const claimed = free > 0 ? await this.claim(now, free) : [];
+    this.backlog = claimed.length === free;
+    return claimed.map((job) => {
+      const run = this.run(job);
+      // The lease brings the job back if even its failure could not be stored.
+      run.catch((error: unknown) => this.logger.error(describeError(error)));
+      return run;
+    });
+  }
+
   private loop(): void {
-    if (this.running) return;
-    this.running = this.tick()
-      .catch((error: unknown) => this.logger.error(describeError(error)))
-      .finally(() => (this.running = undefined));
+    if (this.polling || !this.timer) return;
+    this.polling = this.poll(new Date())
+      .then(
+        () => undefined,
+        (error: unknown) => this.logger.error(describeError(error)),
+      )
+      .finally(() => {
+        this.polling = undefined;
+        // Every claimed job may already have finished.
+        if (this.backlog && this.active.size < CONCURRENCY) this.loop();
+      });
   }
 }

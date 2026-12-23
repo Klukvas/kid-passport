@@ -29,8 +29,9 @@ export class SessionAuth {
 
   private async session(token: string, kind: AuthContext['kind']): Promise<AuthContext> {
     const now = new Date();
+    const accessHash = hashToken(token);
     const session = await this.prisma.session.findUnique({
-      where: { accessHash: hashToken(token) },
+      where: { accessHash },
       include: {
         user: { select: { purgingAt: true } },
         refreshTokens: {
@@ -49,10 +50,17 @@ export class SessionAuth {
     }
     // First use of this access token confirms the refresh token issued with it.
     if (session.refreshTokens.length > 0) {
-      await this.prisma.refreshToken.updateMany({
-        where: { sessionId: session.id, confirmedAt: null, supersededAt: null },
-        data: { confirmedAt: now },
-      });
+      const ids = session.refreshTokens.map((refreshToken) => refreshToken.id);
+      // A rotation may have run since the read. FOR SHARE waits for it, and the hash then no
+      // longer matches: its new token stays unconfirmed until its own access token is used.
+      await this.prisma.$executeRaw`
+        WITH current AS (
+          SELECT id FROM sessions
+          WHERE id = ${session.id}::uuid AND "accessHash" = ${accessHash} FOR SHARE
+        )
+        UPDATE refresh_tokens AS r SET "confirmedAt" = ${now} FROM current
+        WHERE r."sessionId" = current.id AND r.id = ANY(${ids}::uuid[])
+          AND r."confirmedAt" IS NULL AND r."supersededAt" IS NULL`;
     }
     if (now.getTime() - session.lastSeenAt.getTime() > LAST_SEEN_STEP_MS) {
       await this.prisma.session.updateMany({

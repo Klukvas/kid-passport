@@ -1,9 +1,13 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { Readable } from 'node:stream';
 import { buffer } from 'node:stream/consumers';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { loadEnv } from '../../src/core/config/env.js';
-import { FamilyCipher, FamilyCryptoService } from '../../src/core/crypto/family-crypto.service.js';
+import {
+  DEK_TTL_MS,
+  FamilyCipher,
+  FamilyCryptoService,
+} from '../../src/core/crypto/family-crypto.service.js';
 import { DecryptionError } from '../../src/core/crypto/field-crypto.js';
 import { CHUNK_SIZE, cipherSizeOf } from '../../src/core/crypto/file-stream.js';
 import { PrismaService } from '../../src/core/prisma/prisma.service.js';
@@ -195,5 +199,55 @@ describe('family keys', () => {
       data: { familyId: b, masterKeyId: row.masterKeyId, wrappedDek: row.wrappedDek },
     });
     await expect(crypto.forFamily(b)).rejects.toThrow(DecryptionError);
+  });
+});
+
+describe('data key cache', () => {
+  let prisma: PrismaService;
+  let crypto: FamilyCryptoService;
+
+  beforeAll(async () => {
+    const env = loadEnv(testVariables(await createTestDatabase()));
+    prisma = new PrismaService(env);
+    crypto = new FamilyCryptoService(prisma, env);
+  });
+  afterAll(() => prisma.$disconnect());
+
+  it('keeps no key that was read inside a transaction that rolled back', async () => {
+    const family = await createFamily(prisma);
+    await expect(
+      prisma.$transaction(async (tx) => {
+        await crypto.createKey(family, tx);
+        await crypto.forFamily(family, tx);
+        throw new Error('rolled back');
+      }),
+    ).rejects.toThrow('rolled back');
+    await expect(crypto.forFamily(family)).rejects.toThrow();
+  });
+
+  it('keeps no key that was destroyed while it was being read', async () => {
+    const family = await createFamily(prisma);
+    await crypto.createKey(family);
+    const find = prisma.familyKey.findUniqueOrThrow.bind(prisma.familyKey);
+    const spy = vi.spyOn(prisma.familyKey, 'findUniqueOrThrow').mockImplementationOnce((async (
+      args: Parameters<typeof find>[0],
+    ) => {
+      const row = await find(args);
+      await crypto.destroyKey(family);
+      return row;
+    }) as never);
+    await crypto.forFamily(family);
+    spy.mockRestore();
+    await expect(crypto.forFamily(family)).rejects.toThrow();
+  });
+
+  it('drops expired keys without waiting for another request for them', async () => {
+    const family = await createFamily(prisma);
+    await crypto.createKey(family);
+    await crypto.forFamily(family);
+    crypto.sweep();
+    expect(crypto.cachedKeys).toBe(1);
+    crypto.sweep(Date.now() + DEK_TTL_MS);
+    expect(crypto.cachedKeys).toBe(0);
   });
 });

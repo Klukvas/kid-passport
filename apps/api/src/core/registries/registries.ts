@@ -30,13 +30,12 @@ export interface EndedMembership {
 @Injectable()
 export class MembershipEnded extends Hooks<EndedMembership> {}
 
-export interface ErasureScope {
+/** A second parent erases what they created (`consentUserId`); the owner erases everything. */
+export type ErasureScope = {
   familyId: string;
-  /** A second parent erases what they created; absent for the owner, who erases everything. */
-  consentUserId?: string;
   /** Only rows created before this moment. */
   createdBefore?: Date;
-}
+} & ({ all: true; consentUserId?: never } | { consentUserId: string; all?: never });
 
 export interface Eraser {
   kind: ConsentKind;
@@ -55,14 +54,20 @@ export class ConsentEraser {
   }
 
   count(db: Db, kind: ConsentKind, scope: ErasureScope) {
-    return this.collect(kind, (eraser) => eraser.count(db, scope));
+    return this.collect(kind, scope, (eraser) => eraser.count(db, scope));
   }
 
   erase(tx: Tx, kind: ConsentKind, scope: ErasureScope) {
-    return this.collect(kind, (eraser) => eraser.erase(tx, scope));
+    return this.collect(kind, scope, (eraser) => eraser.erase(tx, scope));
   }
 
-  private async collect(kind: ConsentKind, apply: (eraser: Eraser) => Promise<number>) {
+  private async collect(
+    kind: ConsentKind,
+    scope: ErasureScope,
+    apply: (eraser: Eraser) => Promise<number>,
+  ) {
+    // A user id that turned out undefined must never widen the erasure to the whole family.
+    if (scope.all !== true && !scope.consentUserId) throw new Error('erasure scope is missing');
     const counts: Record<string, number> = {};
     for (const eraser of this.erasers.filter((e) => e.kind === kind)) {
       counts[eraser.section] = (counts[eraser.section] ?? 0) + (await apply(eraser));

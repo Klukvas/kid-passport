@@ -1,3 +1,4 @@
+import { isIP } from 'node:net';
 import { z } from 'zod';
 
 export const ENV = Symbol('ENV');
@@ -12,7 +13,7 @@ const rawSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']),
   PORT: z.coerce.number().int().min(0).max(65535).default(3001),
   WORKER_ENABLED: flag,
-  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
+  TRUSTED_PROXIES: optional,
   DATABASE_URL: z.string(),
   MASTER_KEYS: z.string(),
   MASTER_KEY_ACTIVE: z.string(),
@@ -69,6 +70,8 @@ export type Env = Omit<Raw, 'MASTER_KEYS' | 'MASTER_KEY_ACTIVE' | 'APP_HMAC_KEY'
   masterKeys: MasterKeys;
   appHmacKey: Buffer;
   workerEnabled: boolean;
+  /** Addresses and CIDRs whose X-Forwarded-For entries are believed. */
+  trustedProxies: readonly string[];
   billingSandboxUserIds: readonly string[];
   mailProvider: 'fake' | 'resend' | 'disabled';
   pushProvider: 'fake' | 'expo' | 'disabled';
@@ -89,9 +92,27 @@ export class EnvError extends Error {
 const SAMPLE_SECRET =
   /change.?me|example|sample|dummy|fake|placeholder|your[-_]|secret123|password/i;
 
-/** Keys copied from documentation or typed by hand: one repeated byte, or plain readable text. */
+/**
+ * Keys copied from documentation or typed by hand: few distinct bytes, plain readable text,
+ * a counting sequence or a short block repeated.
+ */
 function isSampleKey(key: Buffer): boolean {
-  return new Set(key).size < 8 || key.every((byte) => byte >= 0x20 && byte < 0x7f);
+  const step = key[1]! - key[0]!;
+  const sequential = key.every((byte, i) => i === 0 || ((byte - key[i - 1]! - step) & 0xff) === 0);
+  const repeated = Array.from({ length: key.length / 2 }, (_, i) => i + 1).some((period) =>
+    key.every((byte, i) => byte === key[i % period]),
+  );
+  const readable = key.every((byte) => byte >= 0x20 && byte < 0x7f);
+  return new Set(key).size < 8 || readable || sequential || repeated;
+}
+
+/** A whole address or an address with a prefix length; "trust everyone" (/0) is refused. */
+function isProxyAddress(entry: string): boolean {
+  const [address, prefix, ...rest] = entry.split('/');
+  const family = isIP(address!);
+  if (!family || rest.length > 0) return false;
+  if (prefix === undefined) return true;
+  return /^\d{1,3}$/.test(prefix) && +prefix > 0 && +prefix <= (family === 4 ? 32 : 128);
 }
 
 function decodeKey(value: string): Buffer | null {
@@ -137,6 +158,15 @@ export function loadEnv(source: Record<string, string | undefined>): Env {
   const appHmacKey = decodeKey(raw.APP_HMAC_KEY) ?? Buffer.alloc(0);
   if (appHmacKey.length < 32) problems.push('APP_HMAC_KEY: at least 32 bytes in base64');
   else if (production && isSampleKey(appHmacKey)) problems.push('APP_HMAC_KEY: sample value');
+  if (production && [...byId.values()].some((key) => key.equals(appHmacKey.subarray(0, 32)))) {
+    problems.push('APP_HMAC_KEY: must differ from every master key');
+  }
+
+  const proxies = (raw.TRUSTED_PROXIES ?? 'none').trim();
+  const trustedProxies = proxies === 'none' ? [] : proxies.split(',').map((entry) => entry.trim());
+  if (!trustedProxies.every(isProxyAddress)) {
+    problems.push('TRUSTED_PROXIES: expected addresses or CIDRs, or "none"');
+  }
 
   const env: Env = {
     ...raw,
@@ -145,6 +175,7 @@ export function loadEnv(source: Record<string, string | undefined>): Env {
     workerEnabled: raw.WORKER_ENABLED
       ? raw.WORKER_ENABLED === 'true' || raw.WORKER_ENABLED === '1'
       : raw.NODE_ENV !== 'test',
+    trustedProxies,
     billingSandboxUserIds: (raw.BILLING_SANDBOX_USER_IDS ?? '')
       .split(',')
       .map((id) => id.trim().toLowerCase())
@@ -181,7 +212,7 @@ export function loadEnv(source: Record<string, string | undefined>): Env {
   }
 
   if (production) {
-    need('PUBLIC_WEB_URL');
+    need('PUBLIC_WEB_URL', 'TRUSTED_PROXIES');
     if (raw.PUBLIC_WEB_URL && !raw.PUBLIC_WEB_URL.startsWith('https://')) {
       problems.push('PUBLIC_WEB_URL: https required');
     }

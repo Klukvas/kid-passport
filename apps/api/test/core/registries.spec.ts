@@ -6,6 +6,7 @@ import {
   ConsentEraser,
   MembershipEnded,
   type Eraser,
+  type ErasureScope,
 } from '../../src/core/registries/registries.js';
 import { startApp, type TestApp } from '../helpers/app.js';
 import { createFamily } from '../helpers/factories.js';
@@ -113,6 +114,18 @@ describe('ConsentEraser', () => {
       expect(await registry.erase(tx, 'HEALTH_DATA', scope())).toEqual(expected);
     });
     expect(await traces('erase')).toEqual(['erase-allergies', 'erase-visits']);
+  });
+
+  it('takes the whole family only when the scope says so', async () => {
+    const registry = setup('scope');
+    for (const missing of [{ familyId: family }, { familyId: family, consentUserId: undefined }]) {
+      await expect(
+        registry.count(t.prisma, 'HEALTH_DATA', missing as unknown as ErasureScope),
+      ).rejects.toThrow(/scope/);
+    }
+    expect(await registry.count(t.prisma, 'DOCUMENTS', { familyId: family, all: true })).toEqual({
+      documents: 4,
+    });
   });
 
   it('rolls back the withdrawal when one eraser fails', async () => {

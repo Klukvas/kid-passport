@@ -14,11 +14,16 @@ export interface RateLimit {
 
 export interface RateLimitState {
   allowed: boolean;
+  /** Accepted attempts in the window; `limit + 1` for a refused one. */
   count: number;
+  /** Zero while another attempt would be accepted at once. */
   retryAfterSeconds: number;
 }
 
-/** Fixed windows in Postgres. The client IP is `request.ip` (see TRUST_PROXY_HOPS). */
+/**
+ * Sliding windows in Postgres; a limit of 1 is a cooldown since the last accepted attempt.
+ * Refused attempts do not extend the wait. The client IP is `request.ip` (see TRUSTED_PROXIES).
+ */
 @Injectable()
 export class RateLimiter {
   constructor(
@@ -26,23 +31,31 @@ export class RateLimiter {
     private readonly hmac: AppHmac,
   ) {}
 
-  /** Counts one attempt, refused ones included. */
   async hit(rule: RateLimit, now = new Date()): Promise<RateLimitState> {
     const size = rule.windowSeconds * 1000;
-    const start = Math.floor(now.getTime() / size) * size;
-    const key = Buffer.from(this.hmac.mac('rate-limit', rule.action, rule.subject)).toString(
-      'base64',
-    );
-    const [row] = await this.prisma.$queryRaw<{ count: number }[]>`
-      INSERT INTO rate_limit_buckets (key, "windowStart", count, "expiresAt")
-      VALUES (${key}, ${new Date(start)}, 1, ${new Date(start + size)})
-      ON CONFLICT (key, "windowStart") DO UPDATE SET count = rate_limit_buckets.count + 1
-      RETURNING count`;
-    const count = row!.count;
+    const since = new Date(now.getTime() - size);
+    const mac = this.hmac.mac('rate-limit', rule.action, String(rule.windowSeconds), rule.subject);
+    const key = Buffer.from(mac).toString('base64');
+    // One statement: the row lock of the upsert orders concurrent attempts.
+    const [row] = await this.prisma.$queryRaw<{ allowed: boolean; hits: Date[] }[]>`
+      INSERT INTO rate_limit_buckets AS b (key, hits, allowed, "expiresAt")
+      VALUES (${key}, ARRAY[${now}::timestamptz], true, ${new Date(now.getTime() + size)})
+      ON CONFLICT (key) DO UPDATE SET (hits, allowed, "expiresAt") = (
+        SELECT CASE WHEN count(*) < ${rule.limit}::int
+                 THEN array_append(array_agg(h ORDER BY h), ${now}::timestamptz)
+                 ELSE array_agg(h ORDER BY h) END,
+               count(*) < ${rule.limit}::int,
+               GREATEST(max(h), ${now}::timestamptz) + make_interval(secs => ${rule.windowSeconds}::int)
+        FROM unnest(b.hits) AS h WHERE h > ${since}::timestamptz)
+      RETURNING allowed, hits`;
+    const { allowed, hits } = row!;
+    const blocking = hits[hits.length - rule.limit];
     return {
-      allowed: count <= rule.limit,
-      count,
-      retryAfterSeconds: Math.ceil((start + size - now.getTime()) / 1000),
+      allowed,
+      count: allowed ? hits.length : rule.limit + 1,
+      retryAfterSeconds: blocking
+        ? Math.ceil((blocking.getTime() + size - now.getTime()) / 1000)
+        : 0,
     };
   }
 
