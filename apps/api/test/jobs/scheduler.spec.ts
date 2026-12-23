@@ -179,9 +179,9 @@ describe('jobs', () => {
     await runner.tick(at('10:55:00'));
     // Down until the afternoon: the current period runs at start, past ones are not replayed.
     await runner.tick(at('14:20:00'));
-    const keys = (await t.prisma.job.findMany({ orderBy: { dedupeKey: 'asc' } })).map(
-      (j) => j.dedupeKey,
-    );
+    const keys = (
+      await t.prisma.job.findMany({ where: { kind: 'test.hourly' }, orderBy: { dedupeKey: 'asc' } })
+    ).map((j) => j.dedupeKey);
     expect(keys).toEqual([
       'test.hourly:2026-12-23T10:00:00.000Z',
       'test.hourly:2026-12-23T14:00:00.000Z',

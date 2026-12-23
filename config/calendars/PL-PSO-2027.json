@@ -1,0 +1,368 @@
+{
+  "id": "PL-PSO-2027",
+  "country": "PL",
+  "validFrom": "2027-01-01",
+  "validTo": null,
+  "sources": [
+    {
+      "name": "Program Szczepień Ochronnych, Komunikat GIS z 28.10.2026, Dz. Urz. Min. Zdr. 2026 poz. 77",
+      "url": "https://www.gov.pl/attachment/90ca02b3-dcf8-400a-bb9e-3cf2b7ff9132",
+      "version": "PSO 2027"
+    },
+    {
+      "name": "Rozporządzenie MZ z 24.09.2013 (świadczenia gwarantowane POZ), zał. 1 cz. III",
+      "url": "https://api.sejm.gov.pl/eli/acts/DU/2023/1427/text.pdf",
+      "version": "t.j. Dz.U. 2023 poz. 1427; zm. 2023 poz. 2226 i 2806, 2025 poz. 584"
+    }
+  ],
+  "variants": ["base", "5w1", "6w1"],
+  "doses": [
+    {
+      "key": "PL-BCG-1",
+      "disease": "tuberculosis",
+      "dose": 1,
+      "from": { "days": 0 },
+      "note": "until_discharge"
+    },
+    {
+      "key": "PL-HBV-1",
+      "disease": "hepatitisB",
+      "dose": 1,
+      "from": { "days": 0 },
+      "note": "until_discharge"
+    },
+    {
+      "key": "PL-HBV-2",
+      "disease": "hepatitisB",
+      "dose": 2,
+      "from": { "weeks": 6 },
+      "to": { "months": 2 },
+      "variants": ["base", "5w1"]
+    },
+    {
+      "key": "PL-HBV-3",
+      "disease": "hepatitisB",
+      "dose": 3,
+      "from": { "months": 6 },
+      "to": { "months": 7 },
+      "variants": ["base"]
+    },
+    {
+      "key": "PL-HBV-3",
+      "disease": "hepatitisB",
+      "dose": 3,
+      "from": { "months": 5 },
+      "to": { "months": 7 },
+      "variants": ["5w1"]
+    },
+    {
+      "key": "PL-RV-1",
+      "disease": "rotavirus",
+      "dose": 1,
+      "from": { "weeks": 6 },
+      "to": { "months": 2 },
+      "variants": ["base", "5w1", "6w1"]
+    },
+    {
+      "key": "PL-RV-2",
+      "disease": "rotavirus",
+      "dose": 2,
+      "from": { "months": 3 },
+      "to": { "months": 4 },
+      "variants": ["base", "5w1"]
+    },
+    {
+      "key": "PL-RV-3",
+      "disease": "rotavirus",
+      "dose": 3,
+      "from": { "months": 4 },
+      "to": { "months": 6 },
+      "variants": ["base", "5w1"],
+      "note": "three_dose_scheme_only"
+    },
+    {
+      "key": "PL-RV-2",
+      "disease": "rotavirus",
+      "dose": 2,
+      "from": { "months": 2 },
+      "to": { "months": 3 },
+      "variants": ["6w1"]
+    },
+    {
+      "key": "PL-RV-3",
+      "disease": "rotavirus",
+      "dose": 3,
+      "from": { "months": 3 },
+      "to": { "months": 4 },
+      "variants": ["6w1"],
+      "note": "three_dose_scheme_only"
+    },
+    {
+      "key": "PL-DTP-1",
+      "disease": "dtp",
+      "dose": 1,
+      "from": { "weeks": 6 },
+      "to": { "months": 2 },
+      "variants": ["base"]
+    },
+    {
+      "key": "PL-DTP-2",
+      "disease": "dtp",
+      "dose": 2,
+      "from": { "weeks": 12 },
+      "to": { "months": 4 },
+      "variants": ["base"]
+    },
+    {
+      "key": "PL-DTP-3",
+      "disease": "dtp",
+      "dose": 3,
+      "from": { "months": 5 },
+      "to": { "months": 6 },
+      "variants": ["base"]
+    },
+    {
+      "key": "PL-DTP-4",
+      "disease": "dtp",
+      "dose": 4,
+      "from": { "months": 15 },
+      "to": { "months": 18 },
+      "variants": ["base"]
+    },
+    {
+      "key": "PL-HIB-1",
+      "disease": "hib",
+      "dose": 1,
+      "from": { "weeks": 6 },
+      "to": { "months": 2 },
+      "variants": ["base"]
+    },
+    {
+      "key": "PL-HIB-2",
+      "disease": "hib",
+      "dose": 2,
+      "from": { "weeks": 12 },
+      "to": { "months": 4 },
+      "variants": ["base"]
+    },
+    {
+      "key": "PL-HIB-3",
+      "disease": "hib",
+      "dose": 3,
+      "from": { "months": 5 },
+      "to": { "months": 6 },
+      "variants": ["base"]
+    },
+    {
+      "key": "PL-HIB-4",
+      "disease": "hib",
+      "dose": 4,
+      "from": { "months": 15 },
+      "to": { "months": 18 },
+      "variants": ["base"]
+    },
+    {
+      "key": "PL-PCV-1",
+      "disease": "pneumococcus",
+      "dose": 1,
+      "from": { "weeks": 6 },
+      "to": { "months": 2 },
+      "variants": ["base", "5w1", "6w1"]
+    },
+    {
+      "key": "PL-PCV-2",
+      "disease": "pneumococcus",
+      "dose": 2,
+      "from": { "weeks": 12 },
+      "to": { "months": 4 },
+      "variants": ["base", "5w1", "6w1"]
+    },
+    {
+      "key": "PL-PCV-3",
+      "disease": "pneumococcus",
+      "dose": 3,
+      "from": { "months": 12 },
+      "to": { "months": 15 },
+      "variants": ["base", "5w1", "6w1"]
+    },
+    {
+      "key": "PL-IPV-1",
+      "disease": "polio",
+      "dose": 1,
+      "from": { "weeks": 12 },
+      "to": { "months": 4 },
+      "variants": ["base"]
+    },
+    {
+      "key": "PL-IPV-2",
+      "disease": "polio",
+      "dose": 2,
+      "from": { "months": 5 },
+      "to": { "months": 6 },
+      "variants": ["base"]
+    },
+    {
+      "key": "PL-IPV-3",
+      "disease": "polio",
+      "dose": 3,
+      "from": { "months": 15 },
+      "to": { "months": 18 },
+      "variants": ["base"]
+    },
+    {
+      "key": "PL-MMR-1",
+      "disease": "mmr",
+      "dose": 1,
+      "from": { "months": 12 },
+      "to": { "months": 15 },
+      "variants": ["base", "5w1", "6w1"]
+    },
+    {
+      "key": "PL-COMBO-1",
+      "disease": "combined",
+      "dose": 1,
+      "from": { "weeks": 6 },
+      "to": { "months": 2 },
+      "variants": ["5w1", "6w1"]
+    },
+    {
+      "key": "PL-COMBO-2",
+      "disease": "combined",
+      "dose": 2,
+      "from": { "weeks": 12 },
+      "to": { "months": 4 },
+      "variants": ["5w1", "6w1"]
+    },
+    {
+      "key": "PL-COMBO-3",
+      "disease": "combined",
+      "dose": 3,
+      "from": { "months": 5 },
+      "to": { "months": 7 },
+      "variants": ["5w1"]
+    },
+    {
+      "key": "PL-COMBO-3",
+      "disease": "combined",
+      "dose": 3,
+      "from": { "months": 4 },
+      "to": { "months": 6 },
+      "variants": ["6w1"]
+    },
+    {
+      "key": "PL-COMBO-4",
+      "disease": "combined",
+      "dose": 4,
+      "from": { "months": 15 },
+      "to": { "months": 18 },
+      "variants": ["5w1", "6w1"]
+    },
+    {
+      "key": "PL-DTAP-B1",
+      "disease": "dtp",
+      "from": { "years": 5 },
+      "to": { "years": 6 },
+      "booster": 1
+    },
+    {
+      "key": "PL-IPV-B1",
+      "disease": "polio",
+      "from": { "years": 5 },
+      "to": { "years": 6 },
+      "booster": 1
+    },
+    {
+      "key": "PL-MMR-2",
+      "disease": "mmr",
+      "dose": 2,
+      "from": { "years": 5 },
+      "to": { "years": 6 }
+    },
+    {
+      "key": "PL-TDAP-B2",
+      "disease": "dtp",
+      "from": { "years": 13 },
+      "to": { "years": 14 },
+      "booster": 2
+    },
+    {
+      "key": "PL-TD-B3",
+      "disease": "dt",
+      "from": { "years": 18 },
+      "to": { "years": 19 },
+      "booster": 3
+    }
+  ],
+  "checkups": [
+    {
+      "key": "PL-BIL-PATRONAZ",
+      "disease": "healthReview",
+      "from": { "days": 0 },
+      "to": { "weeks": 4 }
+    },
+    {
+      "key": "PL-BIL-2-6M",
+      "disease": "healthReview",
+      "from": { "months": 1 },
+      "to": { "months": 6 },
+      "note": "during_vaccination_visits",
+      "remind": false
+    },
+    { "key": "PL-BIL-9M", "disease": "healthReview", "from": { "months": 9 } },
+    { "key": "PL-BIL-12M", "disease": "healthReview", "from": { "months": 12 } },
+    { "key": "PL-BIL-2Y", "disease": "healthReview", "from": { "years": 2 } },
+    { "key": "PL-BIL-4Y", "disease": "healthReview", "from": { "years": 4 } },
+    {
+      "key": "PL-BIL-5Y",
+      "disease": "healthReview",
+      "from": { "years": 5 },
+      "note": "not_attending_school_preparation"
+    },
+    {
+      "key": "PL-BIL-PRE",
+      "disease": "healthReview",
+      "from": { "years": 6 },
+      "note": "school_stage"
+    },
+    {
+      "key": "PL-BIL-K3",
+      "disease": "healthReview",
+      "from": { "years": 9 },
+      "note": "school_stage"
+    },
+    {
+      "key": "PL-BIL-G1",
+      "disease": "healthReview",
+      "from": { "years": 13 },
+      "note": "school_stage",
+      "remind": false,
+      "needsConfirmation": "school_stage_unmapped"
+    },
+    { "key": "PL-BIL-PP1", "disease": "healthReview", "from": null, "note": "school_stage" },
+    { "key": "PL-BIL-PPL", "disease": "healthReview", "from": null, "note": "school_stage" }
+  ],
+  "recommended": [
+    { "key": "PL-REC-FLU", "disease": "influenza", "fromAge": { "months": 6 }, "note": "yearly" },
+    {
+      "key": "PL-REC-COVID",
+      "disease": "covid19",
+      "fromAge": { "months": 6 },
+      "note": "depends_on_product"
+    },
+    {
+      "key": "PL-REC-MEN",
+      "disease": "meningococcus",
+      "fromAge": { "weeks": 6 },
+      "note": "depends_on_product"
+    },
+    { "key": "PL-REC-VAR", "disease": "varicella", "fromAge": { "months": 9 } },
+    {
+      "key": "PL-REC-HEPA",
+      "disease": "hepatitisA",
+      "fromAge": null,
+      "note": "depends_on_product"
+    },
+    { "key": "PL-REC-TBE", "disease": "tbe", "fromAge": null, "note": "depends_on_product" },
+    { "key": "PL-REC-HPV", "disease": "hpv", "fromAge": { "years": 9 } }
+  ]
+}

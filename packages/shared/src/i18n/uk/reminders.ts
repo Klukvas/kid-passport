@@ -1,2 +1,15 @@
-// Filled by package 2.
-export const reminders = {} as const;
+export const reminders = {
+  title: 'Нагадування',
+  push: {
+    title: 'Нагадування',
+    body: 'Наближається запланована подія. Відкрийте застосунок.',
+  },
+  kinds: {
+    VISIT: 'Візити',
+    VACCINATION: 'Щеплення',
+    CHECKUP: 'Огляди',
+  },
+  leadDays: 'За скільки днів до візиту',
+  calendarHint:
+    'Про щеплення й огляди нагадуємо на початку періоду та ще раз перед його завершенням.',
+} as const;

@@ -1,0 +1,109 @@
+{
+  "id": "UA-2026-01-01",
+  "country": "UA",
+  "validFrom": "2026-01-01",
+  "validTo": null,
+  "sources": [
+    {
+      "name": "Календар профілактичних щеплень в Україні, наказ МОЗ від 16.09.2011 № 595",
+      "url": "https://zakon.rada.gov.ua/laws/show/z1159-11",
+      "version": "редакція від 01.01.2026"
+    },
+    {
+      "name": "Наказ МОЗ від 03.12.2024 № 2003 (1936/43281)",
+      "url": "https://zakon.rada.gov.ua/laws/show/z1936-24",
+      "version": "зі змінами № 2146 від 25.12.2024"
+    },
+    {
+      "name": "Наказ МОЗ від 03.12.2024 № 2003 (1937/43282)",
+      "url": "https://zakon.rada.gov.ua/laws/show/z1937-24",
+      "version": "зі змінами № 2146 від 25.12.2024"
+    }
+  ],
+  "variants": ["base"],
+  "doses": [
+    { "key": "UA-BCG-1", "disease": "tuberculosis", "dose": 1, "from": { "days": 1 } },
+    { "key": "UA-HEPB-1", "disease": "hepatitisB", "dose": 1, "from": { "months": 2 } },
+    { "key": "UA-HEPB-2", "disease": "hepatitisB", "dose": 2, "from": { "months": 4 } },
+    { "key": "UA-HEPB-3", "disease": "hepatitisB", "dose": 3, "from": { "months": 6 } },
+    { "key": "UA-HEPB-4", "disease": "hepatitisB", "dose": 4, "from": { "months": 18 } },
+    { "key": "UA-DTP-1", "disease": "dtp", "dose": 1, "from": { "months": 2 } },
+    { "key": "UA-DTP-2", "disease": "dtp", "dose": 2, "from": { "months": 4 } },
+    { "key": "UA-DTP-3", "disease": "dtp", "dose": 3, "from": { "months": 6 } },
+    { "key": "UA-DTP-4", "disease": "dtp", "dose": 4, "from": { "months": 18 } },
+    { "key": "UA-DT-6Y", "disease": "dt", "from": { "years": 6 }, "booster": 1 },
+    { "key": "UA-TD-16Y", "disease": "dt", "from": { "years": 16 }, "booster": 2 },
+    { "key": "UA-IPV-1", "disease": "polio", "dose": 1, "from": { "months": 2 } },
+    { "key": "UA-IPV-2", "disease": "polio", "dose": 2, "from": { "months": 4 } },
+    { "key": "UA-IPV-3", "disease": "polio", "dose": 3, "from": { "months": 6 } },
+    { "key": "UA-IPV-4", "disease": "polio", "dose": 4, "from": { "months": 18 } },
+    { "key": "UA-IPV-5", "disease": "polio", "dose": 5, "from": { "years": 6 } },
+    { "key": "UA-HIB-1", "disease": "hib", "dose": 1, "from": { "months": 2 } },
+    { "key": "UA-HIB-2", "disease": "hib", "dose": 2, "from": { "months": 4 } },
+    { "key": "UA-HIB-3", "disease": "hib", "dose": 3, "from": { "months": 6 } },
+    { "key": "UA-HIB-4", "disease": "hib", "dose": 4, "from": { "months": 18 } },
+    { "key": "UA-MMR-1", "disease": "mmr", "dose": 1, "from": { "months": 12 } },
+    { "key": "UA-MMR-2", "disease": "mmr", "dose": 2, "from": { "years": 4 } },
+    {
+      "key": "UA-HPV-1",
+      "disease": "hpv",
+      "dose": 1,
+      "from": { "years": 12 },
+      "to": { "years": 14 },
+      "sex": "FEMALE"
+    }
+  ],
+  "checkups": [
+    { "key": "UA-CHK-2M", "disease": "doctorCheckup", "from": { "months": 2 } },
+    { "key": "UA-CHK-4M", "disease": "doctorCheckup", "from": { "months": 4 } },
+    { "key": "UA-CHK-6M", "disease": "doctorCheckup", "from": { "months": 6 } },
+    { "key": "UA-CHK-9M", "disease": "doctorCheckup", "from": { "months": 9 } },
+    { "key": "UA-CHK-12M", "disease": "doctorCheckup", "from": { "months": 12 } },
+    { "key": "UA-CHK-18M", "disease": "doctorCheckup", "from": { "months": 18 } },
+    { "key": "UA-CHK-2Y", "disease": "doctorCheckup", "from": { "years": 2 } },
+    { "key": "UA-CHK-3Y", "disease": "doctorCheckup", "from": { "years": 3 } },
+    { "key": "UA-CHK-4Y", "disease": "doctorCheckup", "from": { "years": 4 } },
+    { "key": "UA-CHK-5Y", "disease": "doctorCheckup", "from": { "years": 5 } },
+    { "key": "UA-CHK-6Y", "disease": "doctorCheckup", "from": { "years": 6 } },
+    { "key": "UA-CHK-7Y", "disease": "doctorCheckup", "from": { "years": 7 } },
+    { "key": "UA-CHK-8Y", "disease": "doctorCheckup", "from": { "years": 8 } },
+    { "key": "UA-CHK-9Y", "disease": "doctorCheckup", "from": { "years": 9 } },
+    { "key": "UA-CHK-10Y", "disease": "doctorCheckup", "from": { "years": 10 } },
+    { "key": "UA-CHK-11Y", "disease": "doctorCheckup", "from": { "years": 11 } },
+    { "key": "UA-CHK-12Y", "disease": "doctorCheckup", "from": { "years": 12 } },
+    { "key": "UA-CHK-13Y", "disease": "doctorCheckup", "from": { "years": 13 } },
+    { "key": "UA-CHK-14Y", "disease": "doctorCheckup", "from": { "years": 14 } },
+    { "key": "UA-CHK-15Y", "disease": "doctorCheckup", "from": { "years": 15 } },
+    { "key": "UA-CHK-16Y", "disease": "doctorCheckup", "from": { "years": 16 } },
+    { "key": "UA-CHK-17Y", "disease": "doctorCheckup", "from": { "years": 17 } },
+    { "key": "UA-DENT-5Y", "disease": "dentalCheckup", "from": { "years": 5 } },
+    { "key": "UA-DENT-10Y", "disease": "dentalCheckup", "from": { "years": 10 } },
+    { "key": "UA-DENT-14Y", "disease": "dentalCheckup", "from": { "years": 14 } }
+  ],
+  "recommended": [
+    {
+      "key": "UA-REC-PCV",
+      "disease": "pneumococcus",
+      "fromAge": { "weeks": 6 },
+      "note": "depends_on_product"
+    },
+    {
+      "key": "UA-REC-ROTA",
+      "disease": "rotavirus",
+      "fromAge": { "weeks": 6 },
+      "note": "depends_on_product"
+    },
+    {
+      "key": "UA-REC-MEN",
+      "disease": "meningococcus",
+      "fromAge": null,
+      "note": "depends_on_product"
+    },
+    { "key": "UA-REC-VAR", "disease": "varicella", "fromAge": { "months": 9 } },
+    { "key": "UA-REC-FLU", "disease": "influenza", "fromAge": { "months": 6 }, "note": "yearly" },
+    { "key": "UA-REC-HEPA", "disease": "hepatitisA", "fromAge": { "months": 12 } },
+    { "key": "UA-REC-TBE", "disease": "tbe", "fromAge": { "months": 12 } },
+    { "key": "UA-REC-HPV", "disease": "hpv", "fromAge": { "years": 9 } },
+    { "key": "UA-REC-PERT", "disease": "pertussis", "fromAge": { "years": 6 } }
+  ]
+}
