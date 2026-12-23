@@ -27,7 +27,10 @@ export const reminderPreferencesSchema = z.object({
 export const upcomingRemindersSchema = z.object({
   reminders: z.array(
     z.object({
-      /** Stable per event: the id of a local notification. */
+      /**
+       * The id of a local notification. It changes with the doses it covers, so a device replaces
+       * its whole set instead of adding to it.
+       */
       id: z.string(),
       kind: reminderKindSchema,
       childId: idSchema,

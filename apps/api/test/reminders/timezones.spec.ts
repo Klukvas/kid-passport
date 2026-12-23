@@ -517,6 +517,27 @@ describe('calendar reminders', () => {
     expect(doses).toHaveLength(5);
   });
 
+  it('do not deadlock with edits of the child', async () => {
+    const w = await baby();
+    const edit = (i: number) =>
+      request(t.server)
+        .patch(`/v1/families/${w.familyId}/children/${w.childId}`)
+        .set(bearer(w.owner.token))
+        .send({ firstName: `Name ${i}` });
+    for (let round = 0; round < 25; round++) {
+      await t.prisma.reminderDelivery.deleteMany();
+      await t.prisma.job.deleteMany();
+      await reminders.plan({}, at('2027-03-09T06:00:00Z'));
+      const [job] = await planned();
+      const [, ...edits] = await Promise.all([
+        reminders.send(job!, START),
+        ...[1, 2, 3, 4].map(edit),
+      ]);
+      expect(edits.map((r) => r.status)).toEqual([200, 200, 200, 200]);
+    }
+    expect(push.sent).toHaveLength(25);
+  }, 60_000);
+
   it('are not claimed for a birth date that changed meanwhile', async () => {
     const w = await baby();
     await reminders.plan({}, at('2027-03-09T06:00:00Z'));

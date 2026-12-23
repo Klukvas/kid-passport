@@ -167,6 +167,8 @@ export class ReminderJobs {
     const { occurrence, kind, due, childId, doses, birthDate } = reminder;
     return this.prisma.$transaction(async (tx) => {
       if (birthDate) {
+        // Family before child, as every edit does; the insert below needs the family row anyway.
+        await tx.$queryRaw`SELECT id FROM families WHERE id = ${familyId}::uuid FOR KEY SHARE`;
         const [child] = await tx.$queryRaw<{ same: boolean }[]>`
           SELECT "birthDate" = ${birthDate}::date AS same FROM children
           WHERE id = ${childId}::uuid FOR NO KEY UPDATE`;
